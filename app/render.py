@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 
 from app.course import BY_ID, TOTAL, lesson_number
-from app.progress import visible_streak
+from app.progress import freeze_back_on, freeze_ready, streak_state, visible_streak
 
 TZ_LABELS = {
     "Europe/Moscow": "Москва",
@@ -17,6 +17,24 @@ BTN_STOP = "Закончить разговор"
 BTN_PROGRESS = "Прогресс"
 BTN_REMIND = "Напоминание"
 BTN_SCOLD = "Ругань"
+BTN_LESSONS = "Уроки"
+BTN_SCENES = "Сценки"
+BTN_PHRASES = "Разговорник"
+BTN_SETTINGS = "Настройки"
+
+MENU_ALL = {
+    BTN_TODAY,
+    BTN_REVIEW,
+    BTN_TALK,
+    BTN_STOP,
+    BTN_PROGRESS,
+    BTN_REMIND,
+    BTN_SCOLD,
+    BTN_LESSONS,
+    BTN_SCENES,
+    BTN_PHRASES,
+    BTN_SETTINGS,
+}
 
 SCOLD_TONES = ("mild", "strict", "harsh")
 SCOLD_TONE_RU = {"mild": "мягко", "strict": "строго", "harsh": "зло"}
@@ -32,7 +50,7 @@ MISSING_KEY = (
 def lesson_text(lesson: dict) -> str:
     number = lesson_number(lesson["id"])
     lines = [
-        f"Неделя {lesson['week']}, урок {number} из {TOTAL}",
+        f"{lesson['level']} · неделя {lesson['week']}, урок {number} из {TOTAL}",
         f"{lesson['title_de']} — {lesson['title_ru']}",
         "",
         "Сначала правило.",
@@ -82,8 +100,30 @@ def _ru_count(n: int, one: str, few: str, many: str) -> str:
     return f"{n} {word}"
 
 
-def progress_text(user: dict, done: int, correct: int, attempts: int, review_count: int, today: date) -> str:
-    streak = visible_streak(user["streak"], user["last_study_on"], today)
+ru_count = _ru_count
+
+
+def _freeze_line(user: dict, today: date) -> str:
+    used = user.get("freeze_used_on")
+    if freeze_ready(used, today):
+        return "Один пропуск в неделю серию не собьёт — он ещё не использован."
+    back = freeze_back_on(used)
+    when = back.strftime("%d.%m") if back else "скоро"
+    return f"Пропуск на этой неделе уже был. Следующий такой день — {when}."
+
+
+def progress_text(
+    user: dict,
+    done: int,
+    correct: int,
+    attempts: int,
+    review_count: int,
+    today: date,
+    due: int = 0,
+    exams: int = 0,
+    weak: list[tuple[str, int]] | None = None,
+) -> str:
+    streak = visible_streak(user["streak"], user["last_study_on"], today, user.get("freeze_used_on"))
     if attempts:
         percent = round(100 * correct / attempts)
         if attempts % 10 == 1 and attempts % 100 != 11:
@@ -102,24 +142,39 @@ def progress_text(user: dict, done: int, correct: int, attempts: int, review_cou
     if review_count == 0:
         review_line = "Повторять пока нечего."
     else:
-        review_line = "На повтор осталось " + _ru_count(review_count, "вопрос", "вопроса", "вопросов") + "."
+        review_line = (
+            "В повторе " + _ru_count(review_count, "карточка", "карточки", "карточек")
+            + f", на сегодня {due}."
+        )
     if user["reminder_time"]:
         zone = TZ_LABELS.get(user["timezone"], user["timezone"])
         reminder = f"напишу в {user['reminder_time']}, время {zone}"
     else:
         reminder = "пока не стоит"
+    level = user.get("level") or "A1"
     lines = [
         f"{user['name']}, вот как идут дела.",
         "",
-        f"Уроков позади: {done} из {TOTAL}.",
+        f"Уровень {level}: уроков позади {done} из {TOTAL}, зачётов {exams} из 12.",
         streak_line,
+        _freeze_line(user, today),
         f"Ответы: {accuracy}.",
         review_line,
-        f"Напоминание: {reminder}.",
-        f"Ругань: {_scold_status(user)}.",
-        "",
-        "На курс 12 недель: примерно три новых урока в неделю и повтор того, где ошибались.",
     ]
+    if weak:
+        lines.append("")
+        lines.append("Где чаще ошибки:")
+        for title, percent in weak:
+            lines.append(f"• {title} — {percent}% верных")
+    lines.extend(
+        [
+            "",
+            f"Напоминание: {reminder}.",
+            f"Ругань: {_scold_status(user)}.",
+            "",
+            "На уровень 12 недель: три урока в неделю, зачёт в конце и повтор того, что забывается.",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -167,11 +222,134 @@ def spoken_reply(data: dict) -> str:
     return " ".join(parts).strip()
 
 
-def reminder_body(name: str, lesson_id: str | None) -> str:
-    if lesson_id is None:
-        return f"{name}, курс уже позади. Можно повторить старое или просто поговорить."
-    lesson = BY_ID[lesson_id]
-    return f"{name}, есть время на урок.\n{lesson['title_de']} — {lesson['title_ru']}"
+def step_line(step: tuple[str, str | int] | None, level: str) -> str:
+    if step is None:
+        return f"Уровень {level} пройден целиком."
+    if step[0] == "exam":
+        return f"Дальше зачёт недели {step[1]}."
+    lesson = BY_ID[str(step[1])]
+    return f"Дальше урок {lesson_number(lesson['id'])}: {lesson['title_de']} — {lesson['title_ru']}."
+
+
+def reminder_body(
+    name: str,
+    step: tuple[str, str | int] | None,
+    level: str = "A1",
+    due: int = 0,
+    streak: tuple[int, str] | None = None,
+    phrase: tuple[str, str, str] | None = None,
+) -> str:
+    lines = [f"{name}, есть время на немецкий.", step_line(step, level)]
+    if due:
+        lines.append("На повтор сегодня " + _ru_count(due, "карточка", "карточки", "карточек") + ".")
+    if streak:
+        count, state = streak
+        if state == "open":
+            lines.append(f"Серия {_ru_count(count, 'день', 'дня', 'дней')} — сегодня её можно продлить.")
+        elif state == "frozen":
+            lines.append(
+                f"Вчера был пропуск, но серию из {_ru_count(count, 'день', 'дня', 'дней')} я пока держу. "
+                "Позанимайтесь сегодня — и она продолжится."
+            )
+        elif state == "broken":
+            lines.append("Серия прервалась. Начнём новую сегодня.")
+    if phrase:
+        goal, de, ru = phrase
+        lines.extend(["", f"Фраза дня ({goal}):", de, ru])
+    return "\n".join(lines)
+
+
+def streak_for_reminder(user: dict, today: date) -> tuple[int, str]:
+    state = streak_state(user["streak"], user["last_study_on"], today, user.get("freeze_used_on"))
+    return int(user["streak"] or 0), state
+
+
+def weekly_summary_text(
+    name: str,
+    lessons: list[str],
+    correct: int,
+    attempts: int,
+    mistakes: list[str],
+    due: int,
+    step: tuple[str, str | int] | None,
+    level: str,
+) -> str:
+    lines = [f"{name}, как прошла неделя."]
+    if lessons:
+        titles = ", ".join(BY_ID[lid]["title_de"] for lid in lessons if lid in BY_ID)
+        lines.append(f"Новых уроков {len(lessons)}: {titles}.")
+    else:
+        lines.append("Новых уроков на этой неделе не было.")
+    if attempts:
+        lines.append(f"Ответов {attempts}, верных {round(100 * correct / attempts)}%.")
+    if mistakes:
+        lines.append("")
+        lines.append("Чаще всего ошибались здесь:")
+        lines.extend(f"• {item}" for item in mistakes)
+    lines.append("")
+    if due:
+        lines.append("На повтор осталось " + _ru_count(due, "карточка", "карточки", "карточек") + ".")
+    lines.append(step_line(step, level))
+    return "\n".join(lines)
+
+
+def week_text(level: str, week: int, rows: list[tuple[dict, str]], exam: str) -> str:
+    lines = [f"{level} · неделя {week}", ""]
+    for lesson, status in rows:
+        lines.append(f"{lesson_number(lesson['id'])}. {lesson['title_de']} — {lesson['title_ru']}")
+        lines.append(f"   {status}")
+    lines.extend(["", f"Зачёт недели: {exam}"])
+    return "\n".join(lines)
+
+
+def settings_text(user: dict, goals: list[str]) -> str:
+    from app.scenes import GOALS
+
+    zone = TZ_LABELS.get(user["timezone"], user["timezone"])
+    picked = ", ".join(GOALS[key] for key in goals) if goals else "не выбраны"
+    return (
+        f"{user['name']}, вот что сейчас настроено.\n\n"
+        f"Имя — {user['name']}\n"
+        f"Уровень — {user.get('level') or 'A1'}\n"
+        f"Зачем немецкий — {picked}\n"
+        f"Часы — {zone}\n\n"
+        "Уровень можно сменить когда угодно: прогресс на каждом хранится отдельно. "
+        "Если начало уже знакомо, выберите «Начать с недели»."
+    )
+
+
+def typed_result(verdict: str, card: dict, given: str) -> str:
+    answer = card["de"]
+    tail = card.get("ru") or ""
+    if verdict == "ok":
+        return f"Да, так и есть.\n{answer}\n{tail}".strip()
+    if verdict == "close":
+        return f"Почти, засчитываю. Точно пишется так:\n{answer}\n{tail}".strip()
+    if verdict == "article":
+        return f"Слово верное, но артикль потерялся. Лучше учить вместе с ним:\n{answer}\n{tail}".strip()
+    return f"Не то.\nУ вас: {given}\nПравильно: {answer}\n{tail}".strip()
+
+
+def idk_result(card: dict) -> str:
+    if card["kind"] == "choice":
+        answer = card["options"][card["answer"]]
+        extra = f"{card['why_de']}\n{card['why_ru']}"
+    else:
+        answer = card["de"]
+        extra = card.get("ru") or ""
+    return f"Ничего, запомним.\nПравильно: {answer}\n{extra}\nЭтот вопрос вернётся завтра.".strip()
+
+
+def order_text(index: int, total: int, card: dict, picked: list[int]) -> str:
+    built = " ".join(card["shuffled"][i] for i in picked) or "…"
+    return f"{index} из {total}\n\n{card['prompt']}\n\nПока так: {built}"
+
+
+def order_result(correct: bool, card: dict, picked: list[int]) -> str:
+    built = " ".join(card["shuffled"][i] for i in picked)
+    if correct:
+        return f"Да, так и есть.\n{card['de']}\n{card['ru']}"
+    return f"Не то.\nУ вас получилось: {built}\nПравильно: {card['de']}\n{card['ru']}"
 
 
 def scold_settings_text(user: dict) -> str:

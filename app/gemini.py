@@ -11,19 +11,20 @@ from app.config import Settings
 log = logging.getLogger(__name__)
 
 TALK_SYSTEM = """
-Ты преподаватель немецкого на уровне A1 для человека, который переезжает в Германию.
+Ты преподаватель немецкого для человека, который переезжает в Германию. Уровень ученика указан в сообщении, по умолчанию A1.
 Ученик может говорить по-немецки, по-русски или смешивать языки.
 Отвечай только JSON-объектом без markdown:
 {
   "transcript": "что сказал ученик, на языке оригинала",
-  "reply_de": "1-2 короткие фразы A1, которые нужно произнести вслух",
+  "reply_de": "1-2 короткие фразы уровня ученика, которые нужно произнести вслух",
   "reply_ru": "перевод reply_de на русский",
   "correction_de": "исправленная немецкая фраза ученика или пустая строка",
   "correction_ru": "одно короткое пояснение ошибки по-русски или пустая строка",
-  "model_de": "короткая фраза A1, которую ученику полезно повторить"
+  "model_de": "короткая фраза уровня ученика, которую ему полезно повторить",
+  "model_ru": "перевод model_de на русский"
 }
 Правила:
-- Грамматика A1: настоящее время, sein, haben, модальные глаголы, Akkusativ, отделяемые приставки, Perfekt только если ученик сам его использует.
+- Грамматика не сложнее уровня ученика. Для A1: настоящее время, sein, haben, модальные глаголы, Akkusativ, отделяемые приставки, Perfekt только если ученик сам его использует.
 - В быту обращайся на du. В Bürgeramt, у врача и с арендодателем используй Sie.
 - Если ученик говорит по-русски, ответь смыслом простым немецким и дай фразу, которую можно повторить.
 - reply_de и model_de без списков, без markdown и без эмодзи: это текст для озвучки.
@@ -55,6 +56,72 @@ SCOLD_SYSTEM = """
 - Без тяжёлого мата, угроз и оскорблений внешности или происхождения.
 - Не выходи из роли преподавателя.
 """.strip()
+
+
+ROLEPLAY_SYSTEM = """
+Ты играешь роль в учебной сценке для ученика немецкого уровня {level}.
+Твоя роль: {role}. Обращение: {register}.
+Задача ученика: {task}
+Отвечай только JSON-объектом без markdown:
+{{
+  "transcript": "что сказал ученик, на языке оригинала, или пустая строка",
+  "reply_de": "твоя следующая реплика в роли, 1-2 короткие фразы уровня {level}",
+  "reply_ru": "перевод reply_de",
+  "correction_de": "исправленная фраза ученика или пустая строка, если ошибки нет",
+  "correction_ru": "одно короткое пояснение ошибки по-русски или пустая строка",
+  "hint_de": "что ученик может ответить дальше, одна фраза",
+  "hint_ru": "перевод hint_de",
+  "done": false,
+  "summary_ru": "только когда done=true: 1-2 предложения, получилось ли выполнить задачу и что подтянуть"
+}}
+Правила:
+- Оставайся в роли, веди сцену к цели ученика. Задавай по одному вопросу.
+- reply_ru, correction_ru, hint_ru и summary_ru — живая речь, как в переписке, без канцелярита.
+- Если ученик пишет по-русски, отвечай в роли по-немецки, а в hint_de дай немецкую фразу для ответа.
+- Ставь done=true, когда задача выполнена или после 7-8 реплик ученика.
+- reply_de и hint_de без списков, markdown и эмодзи: это текст для озвучки.
+""".strip()
+
+DIALOG_SYSTEM = """
+Напиши короткий бытовой диалог на немецком для урока. Два собеседника: A — человек, который недавно переехал в Германию, B — местный (сотрудник, продавец, сосед, врач).
+Отвечай только JSON-объектом без markdown:
+{"lines": [{"who": "A", "de": "...", "ru": "..."}, {"who": "B", "de": "...", "ru": "..."}]}
+Правила:
+- 6 реплик, по очереди, каждая 1-2 короткие фразы строго указанного уровня.
+- Используй слова и правило урока, чтобы они звучали в живой ситуации.
+- ru — живой русский перевод. Без markdown и эмодзи.
+""".strip()
+
+JUDGE_SYSTEM = """
+Ты преподаватель немецкого и слушаешь, как ученик повторяет фразу вслух.
+Отвечай только JSON-объектом без markdown:
+{"transcript": "что ты услышал", "verdict": "ok|close|retry", "feedback_ru": "1-2 коротких предложения по-русски", "focus_de": "слово или звук, над которым поработать, или пустая строка"}
+Правила:
+- ok: фраза узнаётся, слова на месте, произношение понятное.
+- close: смысл понятен, но пропущено слово или заметная ошибка в звуке.
+- retry: фразу не узнать или сказано другое.
+- Оценивай доброжелательно, без лекций. feedback_ru — как сказала бы рядом, не как пометка в журнале.
+- Отмечай конкретное: ударение, умлаут, ch, r, длинные гласные.
+""".strip()
+
+PHRASE_SYSTEM = """
+Ученик пишет по-русски, что хочет сказать в Германии. Дай одну естественную немецкую фразу его уровня.
+Отвечай только JSON-объектом без markdown:
+{"de": "немецкая фраза", "ru": "дословный смысл по-русски", "note_ru": "короткая подсказка: когда так говорят или Sie/du, либо пустая строка"}
+Правила:
+- Одна фраза, коротко, как говорят люди, без канцелярита.
+- С незнакомыми и в учреждениях — на Sie.
+""".strip()
+
+
+def _s(value) -> str:
+    return str(value or "").strip()
+
+
+def _audio_parts(audio: bytes | None) -> list[dict]:
+    if not audio:
+        return []
+    return [{"inline_data": {"mime_type": "audio/ogg", "data": base64.b64encode(audio).decode("ascii")}}]
 
 
 def _extract_text(payload: dict) -> str:
@@ -107,8 +174,111 @@ class Gemini:
             raise GeminiError(f"Gemini ответил {response.status_code}")
         return _extract_text(response.json())
 
-    async def talk(self, name: str, history: list[dict], text: str | None, audio: bytes | None) -> dict:
-        lines = [f"Имя ученика: {name}", "Последние реплики:"]
+    async def _ask_json(self, parts: list[dict], system: str) -> dict:
+        try:
+            raw = await self._request(parts, system, as_json=True)
+        except GeminiError:
+            raw = await self._request(parts, system, as_json=False)
+        try:
+            return parse_json_object(raw)
+        except (json.JSONDecodeError, GeminiError) as exc:
+            raise GeminiError("не удалось разобрать ответ") from exc
+
+    async def roleplay(
+        self,
+        name: str,
+        scenario: dict,
+        level: str,
+        history: list[dict],
+        text: str | None,
+        audio: bytes | None,
+    ) -> dict:
+        system = ROLEPLAY_SYSTEM.format(
+            role=scenario["role"],
+            task=scenario["task_ru"],
+            register=scenario["register"],
+            level=level,
+        )
+        lines = [f"Имя ученика: {name}", "Реплики сцены:"]
+        for turn in history:
+            speaker = "Ученик" if turn["role"] == "user" else "Ты"
+            lines.append(f"{speaker}: {turn['content']}")
+        if not history and not text and not audio:
+            lines.append("Сцена ещё не началась. Начни первой репликой своей роли. transcript оставь пустым.")
+        elif text:
+            lines.append("Новая реплика ученика текстом: " + text)
+        else:
+            lines.append("Новая реплика ученика голосом. Сначала расшифруй её в transcript.")
+        parts = _audio_parts(audio)
+        parts.append({"text": "\n".join(lines)})
+        data = await self._ask_json(parts, system)
+        return {
+            "transcript": _s(data.get("transcript")) or (text or ""),
+            "reply_de": _s(data.get("reply_de")),
+            "reply_ru": _s(data.get("reply_ru")),
+            "correction_de": _s(data.get("correction_de")),
+            "correction_ru": _s(data.get("correction_ru")),
+            "hint_de": _s(data.get("hint_de")),
+            "hint_ru": _s(data.get("hint_ru")),
+            "done": bool(data.get("done")),
+            "summary_ru": _s(data.get("summary_ru")),
+        }
+
+    async def dialog(self, lesson: dict) -> list[dict]:
+        words = ", ".join(word["de"] for word in lesson["vocab"])
+        prompt = (
+            f"Уровень: {lesson['level']}\n"
+            f"Тема урока: {lesson['title_de']} — {lesson['title_ru']}\n"
+            f"Правило: {lesson['grammar_ru']}\n"
+            f"Слова: {words}"
+        )
+        data = await self._ask_json([{"text": prompt}], DIALOG_SYSTEM)
+        lines = []
+        for item in data.get("lines") or []:
+            if not isinstance(item, dict):
+                continue
+            who = "A" if _s(item.get("who")).upper() == "A" else "B"
+            de, ru = _s(item.get("de")), _s(item.get("ru"))
+            if de:
+                lines.append({"who": who, "de": de[:300], "ru": ru[:300]})
+        if len(lines) < 2:
+            raise GeminiError("диалог получился пустым")
+        return lines[:8]
+
+    async def judge_repeat(self, target_de: str, audio: bytes) -> dict:
+        parts = _audio_parts(audio)
+        parts.append({"text": f"Фраза, которую ученик должен был повторить: {target_de}"})
+        data = await self._ask_json(parts, JUDGE_SYSTEM)
+        verdict = _s(data.get("verdict")).lower()
+        if verdict not in ("ok", "close", "retry"):
+            verdict = "retry"
+        return {
+            "transcript": _s(data.get("transcript")),
+            "verdict": verdict,
+            "feedback_ru": _s(data.get("feedback_ru")),
+            "focus_de": _s(data.get("focus_de")),
+        }
+
+    async def phrase(self, level: str, query: str) -> dict:
+        prompt = f"Уровень ученика: {level}\nЧто ученик хочет сказать: {query}"
+        data = await self._ask_json([{"text": prompt}], PHRASE_SYSTEM)
+        de = _s(data.get("de"))
+        if not de:
+            raise GeminiError("пустая фраза")
+        return {"de": de[:300], "ru": _s(data.get("ru"))[:300] or query[:300], "note_ru": _s(data.get("note_ru"))[:300]}
+
+    async def talk(
+        self,
+        name: str,
+        history: list[dict],
+        text: str | None,
+        audio: bytes | None,
+        context: str = "",
+    ) -> dict:
+        lines = [f"Имя ученика: {name}"]
+        if context:
+            lines.append(context)
+        lines.append("Последние реплики:")
         if history:
             for turn in history:
                 speaker = "Ученик" if turn["role"] == "user" else "Преподаватель"
@@ -146,6 +316,7 @@ class Gemini:
             "correction_de": str(data.get("correction_de") or "").strip(),
             "correction_ru": str(data.get("correction_ru") or "").strip(),
             "model_de": str(data.get("model_de") or "").strip(),
+            "model_ru": str(data.get("model_ru") or "").strip(),
         }
 
     async def scold(self, name: str, tone: str, missed: int, text: str | None, audio: bytes | None) -> dict:
@@ -185,9 +356,9 @@ class Gemini:
 
     async def explain(self, prompt: str, chosen: str, correct: str, why_ru: str) -> str:
         system = (
-            "Объясни ошибку ученику A1 очень просто. "
-            "Сначала одно короткое немецкое предложение, затем одно русское. "
-            "Без markdown и без списков."
+            "Объясни ошибку так, будто сидишь рядом. Очень просто: "
+            "одно короткое немецкое предложение и одно русское. "
+            "Русский — обычная речь, без канцелярита. Без markdown и без списков."
         )
         question = (
             f"Вопрос: {prompt}\n"

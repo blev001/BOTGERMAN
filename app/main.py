@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from aiogram import Bot, Dispatcher
@@ -13,13 +13,17 @@ from aiogram.types import CallbackQuery, Message, TelegramObject
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from app import cards
 from app.config import Settings, load_settings
 from app.course import QUESTIONS, next_lesson_id
 from app.db import Database
+from app.extras import router as extras_router
 from app.handlers import router
 from app.keyboards import start_keyboard
+from app.plan import WEEKS, level_name, next_step
 from app.progress import missed_days, should_scold
-from app.render import reminder_body, scold_pack
+from app.render import MENU_ALL, reminder_body, scold_pack, streak_for_reminder, weekly_summary_text
+from app.scenes import goal_phrase, parse_goals
 from app.scold import send_bilingual
 
 log = logging.getLogger(__name__)
@@ -53,6 +57,28 @@ class ContextMiddleware(BaseMiddleware):
         return await handler(event, data)
 
 
+class MenuResetMiddleware(BaseMiddleware):
+    async def __call__(self, handler, event: TelegramObject, data: dict):
+        if isinstance(event, Message) and event.text in MENU_ALL:
+            state = data.get("state")
+            if state is not None and data.get("raw_state") is not None:
+                await state.clear()
+                data["raw_state"] = None
+        return await handler(event, data)
+
+
+async def _send(bot: Bot, telegram_id: int, text: str, markup=None) -> bool:
+    try:
+        await bot.send_message(telegram_id, text, reply_markup=markup)
+    except TelegramForbiddenError:
+        log.info("user %s blocked the bot", telegram_id)
+        return False
+    except Exception:
+        log.exception("message failed for %s", telegram_id)
+        return False
+    return True
+
+
 async def remind_all(bot: Bot, db: Database) -> None:
     for user in await db.users_with_reminders():
         try:
@@ -61,26 +87,42 @@ async def remind_all(bot: Bot, db: Database) -> None:
             log.warning("bad timezone for %s", user["telegram_id"])
             continue
         now = datetime.now(zone)
-        if now.strftime("%H:%M") != user["reminder_time"]:
+        if now.strftime("%H:%M") < user["reminder_time"]:
             continue
-        today = now.date().isoformat()
-        if user["last_reminded_on"] == today:
+        today = now.date()
+        today_iso = today.isoformat()
+        level = level_name(user.get("level"))
+        need_reminder = user["last_reminded_on"] != today_iso and user["last_study_on"] != today_iso
+        need_summary = today.weekday() == 6 and user.get("last_summary_on") != today_iso
+        if not need_reminder and not need_summary:
             continue
         done = await db.done_lesson_ids(user["telegram_id"])
-        upcoming = next_lesson_id(done)
-        try:
-            await bot.send_message(
-                user["telegram_id"],
-                reminder_body(user["name"], upcoming),
-                reply_markup=start_keyboard(),
+        exams = await db.passed_weeks(user["telegram_id"], level)
+        step = next_step(level, done, exams)
+        due = await db.review_count(user["telegram_id"], today_iso)
+        if need_reminder:
+            body = reminder_body(
+                user["name"],
+                step,
+                level,
+                due,
+                streak_for_reminder(user, today),
+                goal_phrase(parse_goals(user.get("goals")), today),
             )
-        except TelegramForbiddenError:
-            log.info("user %s blocked the bot", user["telegram_id"])
-            continue
-        except Exception:
-            log.exception("reminder failed for %s", user["telegram_id"])
-            continue
-        await db.mark_reminded(user["telegram_id"], today)
+            if await _send(bot, user["telegram_id"], body, start_keyboard()):
+                await db.mark_reminded(user["telegram_id"], today_iso)
+        if need_summary:
+            since = (now - timedelta(days=7)).astimezone(timezone.utc).replace(microsecond=0).isoformat()
+            lessons = await db.lessons_passed_since(user["telegram_id"], since)
+            correct, attempts = await db.attempt_stats(user["telegram_id"], since)
+            mistakes = []
+            for card_id in await db.top_mistakes(user["telegram_id"], since):
+                found = cards.card(card_id)
+                if found is not None:
+                    mistakes.append(cards.label(found))
+            body = weekly_summary_text(user["name"], lessons, correct, attempts, mistakes, due, step, level)
+            if await _send(bot, user["telegram_id"], body):
+                await db.mark_summary(user["telegram_id"], today_iso)
 
 
 async def scold_all(bot: Bot, db: Database) -> None:
@@ -95,7 +137,7 @@ async def scold_all(bot: Bot, db: Database) -> None:
         if not should_scold(user, today, now.strftime("%H:%M")):
             continue
         done = await db.done_lesson_ids(user["telegram_id"])
-        upcoming = next_lesson_id(done)
+        upcoming = next_lesson_id(done, level_name(user.get("level")))
         missed = missed_days(user.get("last_study_on"), user.get("created_at"), today)
         pack = scold_pack(user["name"], missed, user.get("scold_tone") or "harsh", upcoming)
         try:
@@ -116,11 +158,15 @@ async def main() -> None:
         raise SystemExit("Курс пустой.")
     db = Database(settings.db_path)
     await db.connect()
+    if db.new_exam_table:
+        await db.backfill_exams(WEEKS)
     bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher(storage=MemoryStorage())
     middleware = ContextMiddleware(db, settings)
+    dispatcher.message.outer_middleware(MenuResetMiddleware())
     dispatcher.message.middleware(middleware)
     dispatcher.callback_query.middleware(middleware)
+    dispatcher.include_router(extras_router)
     dispatcher.include_router(router)
     scheduler = AsyncIOScheduler()
     scheduler.add_job(remind_all, CronTrigger(second=10), args=[bot, db])

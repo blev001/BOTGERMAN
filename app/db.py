@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import aiosqlite
@@ -35,6 +35,8 @@ class Database:
         return self._db
 
     async def _init(self) -> None:
+        cursor = await self.db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'week_exams'")
+        self.new_exam_table = await cursor.fetchone() is None
         await self.db.executescript(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -98,26 +100,77 @@ class Database:
                 content TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS week_exams (
+                telegram_id INTEGER NOT NULL,
+                level TEXT NOT NULL,
+                week INTEGER NOT NULL,
+                score INTEGER NOT NULL,
+                total INTEGER NOT NULL,
+                passed INTEGER NOT NULL,
+                finished_at TEXT NOT NULL,
+                PRIMARY KEY (telegram_id, level, week)
+            );
+
+            CREATE TABLE IF NOT EXISTS phrases (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                telegram_id INTEGER NOT NULL,
+                de TEXT NOT NULL,
+                ru TEXT NOT NULL,
+                prompt TEXT,
+                source TEXT NOT NULL,
+                saved INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
             """
         )
-        await self._ensure_user_columns()
-        await self.db.commit()
-
-    async def _ensure_user_columns(self) -> None:
-        cursor = await self.db.execute("PRAGMA table_info(users)")
-        have = {row["name"] for row in await cursor.fetchall()}
-        columns = (
-            ("scold_enabled", "INTEGER NOT NULL DEFAULT 0"),
-            ("scold_after_days", "INTEGER NOT NULL DEFAULT 1"),
-            ("scold_time", "TEXT"),
-            ("scold_tone", "TEXT NOT NULL DEFAULT 'harsh'"),
-            ("last_scolded_on", "TEXT"),
-            ("scold_message_ids", "TEXT"),
-            ("scold_waiting", "INTEGER NOT NULL DEFAULT 0"),
+        await self._ensure_columns(
+            "users",
+            (
+                ("scold_enabled", "INTEGER NOT NULL DEFAULT 0"),
+                ("scold_after_days", "INTEGER NOT NULL DEFAULT 1"),
+                ("scold_time", "TEXT"),
+                ("scold_tone", "TEXT NOT NULL DEFAULT 'harsh'"),
+                ("last_scolded_on", "TEXT"),
+                ("scold_message_ids", "TEXT"),
+                ("scold_waiting", "INTEGER NOT NULL DEFAULT 0"),
+                ("level", "TEXT NOT NULL DEFAULT 'A1'"),
+                ("goals", "TEXT NOT NULL DEFAULT ''"),
+                ("freeze_used_on", "TEXT"),
+                ("last_summary_on", "TEXT"),
+                ("last_missed", "TEXT"),
+            ),
         )
+        await self._ensure_columns(
+            "lesson_results",
+            (
+                ("passed", "INTEGER NOT NULL DEFAULT 1"),
+                ("skipped", "INTEGER NOT NULL DEFAULT 0"),
+            ),
+        )
+        await self._ensure_columns(
+            "review_queue",
+            (
+                ("due_on", "TEXT"),
+                ("step", "INTEGER NOT NULL DEFAULT 0"),
+            ),
+        )
+        await self._ensure_columns(
+            "quiz_state",
+            (
+                ("missed", "TEXT"),
+                ("picked", "TEXT"),
+                ("exam_week", "INTEGER"),
+            ),
+        )
+
+    async def _ensure_columns(self, table: str, columns: tuple[tuple[str, str], ...]) -> None:
+        cursor = await self.db.execute(f"PRAGMA table_info({table})")
+        have = {row["name"] for row in await cursor.fetchall()}
         for name, definition in columns:
             if name not in have:
-                await self.db.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")
+                await self.db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+        await self.db.commit()
 
     async def get_user(self, telegram_id: int) -> dict | None:
         cursor = await self.db.execute("SELECT * FROM users WHERE telegram_id = ?", (telegram_id,))
@@ -263,81 +316,289 @@ class Database:
 
     async def done_lesson_ids(self, telegram_id: int) -> set[str]:
         cursor = await self.db.execute(
-            "SELECT lesson_id FROM lesson_results WHERE telegram_id = ?",
+            "SELECT lesson_id FROM lesson_results WHERE telegram_id = ? AND passed = 1",
             (telegram_id,),
         )
         return {row["lesson_id"] for row in await cursor.fetchall()}
 
-    async def save_lesson_result(self, telegram_id: int, lesson_id: str, score: int, total: int) -> None:
+    async def lesson_rows(self, telegram_id: int) -> dict[str, dict]:
+        cursor = await self.db.execute("SELECT * FROM lesson_results WHERE telegram_id = ?", (telegram_id,))
+        return {row["lesson_id"]: dict(row) for row in await cursor.fetchall()}
+
+    async def save_lesson_result(
+        self,
+        telegram_id: int,
+        lesson_id: str,
+        score: int,
+        total: int,
+        passed: bool = True,
+        skipped: bool = False,
+    ) -> None:
         await self.db.execute(
             """
-            INSERT INTO lesson_results (telegram_id, lesson_id, score, total, finished_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO lesson_results (telegram_id, lesson_id, score, total, finished_at, passed, skipped)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(telegram_id, lesson_id) DO UPDATE SET
                 score = excluded.score,
                 total = excluded.total,
-                finished_at = excluded.finished_at
+                finished_at = excluded.finished_at,
+                passed = excluded.passed,
+                skipped = excluded.skipped
+            WHERE excluded.passed > lesson_results.passed
+               OR (excluded.passed = lesson_results.passed
+                   AND excluded.score * lesson_results.total >= lesson_results.score * excluded.total)
             """,
-            (telegram_id, lesson_id, score, total, utc_now()),
+            (telegram_id, lesson_id, score, total, utc_now(), 1 if passed else 0, 1 if skipped else 0),
         )
         await self.db.commit()
 
-    async def record_answer(self, telegram_id: int, question_id: str, correct: bool) -> None:
+    async def passed_weeks(self, telegram_id: int, level: str) -> set[int]:
+        cursor = await self.db.execute(
+            "SELECT week FROM week_exams WHERE telegram_id = ? AND level = ? AND passed = 1",
+            (telegram_id, level),
+        )
+        return {int(row["week"]) for row in await cursor.fetchall()}
+
+    async def exam_rows(self, telegram_id: int, level: str) -> dict[int, dict]:
+        cursor = await self.db.execute(
+            "SELECT * FROM week_exams WHERE telegram_id = ? AND level = ?",
+            (telegram_id, level),
+        )
+        return {int(row["week"]): dict(row) for row in await cursor.fetchall()}
+
+    async def save_exam(self, telegram_id: int, level: str, week: int, score: int, total: int, passed: bool) -> None:
+        await self.db.execute(
+            """
+            INSERT INTO week_exams (telegram_id, level, week, score, total, passed, finished_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(telegram_id, level, week) DO UPDATE SET
+                score = excluded.score,
+                total = excluded.total,
+                passed = excluded.passed,
+                finished_at = excluded.finished_at
+            WHERE excluded.passed > week_exams.passed
+               OR (excluded.passed = week_exams.passed
+                   AND excluded.score * week_exams.total >= week_exams.score * excluded.total)
+            """,
+            (telegram_id, level, week, score, total, 1 if passed else 0, utc_now()),
+        )
+        await self.db.commit()
+
+    async def backfill_exams(self, weeks: dict[str, dict[int, list[str]]]) -> None:
+        cursor = await self.db.execute("SELECT telegram_id, lesson_id FROM lesson_results WHERE passed = 1")
+        done: dict[int, set[str]] = {}
+        for row in await cursor.fetchall():
+            done.setdefault(int(row["telegram_id"]), set()).add(row["lesson_id"])
+        for telegram_id, lessons in done.items():
+            for level, by_week in weeks.items():
+                for week, lesson_ids in by_week.items():
+                    if all(lesson_id in lessons for lesson_id in lesson_ids):
+                        await self.db.execute(
+                            """
+                            INSERT OR IGNORE INTO week_exams
+                                (telegram_id, level, week, score, total, passed, finished_at)
+                            VALUES (?, ?, ?, 0, 0, 1, ?)
+                            """,
+                            (telegram_id, level, week, utc_now()),
+                        )
+        await self.db.commit()
+
+    async def record_answer(
+        self, telegram_id: int, question_id: str, correct: bool, today: str | None = None
+    ) -> None:
+        from app.progress import schedule
+
+        day = date.fromisoformat(today) if today else datetime.now(timezone.utc).date()
         await self.db.execute(
             "INSERT INTO attempts (telegram_id, question_id, is_correct, created_at) VALUES (?, ?, ?, ?)",
             (telegram_id, question_id, 1 if correct else 0, utc_now()),
         )
-        if correct:
-            await self.db.execute(
-                "DELETE FROM review_queue WHERE telegram_id = ? AND question_id = ?",
-                (telegram_id, question_id),
-            )
-        else:
+        cursor = await self.db.execute(
+            "SELECT step, due_on FROM review_queue WHERE telegram_id = ? AND question_id = ?",
+            (telegram_id, question_id),
+        )
+        row = await cursor.fetchone()
+        if not correct:
+            step, due = schedule(0, False, day)
             await self.db.execute(
                 """
-                INSERT INTO review_queue (telegram_id, question_id, wrong_count)
-                VALUES (?, ?, 1)
+                INSERT INTO review_queue (telegram_id, question_id, wrong_count, due_on, step)
+                VALUES (?, ?, 1, ?, ?)
                 ON CONFLICT(telegram_id, question_id) DO UPDATE SET
-                    wrong_count = wrong_count + 1
+                    wrong_count = wrong_count + 1,
+                    due_on = excluded.due_on,
+                    step = excluded.step
                 """,
-                (telegram_id, question_id),
+                (telegram_id, question_id, due, step),
             )
+        elif row is not None and (not row["due_on"] or row["due_on"] <= day.isoformat()):
+            step, due = schedule(int(row["step"] or 0), True, day)
+            if due is None:
+                await self.db.execute(
+                    "DELETE FROM review_queue WHERE telegram_id = ? AND question_id = ?",
+                    (telegram_id, question_id),
+                )
+            else:
+                await self.db.execute(
+                    "UPDATE review_queue SET step = ?, due_on = ? WHERE telegram_id = ? AND question_id = ?",
+                    (step, due, telegram_id, question_id),
+                )
         await self.db.commit()
 
-    async def review_ids(self, telegram_id: int, limit: int) -> list[str]:
-        cursor = await self.db.execute(
+    async def enqueue(self, telegram_id: int, card_id: str, today: str) -> None:
+        due = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
+        await self.db.execute(
             """
-            SELECT question_id FROM review_queue
-            WHERE telegram_id = ?
-            ORDER BY wrong_count DESC, rowid DESC
-            LIMIT ?
+            INSERT OR IGNORE INTO review_queue (telegram_id, question_id, wrong_count, due_on, step)
+            VALUES (?, ?, 0, ?, 0)
             """,
-            (telegram_id, limit),
+            (telegram_id, card_id, due),
         )
+        await self.db.commit()
+
+    async def review_ids(self, telegram_id: int, limit: int, today: str | None = None) -> list[str]:
+        if today is None:
+            cursor = await self.db.execute(
+                """
+                SELECT question_id FROM review_queue
+                WHERE telegram_id = ?
+                ORDER BY wrong_count DESC, rowid DESC
+                LIMIT ?
+                """,
+                (telegram_id, limit),
+            )
+        else:
+            cursor = await self.db.execute(
+                """
+                SELECT question_id FROM review_queue
+                WHERE telegram_id = ? AND COALESCE(due_on, '') <= ?
+                ORDER BY COALESCE(due_on, ''), wrong_count DESC, rowid DESC
+                LIMIT ?
+                """,
+                (telegram_id, today, limit),
+            )
         return [row["question_id"] for row in await cursor.fetchall()]
 
-    async def review_count(self, telegram_id: int) -> int:
-        cursor = await self.db.execute(
-            "SELECT COUNT(*) AS n FROM review_queue WHERE telegram_id = ?",
-            (telegram_id,),
-        )
+    async def review_count(self, telegram_id: int, today: str | None = None) -> int:
+        if today is None:
+            cursor = await self.db.execute(
+                "SELECT COUNT(*) AS n FROM review_queue WHERE telegram_id = ?",
+                (telegram_id,),
+            )
+        else:
+            cursor = await self.db.execute(
+                "SELECT COUNT(*) AS n FROM review_queue WHERE telegram_id = ? AND COALESCE(due_on, '') <= ?",
+                (telegram_id, today),
+            )
         row = await cursor.fetchone()
         return int(row["n"])
 
-    async def attempt_stats(self, telegram_id: int) -> tuple[int, int]:
+    async def attempt_stats(self, telegram_id: int, since: str | None = None) -> tuple[int, int]:
         cursor = await self.db.execute(
-            "SELECT COALESCE(SUM(is_correct), 0) AS ok, COUNT(*) AS n FROM attempts WHERE telegram_id = ?",
-            (telegram_id,),
+            """
+            SELECT COALESCE(SUM(is_correct), 0) AS ok, COUNT(*) AS n FROM attempts
+            WHERE telegram_id = ? AND created_at >= ?
+            """,
+            (telegram_id, since or ""),
         )
         row = await cursor.fetchone()
         return int(row["ok"]), int(row["n"])
 
-    async def mark_study(self, telegram_id: int, day: str, streak: int) -> None:
+    async def attempt_rows(self, telegram_id: int) -> list[tuple[str, int]]:
+        cursor = await self.db.execute(
+            "SELECT question_id, is_correct FROM attempts WHERE telegram_id = ?",
+            (telegram_id,),
+        )
+        return [(row["question_id"], int(row["is_correct"])) for row in await cursor.fetchall()]
+
+    async def top_mistakes(self, telegram_id: int, since: str, limit: int = 3) -> list[str]:
+        cursor = await self.db.execute(
+            """
+            SELECT question_id, COUNT(*) AS n FROM attempts
+            WHERE telegram_id = ? AND is_correct = 0 AND created_at >= ?
+            GROUP BY question_id
+            ORDER BY n DESC, MAX(id) DESC
+            LIMIT ?
+            """,
+            (telegram_id, since, limit),
+        )
+        return [row["question_id"] for row in await cursor.fetchall()]
+
+    async def lessons_passed_since(self, telegram_id: int, since: str) -> list[str]:
+        cursor = await self.db.execute(
+            """
+            SELECT lesson_id FROM lesson_results
+            WHERE telegram_id = ? AND passed = 1 AND skipped = 0 AND finished_at >= ?
+            ORDER BY finished_at
+            """,
+            (telegram_id, since),
+        )
+        return [row["lesson_id"] for row in await cursor.fetchall()]
+
+    async def mark_study(self, telegram_id: int, day: str, streak: int, freeze_used_on: str | None = None) -> None:
         await self.db.execute(
-            "UPDATE users SET last_study_on = ?, streak = ? WHERE telegram_id = ?",
-            (day, streak, telegram_id),
+            "UPDATE users SET last_study_on = ?, streak = ?, freeze_used_on = COALESCE(?, freeze_used_on) WHERE telegram_id = ?",
+            (day, streak, freeze_used_on, telegram_id),
         )
         await self.db.commit()
+
+    async def set_level(self, telegram_id: int, level: str) -> None:
+        await self.db.execute("UPDATE users SET level = ? WHERE telegram_id = ?", (level, telegram_id))
+        await self.db.commit()
+
+    async def set_name(self, telegram_id: int, name: str) -> None:
+        await self.db.execute("UPDATE users SET name = ? WHERE telegram_id = ?", (name, telegram_id))
+        await self.db.commit()
+
+    async def set_goals(self, telegram_id: int, goals: list[str]) -> None:
+        await self.db.execute(
+            "UPDATE users SET goals = ? WHERE telegram_id = ?",
+            (",".join(goals), telegram_id),
+        )
+        await self.db.commit()
+
+    async def set_last_missed(self, telegram_id: int, card_ids: list[str]) -> None:
+        await self.db.execute(
+            "UPDATE users SET last_missed = ? WHERE telegram_id = ?",
+            (json.dumps(card_ids), telegram_id),
+        )
+        await self.db.commit()
+
+    async def mark_summary(self, telegram_id: int, day: str) -> None:
+        await self.db.execute("UPDATE users SET last_summary_on = ? WHERE telegram_id = ?", (day, telegram_id))
+        await self.db.commit()
+
+    async def add_phrase(self, telegram_id: int, de: str, ru: str, prompt: str | None, source: str) -> int:
+        cursor = await self.db.execute(
+            "INSERT INTO phrases (telegram_id, de, ru, prompt, source, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (telegram_id, de, ru, prompt, source, utc_now()),
+        )
+        await self.db.commit()
+        return int(cursor.lastrowid)
+
+    async def get_phrase(self, telegram_id: int, phrase_id: int) -> dict | None:
+        cursor = await self.db.execute(
+            "SELECT * FROM phrases WHERE telegram_id = ? AND id = ?",
+            (telegram_id, phrase_id),
+        )
+        row = await cursor.fetchone()
+        return dict(row) if row else None
+
+    async def save_phrase(self, telegram_id: int, phrase_id: int, today: str) -> bool:
+        phrase = await self.get_phrase(telegram_id, phrase_id)
+        if phrase is None:
+            return False
+        await self.db.execute("UPDATE phrases SET saved = 1 WHERE id = ?", (phrase_id,))
+        await self.db.commit()
+        await self.enqueue(telegram_id, f"p.{phrase_id}", today)
+        return True
+
+    async def saved_phrases(self, telegram_id: int, limit: int = 10) -> list[dict]:
+        cursor = await self.db.execute(
+            "SELECT * FROM phrases WHERE telegram_id = ? AND saved = 1 ORDER BY id DESC LIMIT ?",
+            (telegram_id, limit),
+        )
+        return [dict(row) for row in await cursor.fetchall()]
 
     async def get_quiz(self, telegram_id: int) -> dict | None:
         cursor = await self.db.execute("SELECT * FROM quiz_state WHERE telegram_id = ?", (telegram_id,))
@@ -346,6 +607,8 @@ class Database:
             return None
         data = dict(row)
         data["question_ids"] = json.loads(data["question_ids"])
+        data["missed"] = json.loads(data.get("missed") or "[]")
+        data["picked"] = json.loads(data.get("picked") or "[]")
         return data
 
     async def save_quiz(
@@ -356,19 +619,36 @@ class Database:
         question_ids: list[str],
         q_index: int,
         correct_count: int,
+        missed: list[str] | None = None,
+        picked: list[int] | None = None,
+        exam_week: int | None = None,
     ) -> None:
         await self.db.execute(
             """
-            INSERT INTO quiz_state (telegram_id, kind, then_lesson_id, question_ids, q_index, correct_count)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO quiz_state
+                (telegram_id, kind, then_lesson_id, question_ids, q_index, correct_count, missed, picked, exam_week)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(telegram_id) DO UPDATE SET
                 kind = excluded.kind,
                 then_lesson_id = excluded.then_lesson_id,
                 question_ids = excluded.question_ids,
                 q_index = excluded.q_index,
-                correct_count = excluded.correct_count
+                correct_count = excluded.correct_count,
+                missed = excluded.missed,
+                picked = excluded.picked,
+                exam_week = excluded.exam_week
             """,
-            (telegram_id, kind, then_lesson_id, json.dumps(question_ids), q_index, correct_count),
+            (
+                telegram_id,
+                kind,
+                then_lesson_id,
+                json.dumps(question_ids),
+                q_index,
+                correct_count,
+                json.dumps(missed or []),
+                json.dumps(picked or []),
+                exam_week,
+            ),
         )
         await self.db.commit()
 
