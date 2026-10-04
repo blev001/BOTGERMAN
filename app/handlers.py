@@ -26,16 +26,21 @@ from app.keyboards import (
     main_keyboard,
     quiz_keyboard,
     remind_keyboard,
+    scold_keyboard,
 )
+from app.scold import answer_scold, replies_to_scold
 from app.progress import next_streak
 from app.render import (
     BTN_PROGRESS,
     BTN_REMIND,
     BTN_REVIEW,
+    BTN_SCOLD,
     BTN_STOP,
     BTN_TALK,
     BTN_TODAY,
     MISSING_KEY,
+    SCOLD_TONES,
+    scold_settings_text,
     TZ_LABELS,
     lesson_text,
     progress_text,
@@ -56,6 +61,11 @@ _TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 class Stage(StatesGroup):
     name = State()
     custom_time = State()
+    scold_time = State()
+
+
+_MENU = {BTN_TODAY, BTN_REVIEW, BTN_TALK, BTN_STOP, BTN_PROGRESS, BTN_REMIND, BTN_SCOLD}
+_SCOLD_PRESETS = {"08:00", "13:00", "18:00", "21:00"}
 
 
 def text_or_command(command: str, label: str):
@@ -85,7 +95,7 @@ def _today(user: dict):
 async def _require_user(message: Message, db: Database) -> dict | None:
     user = await db.get_user(message.from_user.id)
     if user is None:
-        await message.answer("Сначала нажмите /start и напишите, как к вам обращаться.")
+        await message.answer("Сначала напишите /start — спрошу, как вас зовут.")
     return user
 
 
@@ -99,11 +109,11 @@ async def send_lesson(message: Message, lesson_id: str, settings: Settings) -> N
     except Exception:
         log.exception("lesson audio failed")
         await message.answer(
-            "Текст урока выше. Озвучку сейчас собрать не удалось, тест можно начать сразу.",
+            "Текст урока уже выше. Голос сейчас не получился, но к тесту можно перейти сразу.",
             reply_markup=lesson_keyboard(lesson_id),
         )
         return
-    await message.answer_voice(BufferedInputFile(german, filename="de.ogg"), caption="Немецкий")
+    await message.answer_voice(BufferedInputFile(german, filename="de.ogg"), caption="По-немецки")
     await message.answer_voice(
         BufferedInputFile(russian, filename="ru.ogg"),
         caption="По-русски",
@@ -119,9 +129,10 @@ async def begin_quiz(
     question_ids: list[str],
     then_lesson_id: str | None,
 ) -> None:
+    await db.set_scold_waiting(user["telegram_id"], False)
     ids = [qid for qid in question_ids if qid in QUESTIONS]
     if not ids:
-        await message.answer("Для этого шага пока нет вопросов.")
+        await message.answer("Сюда пока нечего спросить.")
         return
     await db.save_quiz(user["telegram_id"], kind, then_lesson_id, ids, 0, 0)
     quiz = await db.get_quiz(user["telegram_id"])
@@ -139,12 +150,13 @@ async def send_question(message: Message, quiz: dict) -> None:
 
 
 async def show_today(message: Message, db: Database, user: dict, settings: Settings) -> None:
+    await db.set_scold_waiting(user["telegram_id"], False)
     done = await db.done_lesson_ids(user["telegram_id"])
     upcoming = next_lesson_id(done)
     reviews = [qid for qid in await db.review_ids(user["telegram_id"], 3) if qid in QUESTIONS]
     if upcoming and reviews:
         await message.answer(
-            "Есть ошибки с прошлых тестов. Можно повторить три вопроса или сразу открыть урок.",
+            "С прошлых тестов остались ошибки. Можем разобрать три вопроса или сразу открыть урок.",
             reply_markup=choice_keyboard(True, upcoming),
         )
         return
@@ -152,18 +164,19 @@ async def show_today(message: Message, db: Database, user: dict, settings: Setti
         await send_lesson(message, upcoming, settings)
         return
     if reviews:
-        await message.answer("Новых уроков больше нет. Повторяем ошибки.")
+        await message.answer("Новых уроков уже нет. Давайте пройдёмся по тому, где ошибались.")
         await begin_quiz(message, db, user, "review", reviews, None)
         return
     await message.answer(
-        "Все 36 уроков пройдены. Нажмите «Повторение», чтобы перемешать старые вопросы, или «Поговорить»."
+        "Все 36 уроков позади. В «Повторении» можно перемешать старые вопросы — или просто нажмите «Поговорить»."
     )
 
 
 async def show_review(message: Message, db: Database, user: dict) -> None:
+    await db.set_scold_waiting(user["telegram_id"], False)
     queued = [qid for qid in await db.review_ids(user["telegram_id"], 6) if qid in QUESTIONS]
     if queued:
-        await message.answer("Повтор по ошибкам.")
+        await message.answer("Давайте повторим то, где в прошлый раз не получилось.")
         await begin_quiz(message, db, user, "review", queued, None)
         return
     done = await db.done_lesson_ids(user["telegram_id"])
@@ -172,10 +185,10 @@ async def show_review(message: Message, db: Database, user: dict) -> None:
         if lesson["id"] in done:
             pool.extend(question["id"] for question in lesson["questions"])
     if not pool:
-        await message.answer("Сначала откройте «Сегодня». Повтор включится после первого теста.")
+        await message.answer("Сначала зайдите в «Сегодня» и пройдите тест. После этого будет что повторять.")
         return
     picked = random.sample(pool, k=min(4, len(pool)))
-    await message.answer("Ошибок в очереди нет. Вот смесь вопросов из пройденных уроков.")
+    await message.answer("Свежих ошибок нет. Вот несколько вопросов из уроков, которые вы уже проходили.")
     await begin_quiz(message, db, user, "practice", picked, None)
 
 
@@ -196,12 +209,13 @@ async def finish_quiz(message: Message, db: Database, user: dict, quiz: dict, se
     today = _today(user)
     streak = next_streak(user["streak"], user["last_study_on"], today)
     await db.mark_study(user["telegram_id"], today.isoformat(), streak)
+    await db.set_scold_waiting(user["telegram_id"], False)
     if kind == "lesson" and lesson_id:
         await db.save_lesson_result(user["telegram_id"], lesson_id, score, total)
-        tail = "Ошибки вернутся в «Повторение»." if score < total else "Чисто."
-        await message.answer(f"Тест урока: {score} из {total}.\n{tail}")
+        tail = "Где ошиблись — вернётся в «Повторение»." if score < total else "Ни одной ошибки."
+        await message.answer(f"По уроку {score} из {total}.\n{tail}")
         return
-    await message.answer(f"Повтор: {score} из {total}.")
+    await message.answer(f"На повторе {score} из {total}.")
     if kind == "warmup" and then_lesson:
         await send_lesson(message, then_lesson, settings)
 
@@ -221,7 +235,7 @@ async def converse(
     used = await db.ai_count_today(user["telegram_id"], today)
     if used >= settings.voice_daily_limit:
         await message.answer(
-            "На сегодня ответов преподавателя уже достаточно. Завтра можно снова. Урок и тест работают как обычно."
+            "На сегодня разговоров хватит — завтра снова отвечу. Урок и тест на месте."
         )
         return
     history = await db.recent_turns(user["telegram_id"])
@@ -230,10 +244,10 @@ async def converse(
         data = await Gemini(settings).talk(user["name"], history, text, audio)
     except GeminiError:
         log.exception("talk failed")
-        await message.answer("Сейчас не получилось ответить. Пришлите фразу ещё раз, короче.")
+        await message.answer("Не получилось ответить. Скажите или напишите ещё раз, покороче.")
         return
     if not data["reply_de"]:
-        await message.answer("Я не разобрал фразу. Скажите ещё раз чуть медленнее.")
+        await message.answer("Не разобрала. Скажите ещё раз, чуть медленнее.")
         return
     transcript = data["transcript"] or text or ""
     if transcript:
@@ -248,7 +262,7 @@ async def converse(
         voice = await synthesize(spoken[:500], "de", slow=False)
     except Exception:
         log.exception("reply audio failed")
-        await message.answer("Текст ответа выше. Голос сейчас не собрался.")
+        await message.answer("Ответ уже написан выше. Голос сейчас не собрался.")
         return
     await message.answer_voice(BufferedInputFile(voice, filename="reply.ogg"))
 
@@ -259,31 +273,33 @@ async def start(message: Message, db: Database, state: FSMContext) -> None:
     user = await db.get_user(message.from_user.id)
     if user:
         await message.answer(
-            f"С возвращением, {user['name']}.",
+            f"{user['name']}, с возвращением.",
             reply_markup=main_keyboard(bool(user["talk_active"])),
         )
         return
     await state.set_state(Stage.name)
-    await message.answer("Как к вам обращаться? Напишите имя.")
+    await message.answer("Как вас зовут?")
 
 
 @router.message(Stage.name)
 async def save_name(message: Message, db: Database, state: FSMContext) -> None:
     name = (message.text or "").strip()
     if not _NAME.fullmatch(name):
-        await message.answer("Напишите имя буквами, от 2 до 40 знаков.")
+        await message.answer("Имя буквами, пожалуйста — от 2 до 40 знаков.")
         return
     user = await db.create_user(message.from_user.id, name)
     await state.clear()
     await message.answer(
         (
-            f"{user['name']}, я запомнил вас. Прогресс виден только вам.\n\n"
-            "Курс немецкого A1 на 12 недель: 36 коротких уроков. "
-            "В каждом — правило, слова, озвучка на двух языках и тест с кнопками. "
-            "Ошибки возвращаются в повтор.\n\n"
-            "«Поговорить» — разговор голосовыми: можно по-русски и простым немецким. "
-            "Я отвечу голосом и напишу перевод.\n\n"
-            "Нажмите «Сегодня»."
+            f"{user['name']}, запомнила. Это только ваш прогресс, никому его не показываю.\n\n"
+            "Дальше 12 недель немецкого, A1: 36 коротких уроков. "
+            "В каждом правило, слова, как это звучит по-немецки и по-русски, и короткий тест. "
+            "Где ошибётесь — спрошу ещё раз.\n\n"
+            "«Поговорить» — это просто разговор. Голосовым или текстом, по-русски или простым немецким. "
+            "Отвечу голосом и напишу, что это значит.\n\n"
+            "«Ругань» — если забросите урок, пришлю голосовые по-немецки и по-русски. "
+            "На них можно ответить.\n\n"
+            "Когда будете готовы — «Сегодня»."
         ),
         reply_markup=main_keyboard(False),
     )
@@ -293,13 +309,30 @@ async def save_name(message: Message, db: Database, state: FSMContext) -> None:
 async def save_custom_time(message: Message, db: Database, state: FSMContext) -> None:
     text = (message.text or "").strip()
     if not _TIME.fullmatch(text):
-        await message.answer("Напишите время в формате 09:30.")
+        await message.answer("Напишите время, например 09:30.")
         return
     await db.set_reminder(message.from_user.id, text)
     await state.clear()
     user = await db.get_user(message.from_user.id)
     talking = bool(user["talk_active"]) if user else False
-    await message.answer(f"Буду напоминать в {text}.", reply_markup=main_keyboard(talking))
+    await message.answer(f"Хорошо, буду писать в {text}.", reply_markup=main_keyboard(talking))
+
+
+@router.message(Stage.scold_time)
+async def save_scold_time(message: Message, db: Database, state: FSMContext) -> None:
+    text = (message.text or "").strip()
+    if text in _MENU:
+        await state.clear()
+        await message.answer("Время ругани не записала. Нажмите кнопку ещё раз.")
+        return
+    if not _TIME.fullmatch(text):
+        await message.answer("Напишите время, например 21:15.")
+        return
+    await db.set_scold_time(message.from_user.id, text)
+    await state.clear()
+    user = await db.get_user(message.from_user.id)
+    talking = bool(user["talk_active"]) if user else False
+    await message.answer(f"Хорошо, поругаю в {text}.", reply_markup=main_keyboard(talking))
 
 
 @router.message(text_or_command("today", BTN_TODAY))
@@ -330,9 +363,10 @@ async def talk_cmd(message: Message, db: Database) -> None:
         return
     await db.clear_quiz(user["telegram_id"])
     await db.set_talk(user["telegram_id"], True)
+    await db.set_scold_waiting(user["telegram_id"], False)
     await message.answer(
-        "Можно говорить. Пришлите голосовое на немецком или русском, я отвечу голосом и напишу перевод.\n"
-        "Текст тоже подойдёт. Чтобы выйти, нажмите «Закончить разговор».",
+        "Говорите как удобно: голосовым или текстом, по-немецки или по-русски. Отвечу голосом и напишу перевод.\n"
+        "Когда захотите остановиться — «Закончить разговор».",
         reply_markup=main_keyboard(True),
     )
 
@@ -343,7 +377,7 @@ async def stop_talk(message: Message, db: Database) -> None:
     if user is None:
         return
     await db.set_talk(user["telegram_id"], False)
-    await message.answer("Разговор на паузе. Урок на месте.", reply_markup=main_keyboard(False))
+    await message.answer("Хорошо, на этом остановимся. К уроку можно вернуться в любой момент.", reply_markup=main_keyboard(False))
 
 
 @router.message(text_or_command("remind", BTN_REMIND))
@@ -354,10 +388,52 @@ async def remind_cmd(message: Message, db: Database) -> None:
     current = user["reminder_time"] or "выключено"
     zone = TZ_LABELS.get(user["timezone"], user["timezone"])
     await message.answer(
-        f"Сейчас: {current}, часовой пояс {zone}.\n"
-        "Выберите время. Напоминание приходит, пока бот запущен.",
+        f"Сейчас напоминание {current}, часы {zone}.\n"
+        "Когда вам удобно? Пока бот запущен, напишу сама.",
         reply_markup=remind_keyboard(),
     )
+
+
+@router.message(text_or_command("scold", BTN_SCOLD))
+async def scold_cmd(message: Message, db: Database) -> None:
+    user = await _require_user(message, db)
+    if user is None:
+        return
+    await message.answer(scold_settings_text(user), reply_markup=scold_keyboard(user))
+
+
+def _reply_id(message: Message) -> int | None:
+    reply = message.reply_to_message
+    if reply is None:
+        return None
+    return reply.message_id
+
+
+async def _read_voice(message: Message) -> bytes | None:
+    if message.voice is None:
+        return None
+    if message.voice.duration and message.voice.duration > 60:
+        await message.answer("Минуты хватит. Пришлите покороче.")
+        return None
+    buffer = BytesIO()
+    file = await message.bot.get_file(message.voice.file_id)
+    if not file.file_path:
+        await message.answer("Не получилось скачать голосовое. Пришлите ещё раз.")
+        return None
+    await message.bot.download_file(file.file_path, buffer)
+    audio = buffer.getvalue()
+    if len(audio) > 2_000_000:
+        await message.answer("Слишком длинно. Скажите покороче.")
+        return None
+    return audio
+
+
+async def _answer_scold(message: Message, db: Database, settings: Settings, user: dict, text: str | None, audio: bytes | None) -> None:
+    async with _lock(user["telegram_id"]):
+        fresh = await db.get_user(user["telegram_id"])
+        if fresh is None:
+            return
+        await answer_scold(message.bot, db, settings, fresh, text, audio, _today(fresh).isoformat())
 
 
 @router.message(F.voice)
@@ -365,25 +441,22 @@ async def on_voice(message: Message, db: Database, settings: Settings) -> None:
     user = await _require_user(message, db)
     if user is None or message.voice is None:
         return
+    explicit = replies_to_scold(user, _reply_id(message))
     quiz = await db.get_quiz(user["telegram_id"])
-    if quiz is not None:
-        await message.answer("Сейчас идёт тест. Выберите вариант кнопкой. Голос откроется после теста.")
+    if explicit or (user["scold_waiting"] and not user["talk_active"] and quiz is None):
+        audio = await _read_voice(message)
+        if audio is None:
+            return
+        await _answer_scold(message, db, settings, user, message.caption, audio)
         return
-    if message.voice.duration and message.voice.duration > 60:
-        await message.answer("Пришлите голосовое короче одной минуты.")
+    if quiz is not None:
+        await message.answer("Сейчас тест — нажмите один из вариантов. Говорить будем после.")
         return
     if not user["talk_active"]:
         await db.set_talk(user["telegram_id"], True)
-        await message.answer("Слушаю.", reply_markup=main_keyboard(True))
-    buffer = BytesIO()
-    file = await message.bot.get_file(message.voice.file_id)
-    if not file.file_path:
-        await message.answer("Не удалось скачать голосовое. Пришлите его ещё раз.")
-        return
-    await message.bot.download_file(file.file_path, buffer)
-    audio = buffer.getvalue()
-    if len(audio) > 2_000_000:
-        await message.answer("Это голосовое слишком длинное. Скажите короче.")
+        await message.answer("Говорите, я слушаю.", reply_markup=main_keyboard(True))
+    audio = await _read_voice(message)
+    if audio is None:
         return
     async with _lock(user["telegram_id"]):
         await converse(message, db, settings, user, None, audio)
@@ -393,17 +466,26 @@ async def on_voice(message: Message, db: Database, settings: Settings) -> None:
 async def fallback(message: Message, db: Database, settings: Settings) -> None:
     user = await db.get_user(message.from_user.id)
     if user is None:
-        await message.answer("Нажмите /start и напишите, как к вам обращаться.")
+        await message.answer("Напишите /start — спрошу, как вас зовут.")
+        return
+    explicit = replies_to_scold(user, _reply_id(message))
+    if explicit:
+        await _answer_scold(message, db, settings, user, message.text, None)
         return
     quiz = await db.get_quiz(user["telegram_id"])
     if quiz is not None:
-        await message.answer("Сейчас идёт тест. Нажмите один из четырёх вариантов под вопросом.")
+        await message.answer("Сейчас тест. Нажмите один из четырёх вариантов под вопросом.")
+        return
+    if user["scold_waiting"] and not user["talk_active"]:
+        await _answer_scold(message, db, settings, user, message.text, None)
         return
     if user["talk_active"]:
         async with _lock(user["telegram_id"]):
             await converse(message, db, settings, user, message.text, None)
         return
-    await message.answer("Выберите внизу: Сегодня, Повторение, Поговорить, Прогресс или Напоминание.")
+    await message.answer(
+        "Не поняла. Нажмите внизу, что хотите: Сегодня, Повторение, Поговорить, Прогресс, Напоминание или Ругань."
+    )
 
 
 @router.callback_query(F.data == "today")
@@ -413,7 +495,7 @@ async def today_cb(callback: CallbackQuery, db: Database, settings: Settings) ->
         return
     user = await db.get_user(callback.from_user.id)
     if user is None:
-        await callback.answer("Сначала напишите боту /start", show_alert=True)
+        await callback.answer("Сначала напишите /start", show_alert=True)
         return
     await callback.answer()
     await show_today(callback.message, db, user, settings)
@@ -426,14 +508,14 @@ async def warm_cb(callback: CallbackQuery, db: Database) -> None:
         return
     user = await db.get_user(callback.from_user.id)
     if user is None:
-        await callback.answer("Сначала напишите боту /start", show_alert=True)
+        await callback.answer("Сначала напишите /start", show_alert=True)
         return
     done = await db.done_lesson_ids(user["telegram_id"])
     upcoming = next_lesson_id(done)
     reviews = [qid for qid in await db.review_ids(user["telegram_id"], 3) if qid in QUESTIONS]
     await callback.answer()
     if not reviews:
-        await callback.message.answer("Ошибок в очереди уже нет.")
+        await callback.message.answer("Ошибок больше нет, всё разобрали.")
         return
     await begin_quiz(callback.message, db, user, "warmup", reviews, upcoming)
 
@@ -445,13 +527,14 @@ async def open_cb(callback: CallbackQuery, db: Database, settings: Settings) -> 
         return
     lesson_id = callback.data.split(":", 1)[1]
     if lesson_id not in BY_ID:
-        await callback.answer("Урок не найден", show_alert=True)
+        await callback.answer("Такого урока нет", show_alert=True)
         return
     user = await db.get_user(callback.from_user.id)
     if user is None:
-        await callback.answer("Сначала напишите боту /start", show_alert=True)
+        await callback.answer("Сначала напишите /start", show_alert=True)
         return
     await callback.answer()
+    await db.set_scold_waiting(user["telegram_id"], False)
     await send_lesson(callback.message, lesson_id, settings)
 
 
@@ -462,11 +545,11 @@ async def quiz_start_cb(callback: CallbackQuery, db: Database) -> None:
         return
     lesson_id = callback.data.split(":", 1)[1]
     if lesson_id not in BY_ID:
-        await callback.answer("Урок не найден", show_alert=True)
+        await callback.answer("Такого урока нет", show_alert=True)
         return
     user = await db.get_user(callback.from_user.id)
     if user is None:
-        await callback.answer("Сначала напишите боту /start", show_alert=True)
+        await callback.answer("Сначала напишите /start", show_alert=True)
         return
     await callback.answer()
     await begin_quiz(callback.message, db, user, "lesson", questions_for(lesson_id), None)
@@ -481,19 +564,19 @@ async def answer_cb(callback: CallbackQuery, db: Database, settings: Settings) -
     index = int(raw_index)
     user = await db.get_user(callback.from_user.id)
     if user is None:
-        await callback.answer("Сначала напишите боту /start", show_alert=True)
+        await callback.answer("Сначала напишите /start", show_alert=True)
         return
     async with _lock(user["telegram_id"]):
         quiz = await db.get_quiz(user["telegram_id"])
         if quiz is None or quiz["q_index"] >= len(quiz["question_ids"]):
-            await callback.answer("Этот вопрос уже закрыт", show_alert=True)
+            await callback.answer("На этот вопрос уже ответили", show_alert=True)
             return
         if quiz["question_ids"][quiz["q_index"]] != question_id or question_id not in QUESTIONS:
-            await callback.answer("Этот вопрос уже закрыт", show_alert=True)
+            await callback.answer("На этот вопрос уже ответили", show_alert=True)
             return
         question = QUESTIONS[question_id]
         if index < 0 or index >= len(question["options"]):
-            await callback.answer("Нет такого варианта", show_alert=True)
+            await callback.answer("Такого варианта нет", show_alert=True)
             return
         correct = index == question["answer"]
         await db.record_answer(user["telegram_id"], question_id, correct)
@@ -507,7 +590,7 @@ async def answer_cb(callback: CallbackQuery, db: Database, settings: Settings) -
             nxt,
             score,
         )
-        await callback.answer("Верно" if correct else "Мимо")
+        await callback.answer("Да" if correct else "Не то")
         markup = None
         if not correct and settings.has_gemini:
             markup = explain_keyboard(question_id, index)
@@ -529,12 +612,12 @@ async def explain_cb(callback: CallbackQuery, settings: Settings) -> None:
         await callback.answer()
         return
     if not settings.has_gemini:
-        await callback.answer("Для разбора нужен ключ Gemini", show_alert=True)
+        await callback.answer("Чтобы объяснить подробнее, нужен ключ Gemini", show_alert=True)
         return
     _, question_id, raw_index = callback.data.split(":")
     question = QUESTIONS.get(question_id)
     if question is None:
-        await callback.answer("Вопрос уже не в курсе", show_alert=True)
+        await callback.answer("Этого вопроса в курсе уже нет", show_alert=True)
         return
     index = int(raw_index)
     chosen = question["options"][index] if 0 <= index < len(question["options"]) else "—"
@@ -546,7 +629,7 @@ async def explain_cb(callback: CallbackQuery, settings: Settings) -> None:
         text = await Gemini(settings).explain(question["prompt"], chosen, correct, question["why_ru"])
     except GeminiError:
         log.exception("explain failed")
-        await callback.message.answer("Сейчас не удалось разобрать ошибку. Короткое объяснение уже есть выше.")
+        await callback.message.answer("Сейчас не получилось разобрать подробнее. Короткое объяснение уже есть выше.")
         return
     await callback.message.answer(text)
 
@@ -558,21 +641,21 @@ async def remind_set_cb(callback: CallbackQuery, db: Database, state: FSMContext
         return
     user = await db.get_user(callback.from_user.id)
     if user is None:
-        await callback.answer("Сначала напишите боту /start", show_alert=True)
+        await callback.answer("Сначала напишите /start", show_alert=True)
         return
     value = callback.data.split(":", 1)[1]
     if value == "custom":
         await state.set_state(Stage.custom_time)
         await callback.answer()
         if callback.message is not None:
-            await callback.message.answer("Напишите время в формате 09:30.")
+            await callback.message.answer("Напишите время, например 09:30.")
         return
     if value == "off":
         await db.set_reminder(user["telegram_id"], None)
-        await callback.answer("Напоминание выключено")
+        await callback.answer("Хорошо, больше не буду писать")
         return
     await db.set_reminder(user["telegram_id"], value)
-    await callback.answer(f"Напоминание в {value}")
+    await callback.answer(f"Напишу в {value}")
 
 
 @router.callback_query(F.data.startswith("tz:"))
@@ -582,14 +665,112 @@ async def timezone_cb(callback: CallbackQuery, db: Database) -> None:
         return
     user = await db.get_user(callback.from_user.id)
     if user is None:
-        await callback.answer("Сначала напишите боту /start", show_alert=True)
+        await callback.answer("Сначала напишите /start", show_alert=True)
         return
     zone = callback.data.split(":", 1)[1]
     if zone not in TZ_LABELS:
-        await callback.answer("Неизвестный часовой пояс", show_alert=True)
+        await callback.answer("Такого часового пояса нет", show_alert=True)
         return
     await db.set_timezone(user["telegram_id"], zone)
     await callback.answer(TZ_LABELS[zone])
+
+
+async def _refresh_scold(callback: CallbackQuery, user: dict, note: str) -> None:
+    await callback.answer(note)
+    if callback.message is None:
+        return
+    try:
+        await callback.message.edit_text(scold_settings_text(user), reply_markup=scold_keyboard(user))
+    except TelegramBadRequest:
+        await callback.message.answer(scold_settings_text(user), reply_markup=scold_keyboard(user))
+
+
+@router.callback_query(F.data.startswith("sc:"))
+async def scold_toggle_cb(callback: CallbackQuery, db: Database) -> None:
+    if callback.data is None:
+        await callback.answer()
+        return
+    user = await db.get_user(callback.from_user.id)
+    if user is None:
+        await callback.answer("Сначала напишите /start", show_alert=True)
+        return
+    enabled = callback.data.split(":", 1)[1] == "on"
+    await db.set_scold_enabled(user["telegram_id"], enabled)
+    fresh = await db.get_user(user["telegram_id"])
+    if fresh is None:
+        await callback.answer()
+        return
+    await _refresh_scold(callback, fresh, "Хорошо, буду ругать" if enabled else "Хорошо, ругать не буду")
+
+
+@router.callback_query(F.data.startswith("scdays:"))
+async def scold_days_cb(callback: CallbackQuery, db: Database) -> None:
+    if callback.data is None:
+        await callback.answer()
+        return
+    user = await db.get_user(callback.from_user.id)
+    if user is None:
+        await callback.answer("Сначала напишите /start", show_alert=True)
+        return
+    raw = callback.data.split(":", 1)[1]
+    if raw not in {"1", "2", "3"}:
+        await callback.answer("Такого срока нет", show_alert=True)
+        return
+    await db.set_scold_days(user["telegram_id"], int(raw))
+    fresh = await db.get_user(user["telegram_id"])
+    if fresh is None:
+        await callback.answer()
+        return
+    notes = {"1": "Поругаю, если день без урока", "2": "Поругаю через два дня", "3": "Поругаю через три дня"}
+    await _refresh_scold(callback, fresh, notes[raw])
+
+
+@router.callback_query(F.data.startswith("sctime:"))
+async def scold_time_cb(callback: CallbackQuery, db: Database, state: FSMContext) -> None:
+    if callback.data is None:
+        await callback.answer()
+        return
+    user = await db.get_user(callback.from_user.id)
+    if user is None:
+        await callback.answer("Сначала напишите /start", show_alert=True)
+        return
+    value = callback.data.split(":", 1)[1]
+    if value == "custom":
+        await state.set_state(Stage.scold_time)
+        await callback.answer()
+        if callback.message is not None:
+            await callback.message.answer("Напишите, во сколько ругать. Например, 21:15.")
+        return
+    if value not in _SCOLD_PRESETS:
+        await callback.answer("Такого времени нет", show_alert=True)
+        return
+    await db.set_scold_time(user["telegram_id"], value)
+    fresh = await db.get_user(user["telegram_id"])
+    if fresh is None:
+        await callback.answer()
+        return
+    await _refresh_scold(callback, fresh, f"Поругаю в {value}")
+
+
+@router.callback_query(F.data.startswith("sctone:"))
+async def scold_tone_cb(callback: CallbackQuery, db: Database) -> None:
+    if callback.data is None:
+        await callback.answer()
+        return
+    user = await db.get_user(callback.from_user.id)
+    if user is None:
+        await callback.answer("Сначала напишите /start", show_alert=True)
+        return
+    tone = callback.data.split(":", 1)[1]
+    if tone not in SCOLD_TONES:
+        await callback.answer("Такого тона нет", show_alert=True)
+        return
+    await db.set_scold_tone(user["telegram_id"], tone)
+    fresh = await db.get_user(user["telegram_id"])
+    if fresh is None:
+        await callback.answer()
+        return
+    await _refresh_scold(callback, fresh, "Тон обновлён")
 
 
 @router.error()
@@ -601,6 +782,6 @@ async def on_error(event: ErrorEvent) -> None:
     if message is None:
         return
     try:
-        await message.answer("Этот шаг не получился. Нажмите «Сегодня» ещё раз.")
+        await message.answer("Что-то пошло не так. Нажмите «Сегодня» ещё раз.")
     except Exception:
         log.exception("failed to notify user")

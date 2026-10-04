@@ -27,6 +27,9 @@ TALK_SYSTEM = """
 - В быту обращайся на du. В Bürgeramt, у врача и с арендодателем используй Sie.
 - Если ученик говорит по-русски, ответь смыслом простым немецким и дай фразу, которую можно повторить.
 - reply_de и model_de без списков, без markdown и без эмодзи: это текст для озвучки.
+- Говори как человек рядом, не как учебник и не как объявление. Короткие фразы.
+- reply_ru — живой русский, как пересказ другу. correction_ru — одно замечание, без лекции. Если ошибки нет, оставь пустым.
+- Не начинай с «Конечно», «Отлично», «Давайте разберём».
 - Темы: знакомство, квартира, Anmeldung, магазин, врач, транспорт, работа, время, еда.
 - Не выдумывай личные данные ученика и не уходи из роли преподавателя.
 """.strip()
@@ -34,6 +37,24 @@ TALK_SYSTEM = """
 
 class GeminiError(Exception):
     pass
+
+
+SCOLD_SYSTEM = """
+Ты строгий преподаватель немецкого. Ученик прогулял урок и ответил на твою ругань.
+Отвечай только JSON-объектом без markdown:
+{
+  "reply_de": "2-3 короткие фразы для озвучки на немецком, на du",
+  "reply_ru": "те же 2-3 фразы по-русски, тоже для озвучки"
+}
+Правила:
+- Не соглашайся перенести урок. В конце вели открыть урок сегодня.
+- Говори как живой человек: короткие фразы, без канцелярита и без пунктов инструкции.
+- reply_de и reply_ru без списков, markdown и эмодзи.
+- Тон бери из сообщения. Мягко: без грубости. Строго: faul, keine Ausreden, без мата.
+  Зло: можно verdammt, Mist, faul, Schande, чёрт, лентяй, стыд, хватит.
+- Без тяжёлого мата, угроз и оскорблений внешности или происхождения.
+- Не выходи из роли преподавателя.
+""".strip()
 
 
 def _extract_text(payload: dict) -> str:
@@ -125,6 +146,41 @@ class Gemini:
             "correction_de": str(data.get("correction_de") or "").strip(),
             "correction_ru": str(data.get("correction_ru") or "").strip(),
             "model_de": str(data.get("model_de") or "").strip(),
+        }
+
+    async def scold(self, name: str, tone: str, missed: int, text: str | None, audio: bytes | None) -> dict:
+        tone_label = {"mild": "мягко", "strict": "строго", "harsh": "зло"}.get(tone, "зло")
+        lines = [
+            f"Имя ученика: {name}",
+            f"Тон: {tone_label}",
+            f"Дней без урока: {missed}",
+        ]
+        if text:
+            lines.append("Ответ ученика: " + text)
+        else:
+            lines.append("Ученик ответил голосовым. Сначала пойми, что он сказал, и отчитай за прогул.")
+        parts: list[dict] = []
+        if audio:
+            parts.append(
+                {
+                    "inline_data": {
+                        "mime_type": "audio/ogg",
+                        "data": base64.b64encode(audio).decode("ascii"),
+                    }
+                }
+            )
+        parts.append({"text": "\n".join(lines)})
+        try:
+            raw = await self._request(parts, SCOLD_SYSTEM, as_json=True)
+        except GeminiError:
+            raw = await self._request(parts, SCOLD_SYSTEM, as_json=False)
+        try:
+            data = parse_json_object(raw)
+        except (json.JSONDecodeError, GeminiError) as exc:
+            raise GeminiError("не удалось разобрать ответ") from exc
+        return {
+            "reply_de": str(data.get("reply_de") or "").strip()[:450],
+            "reply_ru": str(data.get("reply_ru") or "").strip()[:450],
         }
 
     async def explain(self, prompt: str, chosen: str, correct: str, why_ru: str) -> str:

@@ -48,7 +48,14 @@ class Database:
                 last_study_on TEXT,
                 talk_active INTEGER NOT NULL DEFAULT 0,
                 voice_count INTEGER NOT NULL DEFAULT 0,
-                voice_count_on TEXT
+                voice_count_on TEXT,
+                scold_enabled INTEGER NOT NULL DEFAULT 0,
+                scold_after_days INTEGER NOT NULL DEFAULT 1,
+                scold_time TEXT,
+                scold_tone TEXT NOT NULL DEFAULT 'harsh',
+                last_scolded_on TEXT,
+                scold_message_ids TEXT,
+                scold_waiting INTEGER NOT NULL DEFAULT 0
             );
 
             CREATE TABLE IF NOT EXISTS lesson_results (
@@ -93,7 +100,24 @@ class Database:
             );
             """
         )
+        await self._ensure_user_columns()
         await self.db.commit()
+
+    async def _ensure_user_columns(self) -> None:
+        cursor = await self.db.execute("PRAGMA table_info(users)")
+        have = {row["name"] for row in await cursor.fetchall()}
+        columns = (
+            ("scold_enabled", "INTEGER NOT NULL DEFAULT 0"),
+            ("scold_after_days", "INTEGER NOT NULL DEFAULT 1"),
+            ("scold_time", "TEXT"),
+            ("scold_tone", "TEXT NOT NULL DEFAULT 'harsh'"),
+            ("last_scolded_on", "TEXT"),
+            ("scold_message_ids", "TEXT"),
+            ("scold_waiting", "INTEGER NOT NULL DEFAULT 0"),
+        )
+        for name, definition in columns:
+            if name not in have:
+                await self.db.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")
 
     async def get_user(self, telegram_id: int) -> dict | None:
         cursor = await self.db.execute("SELECT * FROM users WHERE telegram_id = ?", (telegram_id,))
@@ -138,6 +162,89 @@ class Database:
         await self.db.execute(
             "UPDATE users SET talk_active = ? WHERE telegram_id = ?",
             (1 if active else 0, telegram_id),
+        )
+        await self.db.commit()
+
+    async def set_scold_enabled(self, telegram_id: int, enabled: bool) -> None:
+        if enabled:
+            await self.db.execute(
+                """
+                UPDATE users
+                SET scold_enabled = 1,
+                    scold_time = CASE
+                        WHEN scold_time IS NULL OR scold_time = '' THEN '21:00'
+                        ELSE scold_time
+                    END
+                WHERE telegram_id = ?
+                """,
+                (telegram_id,),
+            )
+        else:
+            await self.db.execute(
+                "UPDATE users SET scold_enabled = 0, scold_waiting = 0 WHERE telegram_id = ?",
+                (telegram_id,),
+            )
+        await self.db.commit()
+
+    async def set_scold_days(self, telegram_id: int, days: int) -> None:
+        await self.db.execute(
+            "UPDATE users SET scold_after_days = ? WHERE telegram_id = ?",
+            (days, telegram_id),
+        )
+        await self.db.commit()
+
+    async def set_scold_time(self, telegram_id: int, scold_time: str) -> None:
+        await self.db.execute(
+            "UPDATE users SET scold_time = ? WHERE telegram_id = ?",
+            (scold_time, telegram_id),
+        )
+        await self.db.commit()
+
+    async def set_scold_tone(self, telegram_id: int, tone: str) -> None:
+        await self.db.execute(
+            "UPDATE users SET scold_tone = ? WHERE telegram_id = ?",
+            (tone, telegram_id),
+        )
+        await self.db.commit()
+
+    async def set_scold_waiting(self, telegram_id: int, waiting: bool) -> None:
+        await self.db.execute(
+            "UPDATE users SET scold_waiting = ? WHERE telegram_id = ?",
+            (1 if waiting else 0, telegram_id),
+        )
+        await self.db.commit()
+
+    async def mark_scolded(self, telegram_id: int, day: str) -> None:
+        await self.db.execute(
+            "UPDATE users SET last_scolded_on = ?, scold_waiting = 1 WHERE telegram_id = ?",
+            (day, telegram_id),
+        )
+        await self.db.commit()
+
+    async def users_to_scold(self) -> list[dict]:
+        cursor = await self.db.execute(
+            """
+            SELECT * FROM users
+            WHERE scold_enabled = 1 AND scold_time IS NOT NULL AND scold_time != ''
+            """
+        )
+        return [dict(row) for row in await cursor.fetchall()]
+
+    async def remember_scold_messages(self, telegram_id: int, message_ids: list[int]) -> None:
+        user = await self.get_user(telegram_id)
+        current: list[int] = []
+        raw = user.get("scold_message_ids") if user else None
+        if raw:
+            try:
+                parsed = json.loads(raw)
+            except json.JSONDecodeError:
+                parsed = []
+            if isinstance(parsed, list):
+                current = [int(item) for item in parsed if isinstance(item, int)]
+        current.extend(message_ids)
+        await self.db.execute(
+            "UPDATE users SET scold_message_ids = ?, scold_waiting = 1 WHERE telegram_id = ?",
+            (json.dumps(current[-15:]), telegram_id),
         )
         await self.db.commit()
 

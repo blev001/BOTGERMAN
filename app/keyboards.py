@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup
 
-from app.render import BTN_PROGRESS, BTN_REMIND, BTN_REVIEW, BTN_STOP, BTN_TALK, BTN_TODAY
+from app.render import BTN_PROGRESS, BTN_REMIND, BTN_REVIEW, BTN_SCOLD, BTN_STOP, BTN_TALK, BTN_TODAY
 
 
 def main_keyboard(talk_active: bool) -> ReplyKeyboardMarkup:
@@ -11,7 +11,7 @@ def main_keyboard(talk_active: bool) -> ReplyKeyboardMarkup:
         keyboard=[
             [KeyboardButton(text=BTN_TODAY), KeyboardButton(text=BTN_REVIEW)],
             [KeyboardButton(text=talk), KeyboardButton(text=BTN_PROGRESS)],
-            [KeyboardButton(text=BTN_REMIND)],
+            [KeyboardButton(text=BTN_REMIND), KeyboardButton(text=BTN_SCOLD)],
         ],
         resize_keyboard=True,
     )
@@ -19,7 +19,7 @@ def main_keyboard(talk_active: bool) -> ReplyKeyboardMarkup:
 
 def lesson_keyboard(lesson_id: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="К тесту", callback_data=f"quiz:{lesson_id}")]]
+        inline_keyboard=[[InlineKeyboardButton(text="Проверить себя", callback_data=f"quiz:{lesson_id}")]]
     )
 
 
@@ -65,6 +65,35 @@ def remind_keyboard() -> InlineKeyboardMarkup:
         ]
     )
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def scold_keyboard(user: dict) -> InlineKeyboardMarkup:
+    enabled = bool(user.get("scold_enabled"))
+    days = int(user.get("scold_after_days") or 1)
+    tone = user.get("scold_tone") or "harsh"
+    current = user.get("scold_time") or ""
+
+    def mark(label: str, active: bool) -> str:
+        return f"✓ {label}" if active else label
+
+    times = ["08:00", "13:00", "18:00", "21:00"]
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Выключить" if enabled else "Включить", callback_data="sc:off" if enabled else "sc:on")],
+            [
+                InlineKeyboardButton(text=mark("1 день", days == 1), callback_data="scdays:1"),
+                InlineKeyboardButton(text=mark("2 дня", days == 2), callback_data="scdays:2"),
+                InlineKeyboardButton(text=mark("3 дня", days == 3), callback_data="scdays:3"),
+            ],
+            [InlineKeyboardButton(text=mark(item, item == current), callback_data=f"sctime:{item}") for item in times],
+            [InlineKeyboardButton(text="Своё время", callback_data="sctime:custom")],
+            [
+                InlineKeyboardButton(text=mark("Мягко", tone == "mild"), callback_data="sctone:mild"),
+                InlineKeyboardButton(text=mark("Строго", tone == "strict"), callback_data="sctone:strict"),
+                InlineKeyboardButton(text=mark("Зло", tone == "harsh"), callback_data="sctone:harsh"),
+            ],
+        ]
+    )
 
 
 def start_keyboard() -> InlineKeyboardMarkup:

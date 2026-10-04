@@ -18,7 +18,9 @@ from app.course import QUESTIONS, next_lesson_id
 from app.db import Database
 from app.handlers import router
 from app.keyboards import start_keyboard
-from app.render import reminder_body
+from app.progress import missed_days, should_scold
+from app.render import reminder_body, scold_pack
+from app.scold import send_bilingual
 
 log = logging.getLogger(__name__)
 
@@ -44,9 +46,9 @@ class ContextMiddleware(BaseMiddleware):
             return None
         if self.settings.allowed_ids and user is not None and user.id not in self.settings.allowed_ids:
             if isinstance(event, Message):
-                await event.answer("Этот бот закрыт для вашего аккаунта.")
+                await event.answer("Этот бот только для своих — вас в списке нет.")
             elif isinstance(event, CallbackQuery):
-                await event.answer("Нет доступа", show_alert=True)
+                await event.answer("Вас нет в списке", show_alert=True)
             return None
         return await handler(event, data)
 
@@ -81,6 +83,30 @@ async def remind_all(bot: Bot, db: Database) -> None:
         await db.mark_reminded(user["telegram_id"], today)
 
 
+async def scold_all(bot: Bot, db: Database) -> None:
+    for user in await db.users_to_scold():
+        try:
+            zone = ZoneInfo(user["timezone"])
+        except Exception:
+            log.warning("bad timezone for %s", user["telegram_id"])
+            continue
+        now = datetime.now(zone)
+        today = now.date()
+        if not should_scold(user, today, now.strftime("%H:%M")):
+            continue
+        done = await db.done_lesson_ids(user["telegram_id"])
+        upcoming = next_lesson_id(done)
+        missed = missed_days(user.get("last_study_on"), user.get("created_at"), today)
+        pack = scold_pack(user["name"], missed, user.get("scold_tone") or "harsh", upcoming)
+        try:
+            sent = await send_bilingual(bot, db, user["telegram_id"], pack["de"], pack["ru"], pack["text"])
+        except Exception:
+            log.exception("scold failed for %s", user["telegram_id"])
+            continue
+        if sent:
+            await db.mark_scolded(user["telegram_id"], today.isoformat())
+
+
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     settings = load_settings()
@@ -98,6 +124,7 @@ async def main() -> None:
     dispatcher.include_router(router)
     scheduler = AsyncIOScheduler()
     scheduler.add_job(remind_all, CronTrigger(second=10), args=[bot, db])
+    scheduler.add_job(scold_all, CronTrigger(second=25), args=[bot, db])
     scheduler.start()
     log.info("bot started, gemini=%s", "on" if settings.has_gemini else "off")
     try:
