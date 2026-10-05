@@ -1,0 +1,15 @@
+[Unit]
+Description=German Telegram bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/german-bot
+ExecStart=/opt/german-bot/.venv/bin/python -m app
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

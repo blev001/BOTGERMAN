@@ -4,6 +4,7 @@ from datetime import date
 
 from app.course import BY_ID, TOTAL, lesson_number
 from app.progress import freeze_back_on, freeze_ready, streak_state, visible_streak
+from app.translit import de_block, tr_line, with_tr
 
 TZ_LABELS = {
     "Europe/Moscow": "Москва",
@@ -51,20 +52,22 @@ def lesson_text(lesson: dict) -> str:
     number = lesson_number(lesson["id"])
     lines = [
         f"{lesson['level']} · неделя {lesson['week']}, урок {number} из {TOTAL}",
-        f"{lesson['title_de']} — {lesson['title_ru']}",
+        f"{with_tr(lesson['title_de'])} — {lesson['title_ru']}",
         "",
         "Сначала правило.",
         lesson["grammar_de"],
+        tr_line(lesson["grammar_de"]),
         lesson["grammar_ru"],
         "",
         "Слова, которые пригодятся:",
     ]
     for word in lesson["vocab"]:
-        lines.append(f"• {word['de']} — {word['ru']}")
+        lines.append(f"• {with_tr(word['de'])} — {word['ru']}")
     lines.append("")
     lines.append("Как это звучит:")
     for example in lesson["examples"]:
         lines.append(f"• {example['de']}")
+        lines.append(f"  {tr_line(example['de'])}")
         lines.append(f"  {example['ru']}")
     if lesson.get("tip_ru"):
         lines.append("")
@@ -78,12 +81,12 @@ def question_text(index: int, total: int, prompt: str) -> str:
 
 def result_text(correct: bool, question: dict) -> str:
     if correct:
-        return f"Да, так и есть.\n{question['why_de']}\n{question['why_ru']}"
+        return f"Да, так и есть.\n{de_block(question['why_de'])}\n{question['why_ru']}"
     chosen_ok = question["options"][question["answer"]]
     return (
         "Не то.\n"
-        f"Правильно будет: {chosen_ok}\n"
-        f"{question['why_de']}\n"
+        f"Правильно будет: {with_tr(chosen_ok)}\n"
+        f"{de_block(question['why_de'])}\n"
         f"{question['why_ru']}"
     )
 
@@ -194,17 +197,17 @@ def talk_text(data: dict) -> str:
         lines.append("Слышу: " + data["transcript"])
         lines.append("")
     if data.get("reply_de"):
-        lines.append(data["reply_de"])
+        lines.append(de_block(data["reply_de"]))
     if data.get("reply_ru"):
         lines.append(data["reply_ru"])
     if data.get("correction_de"):
         lines.append("")
-        lines.append("Точнее будет: " + data["correction_de"])
+        lines.append("Точнее будет: " + de_block(data["correction_de"]))
     if data.get("correction_ru"):
         lines.append(data["correction_ru"])
     if data.get("model_de"):
         lines.append("")
-        lines.append("Полезно сказать вслух: " + data["model_de"])
+        lines.append("Полезно сказать вслух: " + de_block(data["model_de"]))
     return "\n".join(lines).strip()
 
 
@@ -255,7 +258,7 @@ def reminder_body(
             lines.append("Серия прервалась. Начнём новую сегодня.")
     if phrase:
         goal, de, ru = phrase
-        lines.extend(["", f"Фраза дня ({goal}):", de, ru])
+        lines.extend(["", f"Фраза дня ({goal}):", de_block(de), ru])
     return "\n".join(lines)
 
 
@@ -319,7 +322,7 @@ def settings_text(user: dict, goals: list[str]) -> str:
 
 
 def typed_result(verdict: str, card: dict, given: str) -> str:
-    answer = card["de"]
+    answer = de_block(card["de"])
     tail = card.get("ru") or ""
     if verdict == "ok":
         return f"Да, так и есть.\n{answer}\n{tail}".strip()
@@ -332,10 +335,10 @@ def typed_result(verdict: str, card: dict, given: str) -> str:
 
 def idk_result(card: dict) -> str:
     if card["kind"] == "choice":
-        answer = card["options"][card["answer"]]
-        extra = f"{card['why_de']}\n{card['why_ru']}"
+        answer = with_tr(card["options"][card["answer"]])
+        extra = f"{de_block(card['why_de'])}\n{card['why_ru']}"
     else:
-        answer = card["de"]
+        answer = de_block(card["de"])
         extra = card.get("ru") or ""
     return f"Ничего, запомним.\nПравильно: {answer}\n{extra}\nЭтот вопрос вернётся завтра.".strip()
 
@@ -348,8 +351,8 @@ def order_text(index: int, total: int, card: dict, picked: list[int]) -> str:
 def order_result(correct: bool, card: dict, picked: list[int]) -> str:
     built = " ".join(card["shuffled"][i] for i in picked)
     if correct:
-        return f"Да, так и есть.\n{card['de']}\n{card['ru']}"
-    return f"Не то.\nУ вас получилось: {built}\nПравильно: {card['de']}\n{card['ru']}"
+        return f"Да, так и есть.\n{de_block(card['de'])}\n{card['ru']}"
+    return f"Не то.\nУ вас получилось: {built}\nПравильно: {de_block(card['de'])}\n{card['ru']}"
 
 
 def scold_settings_text(user: dict) -> str:
@@ -361,8 +364,8 @@ def scold_settings_text(user: dict) -> str:
     zone = TZ_LABELS.get(user["timezone"], user["timezone"])
     return (
         f"Ругань сейчас {enabled}.\n\n"
-        "Если забросите урок, пришлю два голосовых: сначала по-немецки, потом то же самое по-русски. "
-        "Можно ответить текстом или голосом — я отвечу снова двумя голосами.\n\n"
+        "Если забросите урок, пришлю голосовое: сначала по-немецки, потом то же самое по-русски. "
+        "Можно ответить текстом или голосом — я отвечу так же.\n\n"
         f"Жду {day_label} без урока.\n"
         f"Пишу в {when}.\n"
         f"Тон: {tone}.\n"
@@ -483,7 +486,7 @@ def scold_pack(name: str, days: int, tone: str, lesson_id: str | None) -> dict[s
     german, russian = _SCOLD_LINES[picked][_scold_band(days)]
     german = german.format(name=name, n=days)
     russian = russian.format(name=name, n=days)
-    lines = [german, "", russian]
+    lines = [de_block(german), "", russian]
     if lesson_id and lesson_id in BY_ID:
         lesson = BY_ID[lesson_id]
         lines.extend(["", f"Дальше по курсу: {lesson['title_de']} — {lesson['title_ru']}"])
@@ -499,4 +502,4 @@ def scold_comeback(tone: str, salt: int = 0) -> tuple[str, str]:
 
 
 def scold_reply_text(german: str, russian: str) -> str:
-    return f"{german}\n\n{russian}\n\nМожно ответить ещё раз. Или всё-таки откройте урок."
+    return f"{de_block(german)}\n\n{russian}\n\nМожно ответить ещё раз. Или всё-таки откройте урок."

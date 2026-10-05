@@ -16,7 +16,9 @@ from app.plan import WEEKS, next_step, pass_mark
 from app.progress import advance_streak, missed_days, next_streak, schedule, should_scold, visible_streak
 from app.render import BTN_TODAY, scold_comeback, scold_pack, spoken_reply
 from app.scold import replies_to_scold
-from app.speech import script_de, script_ru
+from app.translit import tr_line, transcribe, with_tr
+from app import speech
+from app.speech import script_mix
 
 
 class CourseTest(unittest.TestCase):
@@ -109,10 +111,32 @@ class CardsTest(unittest.TestCase):
 
     def test_scripts_cover_words(self) -> None:
         lesson = BY_ID["l01"]
-        german = script_de(lesson)
-        russian = script_ru(lesson)
-        self.assertIn("Guten Tag", german)
-        self.assertIn("Добрый день", russian)
+        pairs = script_mix(lesson)
+        self.assertIn(("Guten Tag.", "Добрый день, здравствуйте."), pairs)
+        self.assertEqual(len(pairs), 2 + len(lesson["vocab"]) + len(lesson["examples"]))
+
+    def test_transcription(self) -> None:
+        self.assertEqual(transcribe("Guten Morgen, Herr Schmidt."), "гутен морген, херр шмит")
+        self.assertEqual(transcribe("Ich heiße Olga."), "ихь хайсе ольга")
+        self.assertEqual(transcribe("Entschuldigung"), "энтшульдигунг")
+        self.assertEqual(transcribe("Tschüss"), "чюсс")
+        self.assertEqual(with_tr("8:30"), "8:30")
+        self.assertEqual(tr_line("Доброе утро"), "")
+
+    def test_voice_cache_stays_small(self) -> None:
+        speech._cache.clear()
+        speech._cache_bytes = 0
+        try:
+            speech._store("a", b"12345", limit=8)
+            speech._store("b", b"67890", limit=8)
+            self.assertNotIn("a", speech._cache)
+            self.assertEqual(bytes(speech._cache["b"]), b"67890")
+            speech._store("c", b"x" * 20, limit=8)
+            self.assertNotIn("c", speech._cache)
+            self.assertEqual(speech._cache_bytes, 5)
+        finally:
+            speech._cache.clear()
+            speech._cache_bytes = 0
 
     def test_menu_filter(self) -> None:
         check = text_or_command("today", BTN_TODAY)

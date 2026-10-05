@@ -1,0 +1,12 @@
+.venv
+.git
+.cursor
+**/__pycache__
+**/*.py[cod]
+.env
+data
+tests
+*.db
+*.ogg
+*.mp3
+.DS_Store

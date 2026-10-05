@@ -52,7 +52,8 @@ from app.render import (
     week_text,
 )
 from app.scenes import GOALS, SCENARIOS, ordered_scenarios, parse_goals
-from app.speech import DE_MALE, DE_VOICE, cached, item_audio, item_text, synthesize, synthesize_dialog
+from app.speech import DE_MALE, DE_VOICE, item_audio, item_text, remember, synthesize, synthesize_dialog
+from app.translit import de_block, tr_line, with_tr
 
 log = logging.getLogger(__name__)
 router = Router()
@@ -210,13 +211,13 @@ async def say_cb(callback: CallbackQuery, settings: Settings) -> None:
         return
     await callback.answer()
     try:
-        audio = await item_audio(lesson_id, key, speed == "s", settings.audio_dir)
+        audio = await item_audio(lesson_id, key, speed == "s")
     except Exception:
         log.exception("item audio failed")
         await callback.message.answer("Голос сейчас не собрался. Попробуйте ещё раз чуть позже.")
         return
     markup = None if speed == "s" else slower_keyboard(lesson_id, key)
-    caption = f"{found[0]} — {found[1]}"[:1000]
+    caption = f"{with_tr(found[0])} — {found[1]}"[:1000]
     await callback.message.answer_voice(BufferedInputFile(audio, filename="word.ogg"), caption=caption, reply_markup=markup)
 
 
@@ -251,10 +252,10 @@ async def shadow_cb(callback: CallbackQuery, db: Database, settings: Settings, s
     example = lesson["examples"][index]
     await callback.message.answer(
         f"Фраза {index + 1} из {len(lesson['examples'])}. Послушайте и повторите голосовым.\n\n"
-        f"{example['de']}\n{example['ru']}"
+        f"{de_block(example['de'])}\n{example['ru']}"
     )
     try:
-        audio = await item_audio(lesson_id, f"e{index}", True, settings.audio_dir)
+        audio = await item_audio(lesson_id, f"e{index}", True)
     except Exception:
         log.exception("shadow audio failed")
         return
@@ -291,7 +292,7 @@ async def shadow_voice(message: Message, db: Database, settings: Settings, state
     lines = [head]
     if result["transcript"]:
         lines.append(f"Слышу: {result['transcript']}")
-    lines.append(f"Так было: {target}")
+    lines.append(f"Так было: {de_block(target)}")
     if result["feedback_ru"]:
         lines.append(result["feedback_ru"])
     if result["focus_de"]:
@@ -356,7 +357,7 @@ async def scene_cb(callback: CallbackQuery, db: Database, settings: Settings) ->
         await callback.answer("Такого урока нет", show_alert=True)
         return
     await callback.answer()
-    path = settings.audio_dir / f"scene-{lesson['id']}.json"
+    path = settings.db_path.parent / "scenes" / f"{lesson['id']}.json"
     lines: list[dict] | None = None
     if path.exists():
         try:
@@ -380,13 +381,18 @@ async def scene_cb(callback: CallbackQuery, db: Database, settings: Settings) ->
     for line in lines:
         who = "Вы" if line["who"] == "A" else "Собеседник"
         text.append(f"{who}: {line['de']}")
+        if tr_line(line["de"]):
+            text.append(f"   {tr_line(line['de'])}")
         if line.get("ru"):
             text.append(f"   {line['ru']}")
     await callback.message.answer("\n".join(text))
     await callback.message.bot.send_chat_action(callback.message.chat.id, "record_voice")
     voiced = [(DE_MALE if line["who"] == "A" else DE_VOICE, line["de"]) for line in lines]
     try:
-        audio = await cached(settings.audio_dir / f"scene-{lesson['id']}.ogg", lambda: synthesize_dialog(voiced))
+        async def make() -> bytes:
+            return await synthesize_dialog(voiced)
+
+        audio = await remember(f"scene:{lesson['id']}", make)
     except Exception:
         log.exception("dialog audio failed")
         await callback.message.answer("Текст сценки выше. Голос сейчас не собрался.")
@@ -448,11 +454,11 @@ async def _roleplay_turn(
     lines = []
     if reply["transcript"]:
         lines.extend([f"Слышу: {reply['transcript']}", ""])
-    lines.append(reply["reply_de"])
+    lines.append(de_block(reply["reply_de"]))
     if reply["reply_ru"]:
         lines.append(reply["reply_ru"])
     if reply["correction_de"]:
-        lines.extend(["", f"Точнее будет: {reply['correction_de']}"])
+        lines.extend(["", f"Точнее будет: {de_block(reply['correction_de'])}"])
         if reply["correction_ru"]:
             lines.append(reply["correction_ru"])
     saved = await save_correction(
@@ -462,7 +468,7 @@ async def _roleplay_turn(
         lines.append("Исправление положила в «Повторение».")
     done = reply["done"] or len([turn for turn in history if turn["role"] == "user"]) >= 8
     if not done and reply["hint_de"]:
-        lines.extend(["", f"Можно ответить: {reply['hint_de']}"])
+        lines.extend(["", f"Можно ответить: {de_block(reply['hint_de'])}"])
         if reply["hint_ru"]:
             lines.append(reply["hint_ru"])
     if done:
@@ -547,7 +553,7 @@ async def phrases_cmd(message: Message, db: Database, state: FSMContext) -> None
     lines = ["Напишите по-русски, что хотите сказать, — дам короткую немецкую фразу и озвучу её."]
     if saved:
         lines.extend(["", "Последние сохранённые:"])
-        lines.extend(f"• {row['de']} — {row['ru']}" for row in saved)
+        lines.extend(f"• {with_tr(row['de'])} — {row['ru']}" for row in saved)
     lines.extend(["", "Выйти — любая кнопка меню внизу."])
     await message.answer("\n".join(lines))
 
@@ -572,7 +578,7 @@ async def phrasebook_text(message: Message, db: Database, settings: Settings) ->
         await message.answer("Не получилось перевести. Напишите ещё раз, попроще.")
         return
     phrase_id = await db.add_phrase(user["telegram_id"], result["de"], result["ru"], None, "phrasebook")
-    lines = [result["de"], result["ru"]]
+    lines = [de_block(result["de"]), result["ru"]]
     if result["note_ru"]:
         lines.extend(["", result["note_ru"]])
     await message.answer("\n".join(lines), reply_markup=keep_keyboard(phrase_id))

@@ -128,13 +128,12 @@ async def _require_user(message: Message, db: Database) -> dict | None:
     return user
 
 
-async def send_lesson(message: Message, lesson_id: str, settings: Settings) -> None:
+async def send_lesson(message: Message, lesson_id: str) -> None:
     lesson = BY_ID[lesson_id]
     await message.answer(lesson_text(lesson))
     await message.bot.send_chat_action(message.chat.id, "record_voice")
     try:
-        german = await lesson_audio(lesson_id, "de", settings.audio_dir)
-        russian = await lesson_audio(lesson_id, "ru", settings.audio_dir)
+        audio = await lesson_audio(lesson_id)
     except Exception:
         log.exception("lesson audio failed")
         await message.answer(
@@ -142,10 +141,9 @@ async def send_lesson(message: Message, lesson_id: str, settings: Settings) -> N
             reply_markup=lesson_keyboard(lesson_id),
         )
         return
-    await message.answer_voice(BufferedInputFile(german, filename="de.ogg"), caption="По-немецки")
     await message.answer_voice(
-        BufferedInputFile(russian, filename="ru.ogg"),
-        caption="По-русски",
+        BufferedInputFile(audio, filename="lesson.ogg"),
+        caption="Каждая фраза по-немецки, следом перевод",
         reply_markup=lesson_keyboard(lesson_id),
     )
 
@@ -237,7 +235,7 @@ async def _show_card(message: Message, quiz: dict, found: dict, settings: Settin
     elif kind == "dictation":
         await message.bot.send_chat_action(message.chat.id, "record_voice")
         try:
-            audio = await card_audio(found, False, settings.audio_dir)
+            audio = await card_audio(found, False)
         except Exception:
             log.exception("dictation audio failed")
             return False
@@ -323,7 +321,7 @@ async def show_today(message: Message, db: Database, user: dict, settings: Setti
                 reply_markup=choice_keyboard(True, upcoming),
             )
             return
-        await send_lesson(message, upcoming, settings)
+        await send_lesson(message, upcoming)
         return
     if step and step[0] == "exam":
         week = int(step[1])
@@ -464,7 +462,7 @@ async def finish_quiz(message: Message, db: Database, user: dict, quiz: dict, se
         return
     await message.answer(f"На повторе {score} из {total}.")
     if kind == "warmup" and then_lesson:
-        await send_lesson(message, then_lesson, settings)
+        await send_lesson(message, then_lesson)
 
 
 async def converse(
@@ -821,7 +819,7 @@ async def open_cb(callback: CallbackQuery, db: Database, settings: Settings) -> 
         return
     await callback.answer()
     await db.set_scold_waiting(user["telegram_id"], False)
-    await send_lesson(callback.message, lesson_id, settings)
+    await send_lesson(callback.message, lesson_id)
 
 
 @router.callback_query(F.data.startswith("quiz:"))
@@ -1011,7 +1009,7 @@ async def dictation_replay_cb(callback: CallbackQuery, db: Database, settings: S
         return
     await callback.answer()
     try:
-        audio = await card_audio(found, True, settings.audio_dir)
+        audio = await card_audio(found, True)
     except Exception:
         log.exception("dictation replay failed")
         await callback.message.answer("Голос сейчас не собрался. Попробуйте ответить по первой записи.")

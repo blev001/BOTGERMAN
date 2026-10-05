@@ -15,7 +15,7 @@ from app.gemini import Gemini, GeminiError
 from app.keyboards import start_keyboard
 from app.progress import missed_days
 from app.render import scold_comeback, scold_reply_text, scold_tone
-from app.speech import synthesize
+from app.speech import synthesize_pairs
 
 log = logging.getLogger(__name__)
 
@@ -47,25 +47,18 @@ async def send_bilingual(bot: Bot, db: Database, telegram_id: int, german: str, 
         return False
     ids = [sent.message_id]
     await bot.send_chat_action(telegram_id, "record_voice")
-    for spoken, lang, caption, filename in (
-        (german, "de", "По-немецки", "scold-de.ogg"),
-        (russian, "ru", "По-русски", "scold-ru.ogg"),
-    ):
-        if not spoken.strip():
-            continue
-        try:
-            audio = await synthesize(spoken[:500], lang, slow=False)
-            voice = await bot.send_voice(
-                telegram_id,
-                BufferedInputFile(audio, filename=filename),
-                caption=caption,
-            )
-            ids.append(voice.message_id)
-        except TelegramForbiddenError:
-            log.info("user %s blocked the bot", telegram_id)
-            break
-        except Exception:
-            log.exception("scold voice failed for %s", telegram_id)
+    try:
+        audio = await synthesize_pairs([(german[:500], russian[:500])], slow=False)
+        voice = await bot.send_voice(
+            telegram_id,
+            BufferedInputFile(audio, filename="scold.ogg"),
+            caption="По-немецки, потом по-русски",
+        )
+        ids.append(voice.message_id)
+    except TelegramForbiddenError:
+        log.info("user %s blocked the bot", telegram_id)
+    except Exception:
+        log.exception("scold voice failed for %s", telegram_id)
     await db.remember_scold_messages(telegram_id, ids)
     return True
 

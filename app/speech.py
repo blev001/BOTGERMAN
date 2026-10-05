@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 import tempfile
+from collections import OrderedDict
 from pathlib import Path
 
 import edge_tts
@@ -13,21 +14,16 @@ from app.course import BY_ID
 DE_VOICE = "de-DE-KatjaNeural"
 DE_MALE = "de-DE-ConradNeural"
 RU_VOICE = "ru-RU-SvetlanaNeural"
-AUDIO_VERSION = "v2"
+AUDIO_VERSION = "v3"
+SLOW = "-25%"
+NORMAL = "-6%"
 
 
-def script_de(lesson: dict) -> str:
-    parts = [lesson["title_de"] + ".", lesson["grammar_de"]]
-    parts.extend(item["de"] + "." for item in lesson["vocab"])
-    parts.extend(item["de"] for item in lesson["examples"])
-    return " ".join(parts)
-
-
-def script_ru(lesson: dict) -> str:
-    parts = [lesson["title_ru"] + ".", lesson["grammar_ru"]]
-    parts.extend(item["ru"] + "." for item in lesson["vocab"])
-    parts.extend(item["ru"] for item in lesson["examples"])
-    return " ".join(parts)
+def script_mix(lesson: dict) -> list[tuple[str, str]]:
+    pairs = [(lesson["title_de"] + ".", lesson["title_ru"] + "."), (lesson["grammar_de"], lesson["grammar_ru"])]
+    pairs.extend((item["de"] + ".", item["ru"] + ".") for item in lesson["vocab"])
+    pairs.extend((item["de"], item["ru"]) for item in lesson["examples"])
+    return pairs
 
 
 def item_text(lesson: dict, key: str) -> tuple[str, str] | None:
@@ -75,7 +71,7 @@ _OPUS = ["-c:a", "libopus", "-b:a", "48k", "-ac", "1"]
 
 async def synthesize(text: str, lang: str, slow: bool, voice: str | None = None) -> bytes:
     chosen = voice or (DE_VOICE if lang == "de" else RU_VOICE)
-    rate = "-25%" if slow else "-6%"
+    rate = SLOW if slow else NORMAL
     mp3_name = _temp(".mp3")
     ogg_name = mp3_name[:-4] + ".ogg"
     try:
@@ -86,19 +82,24 @@ async def synthesize(text: str, lang: str, slow: bool, voice: str | None = None)
         _cleanup([mp3_name, ogg_name])
 
 
-async def synthesize_dialog(lines: list[tuple[str, str]]) -> bytes:
-    names: list[str] = []
+async def _joined(lines: list[tuple[str, str, str]], pause: float) -> bytes:
+    names = [_temp(".mp3") for _ in lines]
     ogg_name = _temp(".ogg")
+    gate = asyncio.Semaphore(4)
+
+    async def one(name: str, voice: str, text: str, rate: str) -> None:
+        async with gate:
+            await edge_tts.Communicate(text, voice, rate=rate).save(name)
+
     try:
-        for voice, text in lines:
-            name = _temp(".mp3")
-            names.append(name)
-            await edge_tts.Communicate(text, voice, rate="-10%").save(name)
+        await asyncio.gather(
+            *(one(name, voice, text, rate) for name, (voice, text, rate) in zip(names, lines))
+        )
         inputs: list[str] = []
         chain = []
         for index, name in enumerate(names):
             inputs.extend(["-i", name])
-            chain.append(f"[{index}:a]apad=pad_dur=0.5[a{index}]")
+            chain.append(f"[{index}:a]apad=pad_dur={pause}[a{index}]")
         joined = "".join(f"[a{index}]" for index in range(len(names)))
         graph = ";".join(chain) + f";{joined}concat=n={len(names)}:v=0:a=1[out]"
         await _ffmpeg([*inputs, "-filter_complex", graph, "-map", "[out]", *_OPUS, ogg_name])
@@ -107,38 +108,79 @@ async def synthesize_dialog(lines: list[tuple[str, str]]) -> bytes:
         _cleanup([*names, ogg_name])
 
 
-async def cached(path: Path, make) -> bytes:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists() and path.stat().st_size > 0:
-        return path.read_bytes()
+async def synthesize_dialog(lines: list[tuple[str, str]]) -> bytes:
+    return await _joined([(voice, text, "-10%") for voice, text in lines], 0.5)
+
+
+async def synthesize_pairs(pairs: list[tuple[str, str]], slow: bool) -> bytes:
+    lines: list[tuple[str, str, str]] = []
+    for german, russian in pairs:
+        if german.strip():
+            lines.append((DE_VOICE, german, SLOW if slow else NORMAL))
+        if russian.strip():
+            lines.append((RU_VOICE, russian, NORMAL))
+    return await _joined(lines, 0.6)
+
+
+# Голосовые не пишутся на диск: на маленьком сервере папка быстро забивается.
+# В памяти держим только последние записи, и не больше этого объёма.
+CACHE_LIMIT = 8 * 1024 * 1024
+_cache: OrderedDict[str, bytes] = OrderedDict()
+_cache_bytes = 0
+
+
+def _store(key: str, data: bytes, limit: int = CACHE_LIMIT) -> None:
+    global _cache_bytes
+    if len(data) > limit:
+        previous = _cache.pop(key, None)
+        if previous is not None:
+            _cache_bytes -= len(previous)
+        return
+    previous = _cache.pop(key, None)
+    if previous is not None:
+        _cache_bytes -= len(previous)
+    _cache[key] = data
+    _cache_bytes += len(data)
+    while _cache and _cache_bytes > limit:
+        _, old = _cache.popitem(last=False)
+        _cache_bytes -= len(old)
+
+
+async def remember(key: str, make) -> bytes:
+    hit = _cache.get(key)
+    if hit is not None:
+        _cache.move_to_end(key)
+        return hit
     data = await make()
-    path.write_bytes(data)
+    _store(key, data)
     return data
 
 
-async def lesson_audio(lesson_id: str, lang: str, audio_dir: Path) -> bytes:
-    lesson = BY_ID[lesson_id]
-    text = script_de(lesson) if lang == "de" else script_ru(lesson)
-    return await cached(
-        audio_dir / f"{lesson_id}-{lang}-{AUDIO_VERSION}.ogg",
-        lambda: synthesize(text, lang, slow=True),
-    )
+async def lesson_audio(lesson_id: str) -> bytes:
+    pairs = script_mix(BY_ID[lesson_id])
+
+    async def make() -> bytes:
+        return await synthesize_pairs(pairs, slow=True)
+
+    return await remember(f"lesson:{lesson_id}:{AUDIO_VERSION}", make)
 
 
-async def item_audio(lesson_id: str, key: str, slow: bool, audio_dir: Path) -> bytes:
+async def item_audio(lesson_id: str, key: str, slow: bool) -> bytes:
     found = item_text(BY_ID[lesson_id], key)
     if found is None:
         raise KeyError(key)
     speed = "s" if slow else "n"
-    return await cached(
-        audio_dir / f"{lesson_id}-{key}-{speed}.ogg",
-        lambda: synthesize(found[0], "de", slow=slow),
-    )
+
+    async def make() -> bytes:
+        return await synthesize(found[0], "de", slow=slow)
+
+    return await remember(f"item:{lesson_id}:{key}:{speed}", make)
 
 
-async def card_audio(card: dict, slow: bool, audio_dir: Path) -> bytes:
+async def card_audio(card: dict, slow: bool) -> bytes:
     speed = "s" if slow else "n"
-    return await cached(
-        audio_dir / f"card-{card['id']}-{speed}.ogg",
-        lambda: synthesize(card["de"], "de", slow=slow),
-    )
+
+    async def make() -> bytes:
+        return await synthesize(card["de"], "de", slow=slow)
+
+    return await remember(f"card:{card['id']}:{speed}", make)
