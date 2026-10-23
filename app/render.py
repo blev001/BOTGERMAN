@@ -54,17 +54,19 @@ def lesson_text(lesson: dict) -> str:
         f"{lesson['level']} · неделя {lesson['week']}, урок {number} из {TOTAL}",
         f"{with_tr(lesson['title_de'])} — {lesson['title_ru']}",
         "",
-        "Сначала правило.",
+        "Давайте разберёмся на примерах.",
+        lesson["grammar_ru"],
+        "",
+        "Посмотрите, как это устроено в немецкой фразе:",
         lesson["grammar_de"],
         tr_line(lesson["grammar_de"]),
-        lesson["grammar_ru"],
         "",
         "Слова, которые пригодятся:",
     ]
     for word in lesson["vocab"]:
         lines.append(f"• {with_tr(word['de'])} — {word['ru']}")
     lines.append("")
-    lines.append("Как это звучит:")
+    lines.append("Теперь прочитайте фразы и попробуйте произнести их вслух:")
     for example in lesson["examples"]:
         lines.append(f"• {example['de']}")
         lines.append(f"  {tr_line(example['de'])}")
@@ -72,22 +74,23 @@ def lesson_text(lesson: dict) -> str:
     if lesson.get("tip_ru"):
         lines.append("")
         lines.append(lesson["tip_ru"])
+    lines.extend(["", "Когда будете готовы, нажмите «Проверить себя». После каждого ответа я объясню, почему подходит именно этот вариант."])
     return "\n".join(lines)
 
 
 def question_text(index: int, total: int, prompt: str) -> str:
-    return f"{index} из {total}\n\n{prompt}"
+    return f"Задание {index} из {total}\n\n{prompt}"
 
 
 def result_text(correct: bool, question: dict) -> str:
     if correct:
-        return f"Да, так и есть.\n{de_block(question['why_de'])}\n{question['why_ru']}"
+        return f"Да, вы выбрали верно. Вот почему:\n{question['why_ru']}\n\n{de_block(question['why_de'])}"
     chosen_ok = question["options"][question["answer"]]
     return (
-        "Не то.\n"
-        f"Правильно будет: {with_tr(chosen_ok)}\n"
-        f"{de_block(question['why_de'])}\n"
-        f"{question['why_ru']}"
+        "Здесь нужен другой вариант. Давайте посмотрим почему.\n"
+        f"Подойдёт: {with_tr(chosen_ok)}\n\n"
+        f"{question['why_ru']}\n\n"
+        f"{de_block(question['why_de'])}"
     )
 
 
@@ -137,13 +140,13 @@ def progress_text(
     else:
         accuracy = "тестов ещё не было"
     if streak == 0:
-        streak_line = "Подряд пока ни дня. Серия начнётся, как пройдёте урок или тест."
+        streak_line = "Начнём с одного занятия: пройдите урок или тест, и появится первый день серии."
     elif streak == 1:
         streak_line = "Сегодня первый день подряд."
     else:
         streak_line = f"Уже {_ru_count(streak, 'день', 'дня', 'дней')} подряд."
     if review_count == 0:
-        review_line = "Повторять пока нечего."
+        review_line = "Пока карточек для повторения нет. Они появятся по мере занятий."
     else:
         review_line = (
             "В повторе " + _ru_count(review_count, "карточка", "карточки", "карточек")
@@ -166,7 +169,7 @@ def progress_text(
     ]
     if weak:
         lines.append("")
-        lines.append("Где чаще ошибки:")
+        lines.append("Этим темам стоит уделить ещё немного внимания:")
         for title, percent in weak:
             lines.append(f"• {title} — {percent}% верных")
     lines.extend(
@@ -242,7 +245,7 @@ def reminder_body(
     streak: tuple[int, str] | None = None,
     phrase: tuple[str, str, str] | None = None,
 ) -> str:
-    lines = [f"{name}, есть время на немецкий.", step_line(step, level)]
+    lines = [f"{name}, давайте немного позанимаемся немецким.", step_line(step, level)]
     if due:
         lines.append("На повтор сегодня " + _ru_count(due, "карточка", "карточки", "карточек") + ".")
     if streak:
@@ -255,7 +258,7 @@ def reminder_body(
                 "Позанимайтесь сегодня — и она продолжится."
             )
         elif state == "broken":
-            lines.append("Серия прервалась. Начнём новую сегодня.")
+            lines.append("После перерыва можно начать с небольшого повторения. А сегодняшнее занятие начнёт новую серию.")
     if phrase:
         goal, de, ru = phrase
         lines.extend(["", f"Фраза дня ({goal}):", de_block(de), ru])
@@ -277,7 +280,7 @@ def weekly_summary_text(
     step: tuple[str, str | int] | None,
     level: str,
 ) -> str:
-    lines = [f"{name}, как прошла неделя."]
+    lines = [f"{name}, давайте посмотрим, что получилось за эту неделю."]
     if lessons:
         titles = ", ".join(BY_ID[lid]["title_de"] for lid in lessons if lid in BY_ID)
         lines.append(f"Новых уроков {len(lessons)}: {titles}.")
@@ -325,12 +328,12 @@ def typed_result(verdict: str, card: dict, given: str) -> str:
     answer = de_block(card["de"])
     tail = card.get("ru") or ""
     if verdict == "ok":
-        return f"Да, так и есть.\n{answer}\n{tail}".strip()
+        return f"Да, вы написали верно.\n{answer}\n{tail}".strip()
     if verdict == "close":
-        return f"Почти, засчитываю. Точно пишется так:\n{answer}\n{tail}".strip()
+        return f"Слово узнала, ответ засчитываю. Обратите внимание на написание:\n{answer}\n{tail}".strip()
     if verdict == "article":
-        return f"Слово верное, но артикль потерялся. Лучше учить вместе с ним:\n{answer}\n{tail}".strip()
-    return f"Не то.\nУ вас: {given}\nПравильно: {answer}\n{tail}".strip()
+        return f"Само слово вы вспомнили. Здесь нужен ещё артикль — запомним их вместе:\n{answer}\n{tail}".strip()
+    return f"Давайте сравним ваш ответ с нужной фразой.\nУ вас: {given}\nНужный вариант: {answer}\n{tail}".strip()
 
 
 def idk_result(card: dict) -> str:
@@ -340,19 +343,19 @@ def idk_result(card: dict) -> str:
     else:
         answer = de_block(card["de"])
         extra = card.get("ru") or ""
-    return f"Ничего, запомним.\nПравильно: {answer}\n{extra}\nЭтот вопрос вернётся завтра.".strip()
+    return f"Пока можно подсмотреть и запомнить.\nНужный вариант: {answer}\n{extra}\nЗавтра я спрошу ещё раз, чтобы помочь закрепить.".strip()
 
 
 def order_text(index: int, total: int, card: dict, picked: list[int]) -> str:
     built = " ".join(card["shuffled"][i] for i in picked) or "…"
-    return f"{index} из {total}\n\n{card['prompt']}\n\nПока так: {built}"
+    return f"Задание {index} из {total}\n\n{card['prompt']}\n\nВаша фраза: {built}"
 
 
 def order_result(correct: bool, card: dict, picked: list[int]) -> str:
     built = " ".join(card["shuffled"][i] for i in picked)
     if correct:
-        return f"Да, так и есть.\n{de_block(card['de'])}\n{card['ru']}"
-    return f"Не то.\nУ вас получилось: {built}\nПравильно: {de_block(card['de'])}\n{card['ru']}"
+        return f"Да, слова стоят на своих местах. Прочитайте фразу целиком:\n{de_block(card['de'])}\n{card['ru']}"
+    return f"Давайте сверим порядок слов.\nУ вас получилось: {built}\nНужный порядок: {de_block(card['de'])}\n{card['ru']}"
 
 
 def scold_settings_text(user: dict) -> str:

@@ -9,7 +9,7 @@ LESSONS = [
         "Perfekt mit haben",
         "Прошедшее время с haben",
         "Ich habe gestern gearbeitet. Wir haben Brot gekauft.",
-        "О прошлом в разговоре говорят в Perfekt: haben + причастие в самом конце фразы. У правильных глаголов причастие строится так: ge- + основа + -t: arbeiten → gearbeitet, kaufen → gekauft.",
+        "Давайте расскажем, что сделали вчера: Ich habe eingekauft — «Я сходил за покупками». В разговорном прошлом Perfekt две части: haben меняется по лицу, а причастие стоит в конце. У правильных глаголов часто работает ge- + основа + -t: kaufen → gekauft.\n\nПосле основы на -t или -d обычно появляется дополнительное e: arbeiten → gearbeitet. Не добавляйте ge- автоматически к любому глаголу: например, bezahlen → bezahlt. Пока потренируем знакомые формы с haben.",
         [
             ("arbeiten – gearbeitet", "работать"),
             ("kaufen – gekauft", "покупать"),
@@ -27,7 +27,7 @@ LESSONS = [
         [
             (
                 "a2q0101",
-                "Вставьте форму: Ich ___ gestern viel gearbeitet.",
+                "Попробуйте подставить форму: Ich ___ gestern viel gearbeitet.",
                 ["habe", "bin", "hat", "haben"],
                 0,
                 "С ich нужна форма habe, а arbeiten образует Perfekt с haben.",
@@ -35,7 +35,7 @@ LESSONS = [
             ),
             (
                 "a2q0102",
-                "Как сказать «Мы купили хлеб»?",
+                "Подумайте, как сказать «Мы купили хлеб»?",
                 ["Wir haben Brot gekauft.", "Wir haben Brot kaufen.", "Wir sind Brot gekauft.", "Wir gekauft Brot haben."],
                 0,
                 "haben стоит на втором месте, причастие gekauft — в конце.",
@@ -51,14 +51,14 @@ LESSONS = [
             ),
             (
                 "a2q0104",
-                "Выберите правильный порядок слов.",
+                "Давайте выберем правильный порядок слов.",
                 ["Er hat heute Suppe gekocht.", "Er hat gekocht heute Suppe.", "Er gekocht hat heute Suppe.", "Er heute hat Suppe gekocht."],
                 0,
                 "hat — на втором месте, причастие — в самом конце предложения.",
                 "Das Partizip steht am Ende.",
             ),
         ],
-        "В разговоре немцы почти всегда рассказывают о прошлом в Perfekt — освойте его, и вас будут понимать без проблем.",
+        "Расскажите об одной вчерашней покупке. Проверьте, что причастие осталось в конце.",
     ),
     lesson(
         "a2l02",
@@ -66,7 +66,7 @@ LESSONS = [
         "Perfekt mit sein",
         "Прошедшее время с sein",
         "Ich bin nach Hamburg gefahren. Er ist zu Hause geblieben.",
-        "Глаголы движения (gehen, fahren, kommen, fliegen) и ещё bleiben образуют Perfekt не с haben, а с sein. Причастия у них неправильные: gegangen, gefahren, gekommen, geblieben.",
+        "Продолжим рассказ о вчерашнем дне: Ich bin nach Hause gegangen — «Я пошёл домой». Здесь нужен sein, а не haben. С ним в этих значениях употребляются gehen, kommen, fahren, fliegen, а также bleiben — «оставаться».\n\nМеняется только sein: ich bin, du bist, er ist; причастие остаётся в конце. Запоминайте пару целиком: ist gegangen, ist gekommen, ist geblieben. Так проще выбрать вспомогательный глагол и не спутать его с причастием.",
         [
             ("gehen – gegangen", "идти"),
             ("fahren – gefahren", "ехать"),
@@ -84,7 +84,7 @@ LESSONS = [
         [
             (
                 "a2q0201",
-                "Вставьте форму: Wir ___ nach Hamburg gefahren.",
+                "Попробуйте подставить форму: Wir ___ nach Hamburg gefahren.",
                 ["sind", "haben", "seid", "ist"],
                 0,
                 "fahren образует Perfekt с sein, а с wir нужна форма sind.",
@@ -92,7 +92,7 @@ LESSONS = [
             ),
             (
                 "a2q0202",
-                "Вставьте форму: Er ___ zu Hause geblieben.",
+                "Попробуйте подставить форму: Er ___ zu Hause geblieben.",
                 ["ist", "hat", "bin", "sind"],
                 0,
                 "bleiben образует Perfekt с sein, с er — форма ist.",
@@ -100,7 +100,7 @@ LESSONS = [
             ),
             (
                 "a2q0203",
-                "Как сказать «Я приехал(а) в Германию в мае»?",
+                "Подумайте, как сказать «Я приехал(а) в Германию в мае»?",
                 [
                     "Ich bin im Mai nach Deutschland gekommen.",
                     "Ich habe im Mai nach Deutschland gekommen.",
@@ -125,7 +125,7 @@ LESSONS = [
                 "Gehen: Ich bin gegangen.",
             ),
         ],
-        "На собеседованиях и в ведомствах часто спрашивают: Wann sind Sie nach Deutschland gekommen? Заранее подготовьте ответ с датой.",
+        "Назовите, куда вы ходили вчера. Произнесите всю пару: bin gegangen.",
     ),
     lesson(
         "a2l03",
@@ -133,7 +133,7 @@ LESSONS = [
         "Unregelmäßige Verben im Perfekt",
         "Неправильные глаголы в Perfekt",
         "Ich habe schon gegessen. Hast du die E-Mail geschrieben?",
-        "У неправильных глаголов причастие обычно кончается на -en, а гласная внутри может меняться: essen → gegessen, schreiben → geschrieben, sprechen → gesprochen. Эти формы проще всего просто выучить.",
+        "Правило ge- ... -t подходит не всем глаголам. Сравните: kaufen → gekauft, но essen → gegessen, schreiben → geschrieben, sprechen → gesprochen. У неправильных глаголов часто появляется -en и может меняться гласная внутри слова.\n\nУгадать все формы по одной схеме не получится, поэтому учим их вместе с фразой: Ich habe einen Brief geschrieben — «Я написал письмо». Сначала выберите нужный глагол, затем его причастие; место в конце фразы остаётся знакомым.",
         [
             ("essen – gegessen", "есть, кушать"),
             ("trinken – getrunken", "пить"),
@@ -152,7 +152,7 @@ LESSONS = [
         [
             (
                 "a2q0301",
-                "Вставьте причастие: Ich habe schon Kaffee ___.",
+                "Попробуйте подставить причастие: Ich habe schon Kaffee ___.",
                 ["getrunken", "getrinkt", "getrankt", "trinken"],
                 0,
                 "trinken — неправильный глагол, его причастие getrunken.",
@@ -160,7 +160,7 @@ LESSONS = [
             ),
             (
                 "a2q0302",
-                "Как сказать «Я прочитал(а) письмо»?",
+                "Подумайте, как сказать «Я прочитал(а) письмо»?",
                 ["Ich habe den Brief gelesen.", "Ich habe den Brief gelest.", "Ich bin den Brief gelesen.", "Ich habe den Brief lesen."],
                 0,
                 "lesen образует Perfekt с haben, причастие — gelesen.",
@@ -176,7 +176,7 @@ LESSONS = [
             ),
             (
                 "a2q0304",
-                "Выберите правильный порядок слов.",
+                "Давайте выберем правильный порядок слов.",
                 [
                     "Sie hat gestern eine E-Mail geschrieben.",
                     "Sie hat geschrieben gestern eine E-Mail.",
@@ -188,7 +188,7 @@ LESSONS = [
                 "Das Partizip steht am Ende: … eine E-Mail geschrieben.",
             ),
         ],
-        "Сделайте карточки с самыми частыми причастиями — gegessen, getrunken, geschrieben, gesehen, gesprochen. Они звучат почти в каждом разговоре.",
+        "Выберите знакомый неправильный глагол и расскажите с ним о прошлом, не подглядывая в форму.",
     ),
     lesson(
         "a2l04",
@@ -196,7 +196,7 @@ LESSONS = [
         "Der Dativ",
         "Дательный падеж: артикли",
         "Ich fahre mit dem Bus. Sie spielt mit den Kindern.",
-        "В Dativ артикли меняются: der и das → dem, die → der, во множественном числе → den, а к существительному добавляется -n: mit den Kindern. Неопределённые артикли: einem, einer, einem.",
+        "Теперь разберём Dativ — падеж, который часто отвечает на «кому?» и появляется после определённых предлогов. Посмотрите на артикли: der Mann → dem Mann, das Kind → dem Kind, die Frau → der Frau.\n\nВо множественном числе — den, а к слову обычно добавляется -n: den Kindern. Если множественное уже оканчивается на -n или -s, ещё одно -n не нужно. Неопределённые артикли: einem Mann, einem Kind, einer Frau. Пока выбирайте форму по одному шагу: род, затем падеж.",
         [
             ("der Bus", "автобус"),
             ("der Zug", "поезд"),
@@ -214,7 +214,7 @@ LESSONS = [
         [
             (
                 "a2q0401",
-                "Вставьте артикль: Ich fahre mit ___ Bus.",
+                "Попробуйте подставить артикль: Ich fahre mit ___ Bus.",
                 ["dem", "der", "den", "das"],
                 0,
                 "der Bus в Dativ превращается в dem Bus.",
@@ -222,7 +222,7 @@ LESSONS = [
             ),
             (
                 "a2q0402",
-                "Вставьте артикль: Sie spricht mit ___ Nachbarin.",
+                "Попробуйте подставить артикль: Sie spricht mit ___ Nachbarin.",
                 ["der", "dem", "die", "den"],
                 0,
                 "Женский род die в Dativ становится der.",
@@ -230,22 +230,22 @@ LESSONS = [
             ),
             (
                 "a2q0403",
-                "Вставьте слово: Wir spielen mit den ___.",
+                "Какое слово здесь подойдёт? Wir spielen mit den ___.",
                 ["Kindern", "Kinder", "Kindes", "Kind"],
                 0,
-                "Во множественном числе в Dativ к существительному добавляется -n.",
+                "Во множественном числе Dativ часто добавляет к существительному -n: die Kinder → den Kindern. Если форма уже заканчивается на -n или -s, дополнительное -n не нужно.",
                 "Plural im Dativ: mit den Kindern.",
             ),
             (
                 "a2q0404",
-                "Как сказать «Я еду на поезде»?",
+                "Подумайте, как сказать «Я еду на поезде»?",
                 ["Ich fahre mit dem Zug.", "Ich fahre mit den Zug.", "Ich fahre mit der Zug.", "Ich fahre mit das Zug."],
                 0,
                 "После mit — Dativ, der Zug → mit dem Zug.",
                 "Mit plus Dativ: mit dem Zug.",
             ),
         ],
-        "«На автобусе», «на поезде» по-немецки всегда через mit: mit dem Bus, mit der Bahn. Это одна из самых нужных фраз в первые недели.",
+        "Замените артикли в der Mann, die Frau, das Kind на формы Dativ.",
     ),
     lesson(
         "a2l05",
@@ -253,7 +253,7 @@ LESSONS = [
         "Präpositionen mit Dativ",
         "Предлоги с дательным падежом",
         "Ich komme aus der Ukraine. Ich gehe zum Arzt und dann zur Apotheke.",
-        "После aus, bei, mit, nach, seit, von, zu всегда идёт Dativ. Слияния: zu + dem = zum, zu + der = zur, bei + dem = beim. seit значит «уже (и до сих пор)»: seit einem Jahr.",
+        "Есть предлоги, после которых Dativ нужен всегда: aus, bei, mit, nach, seit, von, zu. Например, mit dem Bus — «на автобусе», bei der Ärztin — «у врача». Артикль меняется из-за предлога, даже если русский перевод устроен иначе.\n\nНекоторые сочетания сокращаются: zu dem → zum, zu der → zur, bei dem → beim. Seit показывает начало или длительность того, что продолжается: Ich wohne seit einem Jahr hier — «Я живу здесь уже год».",
         [
             ("der Arzt", "врач"),
             ("die Apotheke", "аптека"),
@@ -271,7 +271,7 @@ LESSONS = [
         [
             (
                 "a2q0501",
-                "Вставьте: Ich gehe ___ Apotheke.",
+                "Как вы дополните фразу? Ich gehe ___ Apotheke.",
                 ["zur", "zum", "zu die", "bei der"],
                 0,
                 "die Apotheke женского рода: zu + der = zur.",
@@ -279,7 +279,7 @@ LESSONS = [
             ),
             (
                 "a2q0502",
-                "Как сказать «Я живу в Германии уже два года»?",
+                "Подумайте, как сказать «Я живу в Германии уже два года»?",
                 [
                     "Ich wohne seit zwei Jahren in Deutschland.",
                     "Ich wohne seit zwei Jahre in Deutschland.",
@@ -292,7 +292,7 @@ LESSONS = [
             ),
             (
                 "a2q0503",
-                "Вставьте: Ich habe morgen einen Termin ___ Arzt.",
+                "Как вы дополните фразу? Ich habe morgen einen Termin ___ Arzt.",
                 ["beim", "bei der", "aus dem", "nach dem"],
                 0,
                 "Запись у врача — bei + dem Arzt = beim Arzt.",
@@ -307,7 +307,7 @@ LESSONS = [
                 "Woher? – Ich komme aus …",
             ),
         ],
-        "Запомните пару: nach Hause — «домой», zu Hause — «дома». Ich gehe nach Hause. Ich bin zu Hause.",
+        "Расскажите, с кем или на чём куда-то едете. Сначала найдите предлог, затем выберите артикль.",
     ),
     lesson(
         "a2l06",
@@ -315,7 +315,7 @@ LESSONS = [
         "Verben mit Dativ",
         "Глаголы с дательным падежом",
         "Ich helfe der Nachbarin. Das Auto gehört dem Chef.",
-        "Некоторые глаголы требуют Dativ, а не Akkusativ: helfen, gefallen, gehören, danken, schmecken. По-русски тоже «помогать кому?», «нравиться кому?» — так их легче запомнить.",
+        "Не всегда можно выбрать падеж только по русскому вопросу. У немецких глаголов есть свои требования: helfen, gefallen, gehören, danken, schmecken употребляются с Dativ. Возьмём helfen: Ich helfe dem Nachbarn — «Я помогаю соседу».\n\nА теперь gefallen: Die Wohnung gefällt mir — «Квартира мне нравится». Тот, кому нравится, стоит в Dativ, а сама квартира — подлежащее. Учите глагол вместе с небольшой фразой: так видно, кто что делает и кому.",
         [
             ("helfen", "помогать"),
             ("gefallen", "нравиться"),
@@ -334,7 +334,7 @@ LESSONS = [
         [
             (
                 "a2q0601",
-                "Вставьте артикль: Ich helfe ___ Kollegin.",
+                "Попробуйте подставить артикль: Ich helfe ___ Kollegin.",
                 ["der", "die", "den", "das"],
                 0,
                 "helfen требует Dativ: die Kollegin → der Kollegin.",
@@ -342,7 +342,7 @@ LESSONS = [
             ),
             (
                 "a2q0602",
-                "Вставьте артикль: Das Handy gehört ___ Chef.",
+                "Попробуйте подставить артикль: Das Handy gehört ___ Chef.",
                 ["dem", "den", "der", "das"],
                 0,
                 "gehören требует Dativ: der Chef → dem Chef.",
@@ -350,7 +350,7 @@ LESSONS = [
             ),
             (
                 "a2q0603",
-                "Как сказать «Квартира нравится семье»?",
+                "Подумайте, как сказать «Квартира нравится семье»?",
                 [
                     "Die Wohnung gefällt der Familie.",
                     "Die Wohnung gefällt die Familie.",
@@ -363,7 +363,7 @@ LESSONS = [
             ),
             (
                 "a2q0604",
-                "Выберите правильное предложение.",
+                "Давайте выберем правильное предложение.",
                 [
                     "Das Essen schmeckt den Kindern.",
                     "Das Essen schmeckt die Kinder.",
@@ -375,7 +375,7 @@ LESSONS = [
                 "Schmecken plus Dativ: den Kindern.",
             ),
         ],
-        "Соседи в Германии часто выручают мелочами — например, принимают посылку. Короткое Danke! Ich helfe auch gern. сразу располагает к вам.",
+        "Скажите, кому помогаете, и назовите вещь, которая вам нравится. В обеих фразах найдите Dativ.",
     ),
     lesson(
         "a2l07",
@@ -383,7 +383,7 @@ LESSONS = [
         "Personalpronomen im Dativ",
         "Личные местоимения в дательном падеже",
         "Mir ist kalt. Das gefällt mir. Kann ich Ihnen helfen?",
-        "Местоимения в Dativ: ich → mir, du → dir, er → ihm, sie → ihr, wir → uns, ihr → euch, Sie → Ihnen. Ощущения выражают через Dativ, как и по-русски: Mir ist kalt — «мне холодно».",
+        "Давайте заменим длинные названия людей короткими местоимениями: Ich helfe der Frau → Ich helfe ihr — «Я помогаю ей». Формы Dativ: mir, dir, ihm, ihr, uns, euch, ihnen; вежливое «вам» — Ihnen с большой буквы.\n\nНе путайте ihr — «ей» — и Ihnen — «вам». Эти формы нужны и для ощущений: Mir ist kalt — «Мне холодно». Начните с частых сочетаний: mir helfen, dir danken, Ihnen gehören.",
         [
             ("mir", "мне"),
             ("dir", "тебе"),
@@ -402,7 +402,7 @@ LESSONS = [
         [
             (
                 "a2q0701",
-                "Как сказать «Мне холодно»?",
+                "Подумайте, как сказать «Мне холодно»?",
                 ["Mir ist kalt.", "Ich bin kalt.", "Mich ist kalt.", "Mir bin kalt."],
                 0,
                 "Ощущения выражают через Dativ: mir ist kalt.",
@@ -410,7 +410,7 @@ LESSONS = [
             ),
             (
                 "a2q0702",
-                "Вставьте местоимение «ему»: Das Essen schmeckt ___.",
+                "Попробуйте подставить местоимение «ему»: Das Essen schmeckt ___.",
                 ["ihm", "ihn", "ihr", "er"],
                 0,
                 "er в Dativ — ihm; ihn — это Akkusativ.",
@@ -426,14 +426,14 @@ LESSONS = [
             ),
             (
                 "a2q0704",
-                "Вставьте: Gefällt ___ die Wohnung? — Ja, sie gefällt mir.",
+                "Как вы дополните фразу? Gefällt ___ die Wohnung? — Ja, sie gefällt mir.",
                 ["dir", "du", "dich", "mir"],
                 0,
                 "Спрашиваем «тебе нравится?», du в Dativ — dir.",
                 "Du im Dativ: dir.",
             ),
         ],
-        "У врача пригодятся фразы: Mir ist schwindelig — «у меня кружится голова», Mir ist schlecht — «меня тошнит».",
+        "Замените название человека местоимением в фразе Ich helfe ...",
     ),
     lesson(
         "a2l08",
@@ -441,7 +441,7 @@ LESSONS = [
         "Wo? – Wechselpräpositionen mit Dativ",
         "Где? Предлоги места с дательным падежом",
         "Die Tasse steht auf dem Tisch. Ich bin in der Küche.",
-        "Предлоги in, an, auf, neben, unter, über, vor, hinter, zwischen на вопрос Wo? (где?) требуют Dativ. Слияния: in + dem = im, an + dem = am.",
+        "Представьте комнату: книга уже лежит на столе. Спрашиваем Wo? — «Где?» — и отвечаем auf dem Tisch. У предлогов in, an, auf, neben, unter, über, vor, hinter, zwischen в таком значении нужен Dativ.\n\nНапример, in dem Zimmer обычно сокращается до im Zimmer, an dem Fenster — до am Fenster. Важно описывать место, а не просто искать отсутствие движения: Ich laufe im Park тоже отвечает на «где?», хотя человек движется.",
         [
             ("die Küche", "кухня"),
             ("das Bad", "ванная"),
@@ -460,7 +460,7 @@ LESSONS = [
         [
             (
                 "a2q0801",
-                "Вставьте артикль: Der Kühlschrank steht in ___ Küche.",
+                "Попробуйте подставить артикль: Der Kühlschrank steht in ___ Küche.",
                 ["der", "die", "dem", "den"],
                 0,
                 "Вопрос «где?» — Dativ: die Küche → in der Küche.",
@@ -468,7 +468,7 @@ LESSONS = [
             ),
             (
                 "a2q0802",
-                "Вставьте артикль: Die Lampe steht neben ___ Bett.",
+                "Попробуйте подставить артикль: Die Lampe steht neben ___ Bett.",
                 ["dem", "das", "den", "der"],
                 0,
                 "Вопрос «где?» — Dativ: das Bett → neben dem Bett.",
@@ -476,7 +476,7 @@ LESSONS = [
             ),
             (
                 "a2q0803",
-                "Как сказать «Я в ванной»?",
+                "Подумайте, как сказать «Я в ванной»?",
                 ["Ich bin im Bad.", "Ich bin in das Bad.", "Ich bin ins Bad.", "Ich bin in den Bad."],
                 0,
                 "Место, вопрос «где?» — Dativ: in + dem = im Bad.",
@@ -491,7 +491,7 @@ LESSONS = [
                 "Wo? – im Keller.",
             ),
         ],
-        "Мусор в Германии сортируют: Restmüll, Biomüll, Papier, Gelber Sack. Спросите соседей: Wo stehen die Mülltonnen? — «Где стоят мусорные баки?»",
+        "Опишите, где находится один предмет в комнате. После предлога проверьте Dativ.",
     ),
     lesson(
         "a2l09",
@@ -499,7 +499,7 @@ LESSONS = [
         "Wohin? – Wechselpräpositionen mit Akkusativ",
         "Куда? Предлоги места с винительным падежом",
         "Ich stelle die Lampe auf den Tisch. Ich hänge das Bild an die Wand.",
-        "Если есть движение и вопрос Wohin? (куда?), после тех же предлогов идёт Akkusativ. legen (класть), stellen (ставить), hängen (вешать) отвечают на «куда?», а liegen, stehen, hängen (висеть) — на «где?».",
+        "А теперь книгу нужно положить на стол: Ich lege das Buch auf den Tisch. Спрашиваем Wohin? — «Куда?» — и после auf выбираем Akkusativ: der Tisch → den Tisch. Сравните: Das Buch liegt auf dem Tisch — уже лежит; Ich lege es auf den Tisch — перемещаю туда.\n\nТак же stehen и stellen: стоять и ставить. Само движение ещё не означает Akkusativ: важно, обозначает ли предлог направление в новое место или место действия.",
         [
             ("legen", "класть"),
             ("stellen", "ставить"),
@@ -518,15 +518,15 @@ LESSONS = [
         [
             (
                 "a2q0901",
-                "Вставьте артикль: Ich stelle die Lampe auf ___ Tisch.",
+                "Попробуйте подставить артикль: Ich stelle die Lampe auf ___ Tisch.",
                 ["den", "dem", "der", "das"],
                 0,
-                "stellen — движение, вопрос «куда?», значит Akkusativ: den Tisch.",
+                "Здесь предмет ставят на стол: вопрос «куда?». Поэтому после auf нужен Akkusativ, а der Tisch меняется на den Tisch. В описании места было бы auf dem Tisch.",
                 "Wohin? – auf den Tisch.",
             ),
             (
                 "a2q0902",
-                "Выберите правильное предложение.",
+                "Давайте выберем правильное предложение.",
                 [
                     "Ich lege das Buch auf den Tisch.",
                     "Das Buch liegt auf den Tisch.",
@@ -539,7 +539,7 @@ LESSONS = [
             ),
             (
                 "a2q0903",
-                "Как сказать «Поставьте молоко в холодильник»?",
+                "Подумайте, как сказать «Поставьте молоко в холодильник»?",
                 [
                     "Stellen Sie die Milch in den Kühlschrank.",
                     "Stellen Sie die Milch im Kühlschrank.",
@@ -552,14 +552,14 @@ LESSONS = [
             ),
             (
                 "a2q0904",
-                "Вставьте глагол: Ich ___ das Bild an die Wand.",
+                "Попробуйте подставить глагол: Ich ___ das Bild an die Wand.",
                 ["hänge", "liege", "stehe", "sitze"],
                 0,
-                "Вешать картину — hängen; liegen, stehen и sitzen отвечают на «где?» и не берут дополнение.",
+                "Нужно назвать действие с картиной — «вешать», поэтому выбираем hängen. Liegen, stehen и sitzen обычно описывают положение: предмет лежит, стоит или человек сидит. В этой фразе их нельзя подставить вместо действия «повесить».",
                 "Ich hänge das Bild an die Wand.",
             ),
         ],
-        "При переезде грузчикам можно сказать: Stellen Sie den Schrank bitte ins Schlafzimmer. ins = in das.",
+        "Сравните две ситуации: книга лежит на столе и вы кладёте её на стол. Как меняется артикль?",
     ),
     lesson(
         "a2l10",
@@ -567,7 +567,7 @@ LESSONS = [
         "Modalverben im Präteritum",
         "Модальные глаголы в прошедшем времени",
         "Gestern konnte ich nicht kommen. Ich musste lange arbeiten.",
-        "О прошлом модальные глаголы обычно ставят в Präteritum: können → konnte, müssen → musste, wollen → wollte, dürfen → durfte. Умлаут исчезает, а у ich и er форма одинаковая: ich konnte, er konnte.",
+        "Расскажем, что вчера было можно, нужно или хотелось сделать. Модальные глаголы в разговоре часто ставят в Präteritum: konnte — «мог», musste — «должен был», wollte — «хотел», durfte — «было разрешено».\n\nС ich и er/sie формы одинаковые: ich konnte, sie konnte. Второе действие остаётся в конце: Ich musste gestern arbeiten. Не путайте konnte и könnte: первое — о прошлом, второе обычно про возможность или вежливую просьбу. Здесь тренируем именно прошлое.",
         [
             ("konnte", "мог(ла)"),
             ("musste", "должен был, пришлось"),
@@ -585,7 +585,7 @@ LESSONS = [
         [
             (
                 "a2q1001",
-                "Вставьте форму: Ich ___ gestern nicht kommen.",
+                "Попробуйте подставить форму: Ich ___ gestern nicht kommen.",
                 ["konnte", "konnten", "kannte", "könnte"],
                 0,
                 "Прошедшее время от können для ich — konnte, без умлаута.",
@@ -593,7 +593,7 @@ LESSONS = [
             ),
             (
                 "a2q1002",
-                "Как сказать «Нам пришлось долго ждать»?",
+                "Подумайте, как сказать «Нам пришлось долго ждать»?",
                 ["Wir mussten lange warten.", "Wir müssten lange warten.", "Wir mussen lange warten.", "Wir musste lange warten."],
                 0,
                 "müssen в Präteritum с wir — mussten, без умлаута.",
@@ -614,7 +614,7 @@ LESSONS = [
             ),
             (
                 "a2q1004",
-                "Выберите правильный порядок слов.",
+                "Давайте выберем правильный порядок слов.",
                 [
                     "Gestern durfte ich früher nach Hause gehen.",
                     "Gestern ich durfte früher nach Hause gehen.",
@@ -626,7 +626,7 @@ LESSONS = [
                 "Das Modalverb steht auf Platz zwei, der Infinitiv am Ende.",
             ),
         ],
-        "Если не смогли прийти на Termin, обязательно напишите или позвоните: Ich konnte leider nicht kommen. Некоторые врачи берут плату за неявку без предупреждения.",
+        "Расскажите, что вам нужно было сделать вчера, с помощью musste.",
     ),
     lesson(
         "a2l11",
@@ -634,7 +634,7 @@ LESSONS = [
         "Präteritum: war und hatte",
         "Прошедшее время: war и hatte",
         "Gestern war ich krank. Wir hatten keine Zeit.",
-        "sein и haben о прошлом почти всегда говорят в Präteritum: ich war, du warst, er war, wir waren; ich hatte, du hattest, er hatte, wir hatten. Это короче и звучит естественнее, чем Perfekt.",
+        "Вместо длинного рассказа о прошлом иногда нужны всего два глагола: war — «был» и hatte — «имел, у меня было». Ich war müde — «Я был уставшим», Ich hatte keine Zeit — «У меня не было времени».\n\nФормы меняются: du warst, wir waren; du hattest, wir hatten. С ich и er/sie — war и hatte. Эти варианты очень обычны в разговоре, хотя Perfekt с sein и haben тоже возможен. Выбирайте по смыслу: состояние или наличие чего-то.",
         [
             ("war", "был(а)"),
             ("hatte", "у меня было, имел(а)"),
@@ -652,7 +652,7 @@ LESSONS = [
         [
             (
                 "a2q1101",
-                "Вставьте форму: Gestern ___ ich krank.",
+                "Попробуйте подставить форму: Gestern ___ ich krank.",
                 ["war", "bin", "hatte", "waren"],
                 0,
                 "Речь о вчерашнем дне, поэтому нужна форма прошедшего времени war.",
@@ -660,7 +660,7 @@ LESSONS = [
             ),
             (
                 "a2q1102",
-                "Вставьте форму: Wir ___ keine Zeit.",
+                "Попробуйте подставить форму: Wir ___ keine Zeit.",
                 ["hatten", "hatte", "hattet", "waren"],
                 0,
                 "Zeit haben — «иметь время»; с wir форма hatten.",
@@ -681,14 +681,14 @@ LESSONS = [
             ),
             (
                 "a2q1104",
-                "Как сказать «Ты был в отпуске?»",
+                "Подумайте, как сказать «Ты был в отпуске?»",
                 ["Warst du im Urlaub?", "Warest du im Urlaub?", "Hattest du im Urlaub?", "War du im Urlaub?"],
                 0,
                 "sein в Präteritum с du — warst.",
                 "Sein im Präteritum: du warst.",
             ),
         ],
-        "Заболели — в тот же день сообщите работодателю. Больничный (Krankmeldung) от врача обычно нужен с 4-го дня, а иногда и раньше; врач передаёт его в больничную кассу электронно.",
+        "Скажите, где вы были и что у вас было вчера. Выберите war и hatte по смыслу.",
     ),
     lesson(
         "a2l12",
@@ -696,7 +696,7 @@ LESSONS = [
         "Reflexive Verben",
         "Возвратные глаголы",
         "Ich freue mich auf das Wochenende. Wir müssen uns beeilen.",
-        "Возвратные глаголы идут с местоимением, которое меняется по лицам: ich – mich, du – dich, er/sie – sich, wir – uns, ihr – euch, Sie – sich. Часто это русские глаголы на -ся: sich freuen — радоваться.",
+        "В русском есть «я радуюсь», а в немецком — Ich freue mich. Здесь mich связано с ich и входит в конструкцию глагола. Меняем человека — меняем и местоимение: du freust dich, er/sie freut sich, wir freuen uns, ihr freut euch, Sie freuen sich.\n\nНе каждому русскому «-ся» соответствует немецкое sich, поэтому учите глагол целиком. Для начала прочитайте две фразы с разными лицами и проверьте, подходит ли возвратное местоимение к человеку.",
         [
             ("sich freuen", "радоваться"),
             ("sich waschen", "умываться"),
@@ -714,23 +714,23 @@ LESSONS = [
         [
             (
                 "a2q1201",
-                "Вставьте местоимение: Ich freue ___ auf den Urlaub.",
+                "Попробуйте подставить местоимение: Ich freue ___ auf den Urlaub.",
                 ["mich", "mir", "sich", "dich"],
                 0,
-                "С ich возвратное местоимение — mich.",
+                "В этой фразе человек говорит о себе: ich. Поэтому у возвратного глагола выбираем mich: Ich ... mich. С du было бы dich, с er или sie — sich.",
                 "Ich freue mich.",
             ),
             (
                 "a2q1202",
-                "Вставьте местоимение: Wir müssen ___ beeilen.",
+                "Попробуйте подставить местоимение: Wir müssen ___ beeilen.",
                 ["uns", "sich", "euch", "wir"],
                 0,
-                "С wir возвратное местоимение — uns.",
+                "Здесь говорим «мы», поэтому возвратное местоимение — uns. Прочитайте пару вместе: wir ... uns. Mich относится только к ich.",
                 "Wir beeilen uns.",
             ),
             (
                 "a2q1203",
-                "Как вежливо сказать «Вам нужно зарегистрироваться»?",
+                "Подумайте, как вежливо сказать «Вам нужно зарегистрироваться»?",
                 ["Sie müssen sich anmelden.", "Sie müssen sich anmeldet.", "Sie müssen anmelden sich.", "Sie müssen Ihnen anmelden."],
                 0,
                 "С вежливым Sie возвратное местоимение — sich, глагол в конце в инфинитиве.",
@@ -738,7 +738,7 @@ LESSONS = [
             ),
             (
                 "a2q1204",
-                "Выберите правильный порядок слов.",
+                "Давайте выберем правильный порядок слов.",
                 [
                     "Er wäscht sich jeden Morgen.",
                     "Er sich wäscht jeden Morgen.",
@@ -746,10 +746,10 @@ LESSONS = [
                     "Sich er wäscht jeden Morgen.",
                 ],
                 0,
-                "Местоимение sich стоит сразу после глагола.",
+                "В этом предложении подлежащее стоит перед глаголом, а возвратное sich следует за ним. Проверяйте именно эту фразу: в других типах предложений порядок может меняться.",
                 "Sich steht direkt nach dem Verb.",
             ),
         ],
-        "Зарегистрироваться (Anmeldung) по новому адресу нужно в течение двух недель после переезда. Записывайтесь в Bürgeramt заранее — в больших городах свободные даты быстро заканчиваются.",
+        "Поменяйте ich на wir в Ich freue mich. Что ещё нужно заменить?",
     ),
 ]

@@ -9,7 +9,7 @@ LESSONS = [
         "Körper und Beschwerden",
         "Тело и жалобы",
         "Mir tut der Rücken weh. Mir tun die Füße weh. Ich habe Halsschmerzen.",
-        "Боль описывают так: Mir tut ... weh (кому — в Dativ). Если болит несколько частей, глагол во множественном числе: Mir tun die Füße weh. Ещё проще: Ich habe Kopfschmerzen / Halsschmerzen.",
+        "Попробуем точно описать, что болит: Mir tut der Kopf weh — «У меня болит голова». Mir показывает, кому больно, а der Kopf — что болит. Поэтому число глагола зависит от части тела: один предмет — tut, несколько — tun.\n\nСравните: Mir tut der Fuß weh и Mir tun die Füße weh. Можно сказать проще: Ich habe Kopfschmerzen. Не переводите русское «у меня» одним способом во всех случаях: здесь работают две разные конструкции.",
         [
             ("der Kopf", "голова"),
             ("der Hals", "горло, шея"),
@@ -28,15 +28,15 @@ LESSONS = [
         [
             (
                 "a2q2501",
-                "Вставьте глагол: Mir ___ die Füße weh.",
+                "Попробуйте подставить глагол: Mir ___ die Füße weh.",
                 ["tun", "tut", "tust", "tue"],
                 0,
-                "Die Füße — множественное число, поэтому tun.",
+                "Die Füße означает несколько ступней. Именно они — подлежащее, поэтому нужен глагол во множественном числе: tun. С одной частью тела было бы tut.",
                 "Die Füße sind Plural: Mir tun die Füße weh.",
             ),
             (
                 "a2q2502",
-                "Как сказать «У меня болит горло»?",
+                "Подумайте, как сказать «У меня болит горло»?",
                 ["Ich habe Halsschmerzen.", "Ich bin Halsschmerzen.", "Mich tut der Hals weh.", "Ich habe Hals weh."],
                 0,
                 "Говорят Ich habe Halsschmerzen или Mir tut der Hals weh — с mir, а не mich.",
@@ -52,7 +52,7 @@ LESSONS = [
             ),
             (
                 "a2q2504",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Mir tut seit gestern der Rücken weh.",
                     "Mir seit gestern tut der Rücken weh.",
@@ -64,7 +64,7 @@ LESSONS = [
                 "Das Verb steht auf Position 2, weh steht am Ende.",
             ),
         ],
-        "Если заболели ночью или в выходные, звоните 116 117 — дежурная врачебная служба. 112 — только для экстренных случаев.",
+        "Сравните «болит нога» и «болят ноги». Как изменится tut?",
     ),
     lesson(
         "a2l26",
@@ -72,7 +72,7 @@ LESSONS = [
         "Beim Arzt",
         "У врача",
         "Nehmen Sie die Tabletten dreimal täglich. Machen Sie bitte den Mund auf.",
-        "Вежливое указание (Imperativ с Sie): глагол на первом месте, сразу за ним Sie. Отделяемая приставка уходит в конец: Machen Sie den Mund auf.",
+        "На приёме врач может сказать Machen Sie den Mund auf — «Откройте рот». Это вежливое повелительное наклонение: сначала изменяемый глагол, затем Sie, дальше остальные слова. У aufmachen приставка стоит в конце.\n\nТак же: Warten Sie bitte hier — «Подождите здесь, пожалуйста». Не ищите в этих фразах вопрос: они выражают указание или просьбу. Попробуйте сначала найти действие, затем понять, что именно просят сделать.",
         [
             ("die Tablette", "таблетка"),
             ("das Rezept", "рецепт"),
@@ -91,7 +91,7 @@ LESSONS = [
         [
             (
                 "a2q2601",
-                "Вставьте глагол: ___ Sie bitte den Mund auf.",
+                "Попробуйте подставить глагол: ___ Sie bitte den Mund auf.",
                 ["Machen", "Macht", "Mach", "Machst"],
                 0,
                 "С Sie в повелительном наклонении берут форму на -en.",
@@ -99,7 +99,7 @@ LESSONS = [
             ),
             (
                 "a2q2602",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Rufen Sie mich morgen an.",
                     "Anrufen Sie mich morgen.",
@@ -112,7 +112,7 @@ LESSONS = [
             ),
             (
                 "a2q2603",
-                "Как сказать «Принимайте таблетки три раза в день»?",
+                "Подумайте, как сказать «Принимайте таблетки три раза в день»?",
                 [
                     "Nehmen Sie die Tabletten dreimal täglich.",
                     "Nehmen Sie die Tabletten dreimal wöchentlich.",
@@ -132,7 +132,7 @@ LESSONS = [
                 "Den Oberkörper frei machen heißt: oben die Kleidung ausziehen.",
             ),
         ],
-        "К врачу записываются заранее — по телефону или через Doctolib. Без записи (Termin) можно прождать очень долго.",
+        "Прочитайте указание врача и найдите его действие. Куда ушла отделяемая приставка?",
     ),
     lesson(
         "a2l27",
@@ -140,7 +140,7 @@ LESSONS = [
         "Krankenkasse und Krankmeldung",
         "Больничная касса и больничный",
         "Ich melde mich heute krank. Der Arzt hat mich bis Freitag krankgeschrieben.",
-        "Sich krankmelden — сообщить на работу, что вы заболели; это возвратный глагол: ich melde mich krank. Krankschreiben — когда врач выписывает вам больничный: Ich bin krankgeschrieben.",
+        "Различим два похожих слова. Sich krankmelden — самому сообщить на работу о болезни: Ich melde mich krank. Mich относится к ich, а krank стоит в конце. Krankschreiben — оформить больничный; это делает врач: Die Ärztin schreibt mich krank.\n\nО своём статусе можно сказать Ich bin krankgeschrieben — «Мне оформлен больничный». Эти фразы решают разные задачи: уведомить работодателя и сообщить о медицинском документе. Выберите нужную по ситуации, а затем проверьте порядок слов.",
         [
             ("die Krankenkasse", "больничная касса (медстраховка)"),
             ("die Versichertenkarte", "карточка медицинской страховки"),
@@ -159,7 +159,7 @@ LESSONS = [
         [
             (
                 "a2q2701",
-                "Вставьте глагол: Ich ___ mich heute krank.",
+                "Попробуйте подставить глагол: Ich ___ mich heute krank.",
                 ["melde", "meldest", "meldet", "melden"],
                 0,
                 "С ich глагол заканчивается на -e: ich melde.",
@@ -180,7 +180,7 @@ LESSONS = [
             ),
             (
                 "a2q2703",
-                "Что значит die Versichertenkarte?",
+                "Как вы понимаете фразу die Versichertenkarte?",
                 ["Карточка медицинской страховки", "Больничный лист", "Рецепт", "Банковская карта"],
                 0,
                 "С этой карточкой вы приходите к врачу, она подтверждает страховку.",
@@ -188,7 +188,7 @@ LESSONS = [
             ),
             (
                 "a2q2704",
-                "Выберите правильное предложение.",
+                "Давайте выберем правильное предложение.",
                 [
                     "Ich habe mich gestern krankgemeldet.",
                     "Ich habe gestern krankgemeldet mich.",
@@ -200,7 +200,7 @@ LESSONS = [
                 "Perfekt: Ich habe mich krankgemeldet.",
             ),
         ],
-        "Заболели — позвоните на работу в первый же день, до начала смены. Врач сам передаёт больничный в кассу электронно, но предупредить работодателя должны вы сами.",
+        "Составьте две фразы: вы сообщаете о болезни на работу, а врач оформляет больничный.",
     ),
     lesson(
         "a2l28",
@@ -208,7 +208,7 @@ LESSONS = [
         "Imperativ mit du und ihr",
         "Повелительное наклонение: ты и вы (мн.)",
         "Komm bitte! Ruf mich an! Wartet hier!",
-        "С du берут форму настоящего времени без du и без -st: du kommst → Komm! С ihr — форма как в настоящем времени, но без ihr: ihr wartet → Wartet! Если в глаголе e меняется на i, это сохраняется: Nimm! Gib! Lies!",
+        "Как попросить знакомого подождать? Du wartest → Warte! В повелительном наклонении du обычно убираем, а окончание -st снимаем; иногда для удобства произношения остаётся или добавляется -e.\n\nДля нескольких знакомых берём форму ihr без самого местоимения: ihr wartet → Wartet! У некоторых глаголов меняется основа: nehmen → Nimm!, geben → Gib!, lesen → Lies! Формы с умлаутом ведут себя иначе: du fährst → Fahr! Поэтому новые просьбы лучше учить готовыми фразами.",
         [
             ("anrufen", "позвонить"),
             ("warten", "ждать"),
@@ -227,7 +227,7 @@ LESSONS = [
         [
             (
                 "a2q2801",
-                "Вставьте глагол: Paul, ___ bitte das Fenster zu!",
+                "Попробуйте подставить глагол: Paul, ___ bitte das Fenster zu!",
                 ["mach", "machst", "macht", "machen"],
                 0,
                 "К одному человеку на «ты» — форма без окончания: mach.",
@@ -235,15 +235,15 @@ LESSONS = [
             ),
             (
                 "a2q2802",
-                "Вставьте глагол: Kinder, ___ eure Zimmer auf!",
+                "Попробуйте подставить глагол: Kinder, ___ eure Zimmer auf!",
                 ["räumt", "räum", "räumst", "räumen"],
                 0,
-                "К нескольким людям на «ты» (ihr) — форма на -t.",
+                "Здесь обращаемся к нескольким знакомым — к ihr. Берём их форму глагола и убираем само местоимение: ihr macht → Macht! Не путайте с вежливым Machen Sie.",
                 "Imperativ mit ihr: Räumt eure Zimmer auf!",
             ),
             (
                 "a2q2803",
-                "Как сказать другу «Возьми зонт!»?",
+                "Подумайте, как сказать другу «Возьми зонт!»?",
                 [
                     "Nimm den Regenschirm!",
                     "Nehm den Regenschirm!",
@@ -256,7 +256,7 @@ LESSONS = [
             ),
             (
                 "a2q2804",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Ruf mich morgen an!",
                     "Anruf mich morgen!",
@@ -268,7 +268,7 @@ LESSONS = [
                 "Das Verb steht vorne, an steht am Ende.",
             ),
         ],
-        "С друзьями, детьми и часто с коллегами говорят на du. Если не уверены, обращайтесь на Sie, пока вам не предложат перейти на «ты».",
+        "Попросите одного знакомого и группу знакомых подождать. Чем отличаются формы просьбы?",
     ),
     lesson(
         "a2l29",
@@ -276,7 +276,7 @@ LESSONS = [
         "Ratschläge mit sollte",
         "Советы с sollte",
         "Du solltest mehr schlafen. Sie sollten früher kommen.",
-        "Совет «вам стоило бы» выражают через sollte: ich/er/sie sollte, du solltest, wir/sie/Sie sollten, ihr solltet. Второй глагол в инфинитиве стоит в конце.",
+        "Хотите дать совет без приказа? Используйте sollte: Sie sollten sich ausruhen — «Вам стоило бы отдохнуть». Это мягче, чем «вы должны». Формы: ich/er/sie sollte, du solltest, wir/sie/Sie sollten, ihr solltet.\n\nДействие ставим в конец в словарной форме. Сравните Ich muss arbeiten — необходимость — и Ich sollte weniger arbeiten — совет самому себе. Попробуйте дать один простой совет, который подходит к ситуации, и проверьте оба глагола.",
         [
             ("der Ratschlag", "совет"),
             ("die Erkältung", "простуда"),
@@ -295,7 +295,7 @@ LESSONS = [
         [
             (
                 "a2q2901",
-                "Вставьте глагол: Du ___ mehr Wasser trinken.",
+                "Попробуйте подставить глагол: Du ___ mehr Wasser trinken.",
                 ["solltest", "sollte", "sollten", "solltet"],
                 0,
                 "С du — форма solltest.",
@@ -303,7 +303,7 @@ LESSONS = [
             ),
             (
                 "a2q2902",
-                "Вставьте глагол: Herr Klein, Sie ___ sich ausruhen.",
+                "Попробуйте подставить глагол: Herr Klein, Sie ___ sich ausruhen.",
                 ["sollten", "solltest", "sollte", "solltet"],
                 0,
                 "Вежливое Sie требует формы sollten.",
@@ -311,7 +311,7 @@ LESSONS = [
             ),
             (
                 "a2q2903",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Du solltest heute früh ins Bett gehen.",
                     "Du solltest gehen heute früh ins Bett.",
@@ -336,7 +336,7 @@ LESSONS = [
                 "Wer müde ist, sollte mehr schlafen.",
             ),
         ],
-        "Немцы дают советы мягко: Du solltest vielleicht ... Слово vielleicht делает совет ещё вежливее.",
+        "Дайте мягкий совет через Sie sollten ... и проверьте инфинитив в конце.",
     ),
     lesson(
         "a2l30",
@@ -344,7 +344,7 @@ LESSONS = [
         "Zukunft",
         "Будущее время",
         "Ich werde nächstes Jahr umziehen. Morgen gehe ich zum Amt.",
-        "О будущем часто говорят просто в настоящем времени с указанием времени: Morgen gehe ich zum Amt. Werden + инфинитив в конце подчёркивает план или обещание: ich werde, du wirst, er wird, wir werden, ihr werdet, sie werden.",
+        "О планах можно говорить обычным настоящим временем, если время уже названо: Morgen gehe ich zum Amt — «Завтра я пойду в ведомство». Для будущего есть и werden + инфинитив: Ich werde morgen anrufen — «Я завтра позвоню».\n\nЭта форма встречается, например, в обещаниях или прогнозах; для любого плана она не обязательна. Меняется werden: ich werde, du wirst, er wird, wir werden, ihr werdet, sie werden. Основное действие остаётся в конце.",
         [
             ("nächstes Jahr", "в следующем году"),
             ("nächste Woche", "на следующей неделе"),
@@ -363,7 +363,7 @@ LESSONS = [
         [
             (
                 "a2q3001",
-                "Вставьте глагол: Er ___ nächstes Jahr in Berlin arbeiten.",
+                "Попробуйте подставить глагол: Er ___ nächstes Jahr in Berlin arbeiten.",
                 ["wird", "wirst", "werdet", "werde"],
                 0,
                 "С er форма werden — wird.",
@@ -371,7 +371,7 @@ LESSONS = [
             ),
             (
                 "a2q3002",
-                "Выберите правильное предложение.",
+                "Давайте выберем правильное предложение.",
                 [
                     "Ich werde morgen den Vertrag unterschreiben.",
                     "Ich werde unterschreiben morgen den Vertrag.",
@@ -384,7 +384,7 @@ LESSONS = [
             ),
             (
                 "a2q3003",
-                "Как сказать «Завтра я пойду к врачу»?",
+                "Подумайте, как сказать «Завтра я пойду к врачу»?",
                 [
                     "Morgen gehe ich zum Arzt.",
                     "Morgen ich gehe zum Arzt.",
@@ -405,11 +405,11 @@ LESSONS = [
                     "Ich besuchen meine Eltern.",
                 ],
                 0,
-                "Речь о будущем, поэтому werde + инфинитив besuchen.",
+                "В этом задании собираем будущее с werden: для ich нужна форма werde, а besuchen идёт в конец в инфинитиве. В обычном разговоре будущее можно выразить и настоящим временем с указанием даты.",
                 "Für die Zukunft: Ich werde meine Eltern besuchen.",
             ),
         ],
-        "После переезда в новую квартиру нужно в течение двух недель зарегистрироваться в Bürgeramt (Anmeldung). Запишитесь на Termin заранее.",
+        "Расскажите о завтрашнем дне в настоящем времени, затем сформулируйте обещание через werde.",
     ),
     lesson(
         "a2l31",
@@ -417,7 +417,7 @@ LESSONS = [
         "Probleme in der Wohnung",
         "Проблемы в квартире",
         "Die Heizung ist kaputt. Der Wasserhahn tropft. Können Sie das bitte reparieren?",
-        "Поломку описывают просто: ... ist kaputt, ... funktioniert nicht, ... tropft. Вежливая просьба: Können Sie ... bitte ...? — инфинитив в конце.",
+        "Представьте, что нужно сообщить арендодателю о поломке. Начните с конкретного предмета: Die Heizung funktioniert nicht — «Отопление не работает». Для других проблем пригодятся ist kaputt — «сломано» и tropft — «капает».\n\nЗатем добавьте просьбу: Können Sie die Heizung bitte reparieren lassen? — «Не могли бы вы организовать ремонт отопления?». В вопросе können стоит первым, а действие — в конце. Сначала ясное описание, затем просьба: собеседнику легче понять, что требуется.",
         [
             ("die Heizung", "отопление, батарея"),
             ("der Hausmeister", "смотритель дома, завхоз"),
@@ -436,7 +436,7 @@ LESSONS = [
         [
             (
                 "a2q3101",
-                "Вставьте глагол: Der Wasserhahn ___ die ganze Nacht.",
+                "Попробуйте подставить глагол: Der Wasserhahn ___ die ganze Nacht.",
                 ["tropft", "tropfen", "tropfst", "tropfe"],
                 0,
                 "Der Wasserhahn — это «он», поэтому tropft.",
@@ -457,7 +457,7 @@ LESSONS = [
             ),
             (
                 "a2q3103",
-                "Что значит der Hausmeister?",
+                "Как вы понимаете фразу der Hausmeister?",
                 ["Смотритель дома, завхоз", "Арендодатель", "Сосед по лестнице", "Владелец магазина"],
                 0,
                 "Hausmeister следит за домом и чинит мелкие поломки; арендодатель — der Vermieter.",
@@ -465,7 +465,7 @@ LESSONS = [
             ),
             (
                 "a2q3104",
-                "Выберите вежливую просьбу с правильным порядком слов.",
+                "Давайте выберем вежливую просьбу с правильным порядком слов.",
                 [
                     "Können Sie die Heizung bitte reparieren?",
                     "Können Sie reparieren die Heizung bitte?",
@@ -477,7 +477,7 @@ LESSONS = [
                 "Können steht vorne, reparieren steht am Ende.",
             ),
         ],
-        "О поломке лучше сообщить арендодателю письменно (e-mail или письмо) — так у вас будет доказательство, если ремонт затянется.",
+        "Опишите одну поломку и добавьте конкретную вежливую просьбу о помощи.",
     ),
     lesson(
         "a2l32",
@@ -485,7 +485,7 @@ LESSONS = [
         "Mülltrennung und Hausordnung",
         "Сортировка мусора и правила дома",
         "Die Bananenschale kommt in die Biotonne. In der Ruhezeit darf man nicht bohren.",
-        "Куда выбрасывать: kommt in + Akkusativ (in die Biotonne, in den Restmüll, ins Altglas). Правила дома: man darf / man darf nicht + инфинитив в конце.",
+        "Чтобы объяснить, куда выбросить отходы, пригодится kommt in: Das Papier kommt in die Papiertonne — «Бумагу кладут в контейнер для бумаги». Это направление, поэтому после in здесь Akkusativ: in die Tonne, in den Restmüll, ins Altglas.\n\nПравило дома можно передать через man darf или man darf nicht: Hier darf man nicht rauchen — «Здесь нельзя курить». Man означает людей вообще, а не конкретного мужчину. Найдите запрет или разрешение, затем действие в конце.",
         [
             ("der Müll", "мусор"),
             ("der Restmüll", "несортируемый мусор"),
@@ -512,7 +512,7 @@ LESSONS = [
             ),
             (
                 "a2q3202",
-                "Вставьте артикль: Die Bananenschale kommt in ___ Biotonne.",
+                "Попробуйте подставить артикль: Die Bananenschale kommt in ___ Biotonne.",
                 ["die", "der", "den", "dem"],
                 0,
                 "Куда? — Akkusativ, die Biotonne остаётся die.",
@@ -520,7 +520,7 @@ LESSONS = [
             ),
             (
                 "a2q3203",
-                "Что значит die Ruhezeit?",
+                "Как вы понимаете фразу die Ruhezeit?",
                 [
                     "Время тишины, когда нельзя шуметь",
                     "Обеденный перерыв в магазине",
@@ -528,12 +528,12 @@ LESSONS = [
                     "Часы работы смотрителя дома",
                 ],
                 0,
-                "В Ruhezeit (обычно ночью и в воскресенье) нельзя шуметь.",
+                "Ruhezeit — время, когда просят соблюдать тишину. В этом задании нужно распознать запрет шуметь. Точные часы определяются местными правилами и правилами дома.",
                 "In der Ruhezeit muss man leise sein.",
             ),
             (
                 "a2q3204",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "In der Ruhezeit darf man nicht laut sein.",
                     "In der Ruhezeit man darf nicht laut sein.",
@@ -545,7 +545,7 @@ LESSONS = [
                 "Darf steht auf Position 2, sein steht am Ende.",
             ),
         ],
-        "Бутылки и банки с пометкой Pfand не выбрасывайте: сдайте их в автомат в супермаркете и получите залог от 8 до 25 центов.",
+        "Скажите, в какой контейнер нужно положить бумагу. Найдите направление и Akkusativ.",
     ),
     lesson(
         "a2l33",
@@ -553,7 +553,7 @@ LESSONS = [
         "Indirekte Fragen",
         "Косвенные вопросы",
         "Können Sie mir sagen, wo der Bahnhof ist? Wissen Sie, ob der Bus heute fährt?",
-        "В вежливом косвенном вопросе глагол уходит в конец: Wo ist der Bahnhof? → ..., wo der Bahnhof ist. Если в вопросе нет вопросительного слова (ответ «да/нет»), используют ob — «ли».",
+        "Спросим мягче: вместо Wo ist der Bahnhof? — Können Sie mir sagen, wo der Bahnhof ist? Во внутренней части вопроса ist уходит в конец, а порядок слов становится похож на обычное придаточное.\n\nЕсли исходный вопрос требует «да» или «нет», используем ob — «ли»: Wissen Sie, ob die Bank offen ist? Внешний вопрос по-прежнему начинается с Können или Wissen. Проверьте две части отдельно: в первой глагол впереди, во второй — в конце.",
         [
             ("der Bahnhof", "вокзал"),
             ("die Haltestelle", "остановка"),
@@ -572,7 +572,7 @@ LESSONS = [
         [
             (
                 "a2q3301",
-                "Выберите правильный косвенный вопрос.",
+                "Давайте выберем правильный косвенный вопрос.",
                 [
                     "Können Sie mir sagen, wo die Post ist?",
                     "Können Sie mir sagen, wo ist die Post?",
@@ -585,7 +585,7 @@ LESSONS = [
             ),
             (
                 "a2q3302",
-                "Вы хотите узнать, открыта ли аптека сегодня. Вставьте слово: Wissen Sie, ___ die Apotheke heute geöffnet ist?",
+                "Вы хотите узнать, открыта ли аптека сегодня. Какое слово здесь подойдёт? Wissen Sie, ___ die Apotheke heute geöffnet ist?",
                 ["ob", "wer", "weil", "denn"],
                 0,
                 "Для вопроса «да/нет» в косвенной речи нужно ob.",
@@ -593,7 +593,7 @@ LESSONS = [
             ),
             (
                 "a2q3303",
-                "Как сказать «Вы не знаете, где здесь туалет?»",
+                "Подумайте, как сказать «Вы не знаете, где здесь туалет?»",
                 [
                     "Wissen Sie, wo hier die Toilette ist?",
                     "Wissen Sie, wo ist hier die Toilette?",
@@ -618,7 +618,7 @@ LESSONS = [
                 "Die Frage ist wo, also antwortet man mit einem Ort.",
             ),
         ],
-        "Начинайте вопрос к прохожему с Entschuldigung, а дальше — Können Sie mir sagen ...? Так звучит вежливо и по-немецки естественно.",
+        "Спросите дорогу к вокзалу через Können Sie mir sagen, ... Не потеряйте глагол в конце.",
     ),
     lesson(
         "a2l34",
@@ -626,7 +626,7 @@ LESSONS = [
         "Bei der Bank",
         "В банке",
         "Ich möchte ein Konto eröffnen. Ich hebe am Automaten Geld ab.",
-        "В банке удобно говорить через Ich möchte + инфинитив в конце. Geld abheben — снять деньги; приставка ab отделяется: Ich hebe Geld ab, а в Perfekt — Ich habe Geld abgehoben.",
+        "В банке начните с цели: Ich möchte ein Konto eröffnen — «Я хотел бы открыть счёт». После möchte действие остаётся в конце в словарной форме. Для снятия денег пригодится abheben: Ich hebe Geld ab.\n\nЭто отделяемый глагол, поэтому ab уходит в конец. В Perfekt части соединяются вокруг ge: Ich habe Geld abgehoben — «Я снял деньги». Проговорите три формы подряд: abheben, ich hebe ab, ich habe abgehoben — так лучше видна общая связь.",
         [
             ("das Konto", "счёт"),
             ("ein Konto eröffnen", "открыть счёт"),
@@ -645,7 +645,7 @@ LESSONS = [
         [
             (
                 "a2q3401",
-                "Вставьте глагол: Ich ___ am Automaten 50 Euro ab.",
+                "Попробуйте подставить глагол: Ich ___ am Automaten 50 Euro ab.",
                 ["hebe", "hebt", "heben", "hebst"],
                 0,
                 "С ich — форма hebe, приставка ab в конце.",
@@ -653,7 +653,7 @@ LESSONS = [
             ),
             (
                 "a2q3402",
-                "Как сказать «Я хотел бы открыть счёт»?",
+                "Подумайте, как сказать «Я хотел бы открыть счёт»?",
                 [
                     "Ich möchte ein Konto eröffnen.",
                     "Ich möchte eröffnen ein Konto.",
@@ -679,7 +679,7 @@ LESSONS = [
             ),
             (
                 "a2q3404",
-                "Выберите правильное предложение в Perfekt.",
+                "Давайте выберем правильное предложение в Perfekt.",
                 [
                     "Ich habe gestern Geld abgehoben.",
                     "Ich habe gestern Geld geabhoben.",
@@ -691,7 +691,7 @@ LESSONS = [
                 "Trennbare Verben: abgehoben, das Partizip steht am Ende.",
             ),
         ],
-        "Для открытия счёта обычно нужны паспорт и Meldebescheinigung. Многие банки берут плату за ведение счёта — сравните условия заранее.",
+        "Скажите, что хотите открыть счёт, затем расскажите, что уже сняли деньги.",
     ),
     lesson(
         "a2l35",
@@ -699,7 +699,7 @@ LESSONS = [
         "Post und Paket",
         "Почта и посылки",
         "Ich schicke meiner Mutter ein Paket. Ich hole das Paket morgen ab.",
-        "У глаголов schicken, geben, bringen часто два дополнения: кому — в Dativ, что — в Akkusativ: Ich schicke meiner Mutter ein Paket. Abholen отделяемый: Ich hole das Paket ab.",
+        "Отправим посылку: Ich schicke meiner Mutter ein Paket — «Я отправляю маме посылку». Здесь два участника после глагола: кому отправляю — Dativ, что отправляю — Akkusativ. Поэтому meiner Mutter, но ein Paket.\n\nТакая схема встречается и с geben, bringen. Забрать посылку — abholen: Ich hole das Paket ab. Сначала определите действие, затем адресата и предмет. Так проще выбрать падеж, чем ориентироваться только на порядок слов.",
         [
             ("das Paket", "посылка"),
             ("der Brief", "письмо"),
@@ -718,7 +718,7 @@ LESSONS = [
         [
             (
                 "a2q3501",
-                "Вставьте слово: Ich schicke ___ Bruder ein Paket.",
+                "Какое слово здесь подойдёт? Ich schicke ___ Bruder ein Paket.",
                 ["meinem", "meinen", "mein", "meiner"],
                 0,
                 "Кому? — Dativ, der Bruder → meinem Bruder.",
@@ -752,7 +752,7 @@ LESSONS = [
             ),
             (
                 "a2q3504",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Ich hole das Paket morgen ab.",
                     "Ich abhole das Paket morgen.",
@@ -764,7 +764,7 @@ LESSONS = [
                 "Hole steht auf Position 2, ab steht am Ende.",
             ),
         ],
-        "Если вас не было дома, курьер оставит Abholschein. Посылку забирают в отделении или в Packstation — возьмите с собой паспорт или ID.",
+        "Составьте фразу об отправке посылки. Отдельно найдите «кому» и «что».",
     ),
     lesson(
         "a2l36",
@@ -772,7 +772,7 @@ LESSONS = [
         "Feste und Einladungen",
         "Праздники и приглашения",
         "Ich lade dich zu meinem Geburtstag ein. Ich gratuliere dir zum Geburtstag!",
-        "Einladen отделяемый: Ich lade dich ein. Повод — zu + Dativ: zum Geburtstag, zur Hochzeit. Gratulieren требует Dativ: Ich gratuliere dir.",
+        "Пригласим знакомого на праздник: Ich lade dich zum Geburtstag ein — «Я приглашаю тебя на день рождения». У einladen приставка уходит в конец, а приглашённый человек стоит в Akkusativ: dich, Sie.\n\nПовод называем через zu + Dativ: zum Geburtstag, zur Hochzeit. Поздравление устроено иначе: Ich gratuliere dir — «Я тебя поздравляю». После gratulieren нужен Dativ, поэтому dir, а не dich. Сравните приглашение и поздравление, чтобы не перепутать местоимения.",
         [
             ("die Einladung", "приглашение"),
             ("einladen", "приглашать"),
@@ -791,7 +791,7 @@ LESSONS = [
         [
             (
                 "a2q3601",
-                "Вставьте слово: Ich gratuliere ___ zum Geburtstag!",
+                "Какое слово здесь подойдёт? Ich gratuliere ___ zum Geburtstag!",
                 ["dir", "dich", "du", "dein"],
                 0,
                 "Gratulieren требует Dativ: dir.",
@@ -812,7 +812,7 @@ LESSONS = [
             ),
             (
                 "a2q3603",
-                "Вставьте слово: Wir sind ___ Hochzeit eingeladen.",
+                "Какое слово здесь подойдёт? Wir sind ___ Hochzeit eingeladen.",
                 ["zur", "zum", "zu den", "beim"],
                 0,
                 "Die Hochzeit — женский род, zu + der = zur.",
@@ -820,7 +820,7 @@ LESSONS = [
             ),
             (
                 "a2q3604",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Ich lade euch am Samstag zum Grillen ein.",
                     "Ich einlade euch am Samstag zum Grillen.",
@@ -832,6 +832,6 @@ LESSONS = [
                 "Lade steht auf Position 2, ein steht am Ende.",
             ),
         ],
-        "В Германии не поздравляют с днём рождения заранее — это считается плохой приметой. Поздравляйте в сам день или чуть позже.",
+        "Пригласите знакомого на день рождения, затем поздравьте его. Сравните dich и dir.",
     ),
 ]

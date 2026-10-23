@@ -9,7 +9,7 @@ LESSONS = [
         "Präteritum: regelmäßige Verben",
         "Präteritum: правильные глаголы",
         "Früher wohnte ich in Kiew. Dort arbeitete ich als Lehrerin.",
-        "Präteritum — прошедшее время для рассказа, особенно в письменной речи. У правильных глаголов к основе добавляется -te: machen → machte, arbeiten → arbeitete. Окончания: ich machte, du machtest, er machte, wir machten.",
+        "Представьте, что читаете короткий рассказ о прошлом. Там часто встречается Präteritum: Er arbeitete in Berlin — «Он работал в Берлине». У правильных глаголов добавляем к основе -te: machen → machte.\n\nЕсли основа заканчивается на -t или -d, обычно нужно дополнительное e: arbeiten → arbeitete. Дальше выбираем окончание по лицу: ich machte, du machtest, er machte, wir machten. В разговоре для таких действий чаще используют Perfekt, но в письменном рассказе эти формы очень пригодятся.",
         [
             ("früher", "раньше"),
             ("damals", "тогда, в то время"),
@@ -27,7 +27,7 @@ LESSONS = [
         [
             (
                 "b1q0101",
-                "Вставьте глагол arbeiten: «Gestern ___ ich lange im Büro.»",
+                "Попробуйте подставить глагол arbeiten: «Gestern ___ ich lange im Büro.»",
                 ["arbeitete", "arbeitet", "arbeitetete", "gearbeitet"],
                 0,
                 "У основы на -t добавляется -ete: arbeitete.",
@@ -35,7 +35,7 @@ LESSONS = [
             ),
             (
                 "b1q0102",
-                "Как сказать: «Мы тогда жили в Берлине»?",
+                "Как вы скажете по-немецки: «Мы тогда жили в Берлине»?",
                 [
                     "Wir wohnten damals in Berlin.",
                     "Wir wohnen damals in Berlin.",
@@ -48,7 +48,7 @@ LESSONS = [
             ),
             (
                 "b1q0103",
-                "Какой порядок слов правильный?",
+                "Как расположить слова, чтобы фраза звучала правильно?",
                 [
                     "Damals lernte ich jeden Tag Deutsch.",
                     "Damals ich lernte jeden Tag Deutsch.",
@@ -61,14 +61,14 @@ LESSONS = [
             ),
             (
                 "b1q0104",
-                "Вставьте глагол sagen: «Die Ärztin ___, alles ist in Ordnung.»",
+                "Попробуйте подставить глагол sagen: «Die Ärztin ___, alles ist in Ordnung.»",
                 ["sagte", "sagten", "sagtet", "gesagt"],
                 0,
                 "Для er/sie (она) в Präteritum окончание -te: sagte.",
                 "Sie sagte: Alles ist in Ordnung.",
             ),
         ],
-        "В разговоре немцы чаще говорят о прошлом в Perfekt, а Präteritum вы будете встречать в письмах, новостях и резюме.",
+        "Напишите одну фразу рассказа с arbeitete и замените ich на wir.",
     ),
     lesson(
         "b1l02",
@@ -76,7 +76,7 @@ LESSONS = [
         "Präteritum: unregelmäßige Verben",
         "Präteritum: неправильные глаголы",
         "Ich ging zum Amt. Dort sah ich meinen Nachbarn.",
-        "У неправильных глаголов в Präteritum меняется корень, а -te не добавляется: gehen → ging, kommen → kam, fahren → fuhr. У ich и er/sie окончания нет: ich kam, er kam.",
+        "Продолжим читать историю: Er kam nach Hause und ging ins Bett — «Он пришёл домой и лёг спать». Kam и ging — Präteritum от kommen и gehen. У неправильных глаголов меняется основа, а -te обычно не добавляется: fahren → fuhr.\n\nС ich и er/sie окончание нулевое: ich kam, sie kam; во множественном числе wir kamen. Эти формы не всегда угадаешь, поэтому связывайте инфинитив, Präteritum и короткий пример. Начните с глаголов, которые часто нужны в рассказе.",
         [
             ("ging (gehen)", "шёл, пошёл"),
             ("kam (kommen)", "пришёл, приехал"),
@@ -95,7 +95,7 @@ LESSONS = [
         [
             (
                 "b1q0201",
-                "Вставьте глагол fahren: «Letzte Woche ___ ich nach Hamburg.»",
+                "Попробуйте подставить глагол fahren: «Letzte Woche ___ ich nach Hamburg.»",
                 ["fuhr", "fahrte", "fährt", "fuhrte"],
                 0,
                 "Fahren — неправильный глагол: ich fuhr, без -te.",
@@ -103,7 +103,7 @@ LESSONS = [
             ),
             (
                 "b1q0202",
-                "Вставьте глагол bleiben: «Er ___ gestern zu Hause.»",
+                "Попробуйте подставить глагол bleiben: «Er ___ gestern zu Hause.»",
                 ["blieb", "bleibte", "bliebte", "bleib"],
                 0,
                 "Bleiben в Präteritum: er blieb.",
@@ -111,7 +111,7 @@ LESSONS = [
             ),
             (
                 "b1q0203",
-                "Как сказать: «Я нашла ключ под ковриком»?",
+                "Как вы скажете по-немецки: «Я нашла ключ под ковриком»?",
                 [
                     "Ich fand den Schlüssel unter der Fußmatte.",
                     "Ich findete den Schlüssel unter der Fußmatte.",
@@ -124,14 +124,14 @@ LESSONS = [
             ),
             (
                 "b1q0204",
-                "Вставьте глагол sehen: «Wir ___ den Film gestern im Kino.»",
+                "Попробуйте подставить глагол sehen: «Wir ___ den Film gestern im Kino.»",
                 ["sahen", "sah", "sehten", "sahten"],
                 0,
                 "Для wir нужна форма sahen: корень sah + -en.",
                 "Sehen im Präteritum: wir sahen.",
             ),
         ],
-        "Учите неправильные глаголы тройками: gehen – ging – gegangen. Так вы сразу запоминаете и Präteritum, и Perfekt.",
+        "Расскажите о чьём-то приходе через kam. Сравните ich kam и wir kamen.",
     ),
     lesson(
         "b1l03",
@@ -139,7 +139,7 @@ LESSONS = [
         "Plusquamperfekt",
         "Плюсквамперфект",
         "Nachdem ich gegessen hatte, ging ich los. Als ich ankam, war der Bus schon abgefahren.",
-        "Plusquamperfekt — это «прошлое до прошлого»: hatte или war + Partizip II. Им показывают, что одно действие в прошлом случилось раньше другого.",
+        "Представьте два события: вы пришли на вокзал, но поезд уже ушёл. Более раннее действие можно показать через Plusquamperfekt: Der Zug war schon abgefahren.\n\nФормула знакома по Perfekt, только haben и sein стоят в прошлом: hatte или war + причастие в конце. Ich hatte bezahlt — «Я уже заплатил», ich war gegangen — «Я уже ушёл». Сначала расставьте события по времени, затем выделите то, которое произошло раньше другого момента в прошлом.",
         [
             ("nachdem", "после того как"),
             ("bereits", "уже"),
@@ -157,15 +157,15 @@ LESSONS = [
         [
             (
                 "b1q0301",
-                "Вставьте слово: «Als ich am Bahnhof ankam, ___ der Zug schon abgefahren.»",
+                "Какое слово здесь подойдёт? «Als ich am Bahnhof ankam, ___ der Zug schon abgefahren.»",
                 ["war", "hatte", "ist", "wird"],
                 0,
-                "Abfahren — глагол движения, поэтому war + abgefahren.",
+                "Abfahren в значении отправления образует Perfekt с sein. Для более раннего события в прошлом меняем sein на war и оставляем причастие: war abgefahren.",
                 "Abfahren bildet das Plusquamperfekt mit war.",
             ),
             (
                 "b1q0302",
-                "Вставьте putzen: «Nachdem ich die Wohnung ___, rief ich den Vermieter an.»",
+                "Попробуйте подставить putzen: «Nachdem ich die Wohnung ___, rief ich den Vermieter an.»",
                 ["geputzt hatte", "geputzt war", "putzte hatte", "hatte geputzt"],
                 0,
                 "Putzen образует время с hatte, а в придаточном hatte стоит в конце.",
@@ -173,7 +173,7 @@ LESSONS = [
             ),
             (
                 "b1q0303",
-                "Что значит «Ich hatte den Antrag schon abgeschickt»?",
+                "Как вы понимаете фразу «Ich hatte den Antrag schon abgeschickt»?",
                 [
                     "Я (к тому моменту) уже отправил заявление.",
                     "Я отправлю заявление.",
@@ -186,7 +186,7 @@ LESSONS = [
             ),
             (
                 "b1q0304",
-                "Какой порядок слов правильный?",
+                "Как расположить слова, чтобы фраза звучала правильно?",
                 [
                     "Nachdem er angekommen war, rief er mich an.",
                     "Nachdem er war angekommen, rief er mich an.",
@@ -198,7 +198,7 @@ LESSONS = [
                 "Nach dem Nebensatz kommt sofort das Verb.",
             ),
         ],
-        "Если опоздали на автобус, в жалобе в транспортную компанию пригодится фраза: Als ich ankam, war der Bus schon abgefahren.",
+        "Придумайте два события в прошлом и покажите через hatte или war, что случилось раньше.",
     ),
     lesson(
         "b1l04",
@@ -206,7 +206,7 @@ LESSONS = [
         "obwohl und trotzdem",
         "obwohl и trotzdem",
         "Obwohl ich müde bin, gehe ich zum Kurs. Ich bin müde. Trotzdem gehe ich zum Kurs.",
-        "Obwohl («хотя») начинает придаточное, и глагол уходит в конец. Trotzdem («всё равно, тем не менее») стоит в главном предложении, и сразу после него идёт глагол.",
+        "Скажем одну мысль двумя способами: Obwohl es regnet, gehe ich spazieren — «Хотя идёт дождь, я иду гулять». Или: Es regnet. Trotzdem gehe ich spazieren — «Идёт дождь. Всё равно я иду гулять».\n\nПосле obwohl глагол стоит в конце придаточного. Trotzdem связывает мысли в главном предложении: если оно первое, сразу за ним идёт глагол. Выберите, хотите ли начать с уступки «хотя» или с вывода «всё равно», и соберите соответствующую схему.",
         [
             ("obwohl", "хотя"),
             ("trotzdem", "тем не менее, всё равно"),
@@ -224,7 +224,7 @@ LESSONS = [
         [
             (
                 "b1q0401",
-                "Вставьте слово: «___ ich wenig Zeit habe, lerne ich jeden Tag Deutsch.»",
+                "Какое слово здесь подойдёт? «___ ich wenig Zeit habe, lerne ich jeden Tag Deutsch.»",
                 ["Obwohl", "Trotzdem", "Denn", "Aber"],
                 0,
                 "Глагол habe стоит в конце, значит, нужен союз придаточного — obwohl.",
@@ -245,7 +245,7 @@ LESSONS = [
             ),
             (
                 "b1q0403",
-                "Как сказать: «Хотя квартира маленькая, она нам нравится»?",
+                "Как вы скажете по-немецки: «Хотя квартира маленькая, она нам нравится»?",
                 [
                     "Obwohl die Wohnung klein ist, gefällt sie uns.",
                     "Obwohl die Wohnung ist klein, gefällt sie uns.",
@@ -258,7 +258,7 @@ LESSONS = [
             ),
             (
                 "b1q0404",
-                "Что значит «Er hat Überstunden gemacht, trotzdem ist er gut gelaunt»?",
+                "Как вы понимаете фразу «Er hat Überstunden gemacht, trotzdem ist er gut gelaunt»?",
                 [
                     "Он работал сверхурочно, но всё равно в хорошем настроении.",
                     "Он работал сверхурочно, поэтому он устал.",
@@ -270,7 +270,7 @@ LESSONS = [
                 "Trotzdem heißt: всё равно.",
             ),
         ],
-        "С простудой в Германии принято оставаться дома: с первого дня можно взять больничный (Krankmeldung) у врача, даже по телефону.",
+        "Передайте одну мысль с obwohl и затем с trotzdem. Проверьте порядок слов в обоих вариантах.",
     ),
     lesson(
         "b1l05",
@@ -278,7 +278,7 @@ LESSONS = [
         "als oder wenn",
         "als или wenn",
         "Als ich nach Deutschland kam, sprach ich kein Deutsch. Immer wenn ich Oma besuchte, backte sie Kuchen.",
-        "Als — «когда» для одного события или периода в прошлом. Wenn — для того, что повторялось много раз (immer wenn, jedes Mal wenn), а также для настоящего и будущего.",
+        "По-русски мы в обоих случаях скажем «когда», но немецкий различает ситуации. Als ich ein Kind war — один период в прошлом; als ich ankam — одно событие. Wenn ich Zeit hatte — «когда у меня бывало время»: речь о повторении.\n\nДля настоящего и будущего тоже используем wenn: Wenn ich Zeit habe, komme ich. В обеих придаточных частях глагол идёт в конец. Сначала уточните: это один прошлый случай, прошлый период или повторяющаяся ситуация?",
         [
             ("als", "когда (один раз в прошлом)"),
             ("immer wenn", "всякий раз, когда"),
@@ -296,7 +296,7 @@ LESSONS = [
         [
             (
                 "b1q0501",
-                "Вставьте слово: «___ ich 2022 nach Deutschland kam, konnte ich kein Deutsch.»",
+                "Какое слово здесь подойдёт? «___ ich 2022 nach Deutschland kam, konnte ich kein Deutsch.»",
                 ["Als", "Wenn", "Wann", "Ob"],
                 0,
                 "Переезд — одно событие в прошлом, поэтому als.",
@@ -304,7 +304,7 @@ LESSONS = [
             ),
             (
                 "b1q0502",
-                "Каждый раз, когда я шёл в ведомство, приходилось долго ждать. Вставьте: «___ ich zum Amt ging, musste ich lange warten.»",
+                "Каждый раз, когда я шёл в ведомство, приходилось долго ждать. Как вы дополните фразу? «___ ich zum Amt ging, musste ich lange warten.»",
                 ["Immer wenn", "Immer als", "Wann", "Als immer"],
                 0,
                 "Повторяющееся действие в прошлом — immer wenn.",
@@ -312,7 +312,7 @@ LESSONS = [
             ),
             (
                 "b1q0503",
-                "Как сказать: «Когда я была маленькой, я жила у бабушки»?",
+                "Как вы скажете по-немецки: «Когда я была маленькой, я жила у бабушки»?",
                 [
                     "Als ich klein war, wohnte ich bei meiner Oma.",
                     "Wenn ich klein war, wohnte ich bei meiner Oma.",
@@ -325,7 +325,7 @@ LESSONS = [
             ),
             (
                 "b1q0504",
-                "Какое предложение правильное?",
+                "Выберите фразу, которую можно так сказать по-немецки.",
                 [
                     "Jedes Mal, wenn es regnete, blieben wir zu Hause.",
                     "Jedes Mal, als es regnete, blieben wir zu Hause.",
@@ -337,7 +337,7 @@ LESSONS = [
                 "Jedes Mal, wenn ... – das ist eine Wiederholung.",
             ),
         ],
-        "После переезда на Anmeldung в Bürgeramt даётся две недели. Записывайтесь онлайн заранее — свободные даты быстро заканчиваются.",
+        "Выберите пример из детства: это один период или повторявшееся событие? Нужен als или wenn?",
     ),
     lesson(
         "b1l06",
@@ -345,7 +345,7 @@ LESSONS = [
         "Temporale Nebensätze",
         "Придаточные времени",
         "Bevor ich zur Arbeit gehe, trinke ich Kaffee. Seitdem ich in Köln wohne, fahre ich Rad.",
-        "Союзы времени: bevor (перед тем как), nachdem (после того как), während (пока, во время того как), seitdem (с тех пор как), bis (пока не, до тех пор пока). Глагол в придаточном — в конце.",
+        "Давайте свяжем события по времени. Bevor — «перед тем как», nachdem — «после того как», während — «пока», seitdem — «с тех пор как», bis — «до тех пор пока». После каждого союза в придаточной части изменяемый глагол стоит в конце: Ich warte, bis du kommst.\n\nУ nachdem важно показать последовательность: Nachdem ich gegessen hatte, ging ich los — сначала поел, потом вышел. Выберите союз по смыслу, затем проверьте время действий и место глагола.",
         [
             ("bevor", "перед тем как"),
             ("während", "пока, в то время как"),
@@ -363,7 +363,7 @@ LESSONS = [
         [
             (
                 "b1q0601",
-                "С тех пор как я живу в Германии… Вставьте: «___ ich in Deutschland wohne, lerne ich Deutsch.»",
+                "С тех пор как я живу в Германии… Как вы дополните фразу? «___ ich in Deutschland wohne, lerne ich Deutsch.»",
                 ["Seitdem", "Bevor", "Bis", "Nachdem"],
                 0,
                 "«С тех пор как» — это seitdem.",
@@ -371,7 +371,7 @@ LESSONS = [
             ),
             (
                 "b1q0602",
-                "Вставьте слово: «Bitte warten Sie, ___ Ihre Nummer erscheint.»",
+                "Какое слово здесь подойдёт? «Bitte warten Sie, ___ Ihre Nummer erscheint.»",
                 ["bis", "bevor", "seitdem", "nachdem"],
                 0,
                 "Ждут до того момента, когда появится номер, — bis.",
@@ -379,7 +379,7 @@ LESSONS = [
             ),
             (
                 "b1q0603",
-                "Как сказать: «Перед тем как подписать договор, прочитайте его»?",
+                "Как вы скажете по-немецки: «Перед тем как подписать договор, прочитайте его»?",
                 [
                     "Bevor Sie den Vertrag unterschreiben, lesen Sie ihn.",
                     "Bevor Sie unterschreiben den Vertrag, lesen Sie ihn.",
@@ -392,14 +392,14 @@ LESSONS = [
             ),
             (
                 "b1q0604",
-                "Вставьте schreiben: «Nachdem ich die E-Mail ___, rief ich den Chef an.»",
+                "Попробуйте подставить schreiben: «Nachdem ich die E-Mail ___, rief ich den Chef an.»",
                 ["geschrieben hatte", "schreibe", "geschrieben habe", "schrieb hatte"],
                 0,
-                "Если главное предложение в Präteritum, после nachdem нужен Plusquamperfekt.",
+                "Действие после nachdem произошло раньше другого события в прошлом. В этом примере эту последовательность показываем через Plusquamperfekt: hatte или war плюс причастие.",
                 "Nachdem + Plusquamperfekt: geschrieben hatte.",
             ),
         ],
-        "Прежде чем подписывать договор аренды или мобильной связи, найдите в нём Kündigungsfrist — часто это три месяца.",
+        "Назовите два действия и соедините их через bevor. Какое произошло раньше?",
     ),
     lesson(
         "b1l07",
@@ -407,7 +407,7 @@ LESSONS = [
         "Relativsätze: Nominativ und Akkusativ",
         "Относительные придаточные: Nominativ и Akkusativ",
         "Das ist der Mann, der neben uns wohnt. Das ist der Mann, den ich im Kurs kennengelernt habe.",
-        "Относительное придаточное объясняет существительное, как русское «который». Род берётся от существительного, а падеж — из роли в придаточном: der/die/das (кто делает) или den/die/das (кого). Глагол — в конце.",
+        "Вместо двух фраз «Я ищу квартиру. Она недорогая» можно сказать Ich suche eine Wohnung, die nicht teuer ist. Die здесь значит «которая» и отсылает к Wohnung. Род и число берём от этого слова, а падеж выбираем по роли внутри придаточного.\n\nЕсли человек сам действует: der Mann, der hier wohnt. Если его видят: der Mann, den ich sehe. Глагол придаточного стоит в конце. Сначала найдите, о ком речь, затем — что с ним происходит.",
         [
             ("der Nachbar", "сосед"),
             ("die Vermieterin", "арендодательница"),
@@ -425,7 +425,7 @@ LESSONS = [
         [
             (
                 "b1q0701",
-                "Вставьте слово: «Der Handwerker, ___ die Heizung repariert hat, war sehr nett.»",
+                "Какое слово здесь подойдёт? «Der Handwerker, ___ die Heizung repariert hat, war sehr nett.»",
                 ["der", "den", "dem", "die"],
                 0,
                 "Мастер сам ремонтировал — это Nominativ мужского рода: der.",
@@ -433,7 +433,7 @@ LESSONS = [
             ),
             (
                 "b1q0702",
-                "Вставьте слово: «Die Kollegin, ___ ich gestern getroffen habe, kommt aus Polen.»",
+                "Какое слово здесь подойдёт? «Die Kollegin, ___ ich gestern getroffen habe, kommt aus Polen.»",
                 ["die", "der", "den", "das"],
                 0,
                 "Treffen требует Akkusativ, у женского рода он совпадает с die.",
@@ -441,7 +441,7 @@ LESSONS = [
             ),
             (
                 "b1q0703",
-                "Вставьте слово: «Das Paket, ___ du bestellt hast, ist angekommen.»",
+                "Какое слово здесь подойдёт? «Das Paket, ___ du bestellt hast, ist angekommen.»",
                 ["das", "den", "der", "dem"],
                 0,
                 "Das Paket — средний род, в Akkusativ остаётся das.",
@@ -449,7 +449,7 @@ LESSONS = [
             ),
             (
                 "b1q0704",
-                "Какое предложение правильное?",
+                "Выберите фразу, которую можно так сказать по-немецки.",
                 [
                     "Ich suche eine Wohnung, die nicht so teuer ist.",
                     "Ich suche eine Wohnung, die ist nicht so teuer.",
@@ -461,7 +461,7 @@ LESSONS = [
                 "Im Relativsatz steht das Verb am Ende.",
             ),
         ],
-        "Если что-то сломалось в съёмной квартире, пишите в Hausverwaltung письменно, по e-mail — так у вас останется доказательство.",
+        "Соедините две фразы об одном человеке с помощью der или den. Кто действует внутри придаточного?",
     ),
     lesson(
         "b1l08",
@@ -469,7 +469,7 @@ LESSONS = [
         "Relativsätze mit Dativ und Präposition",
         "Относительные придаточные с Dativ и предлогом",
         "Das ist die Kollegin, mit der ich arbeite. Das ist das Amt, bei dem ich den Antrag gestellt habe.",
-        "В Dativ относительные местоимения такие: dem (м. и ср. род), der (ж. род), denen (мн. ч.). Если есть предлог, он стоит перед местоимением: mit der, bei dem, von denen.",
+        "Теперь добавим предлог: Das ist die Kollegin, mit der ich arbeite — «Это коллега, с которой я работаю». Kollegin задаёт женский род, а mit требует Dativ, поэтому der. Формы относительных местоимений в Dativ: dem для мужского и среднего рода, der для женского, denen для множественного числа.\n\nПредлог ставим перед местоимением: bei dem, mit der, von denen. Если предлога нет, падеж может требовать глагол: der Kollege, dem ich helfe. В конце остаётся изменяемый глагол.",
         [
             ("das Amt", "ведомство"),
             ("die Behörde", "государственное учреждение"),
@@ -487,7 +487,7 @@ LESSONS = [
         [
             (
                 "b1q0801",
-                "Вставьте слово: «Die Sachbearbeiterin, mit ___ ich telefoniert habe, war hilfsbereit.»",
+                "Какое слово здесь подойдёт? «Die Sachbearbeiterin, mit ___ ich telefoniert habe, war hilfsbereit.»",
                 ["der", "die", "dem", "denen"],
                 0,
                 "Mit требует Dativ, у женского рода это der.",
@@ -495,7 +495,7 @@ LESSONS = [
             ),
             (
                 "b1q0802",
-                "Вставьте слово: «Der Nachbar, ___ ich beim Umzug geholfen habe, hat mich eingeladen.»",
+                "Какое слово здесь подойдёт? «Der Nachbar, ___ ich beim Umzug geholfen habe, hat mich eingeladen.»",
                 ["dem", "den", "der", "denen"],
                 0,
                 "Helfen требует Dativ, у мужского рода это dem.",
@@ -503,15 +503,15 @@ LESSONS = [
             ),
             (
                 "b1q0803",
-                "Вставьте слово: «Die Kollegen, mit ___ ich arbeite, sind sehr nett.»",
+                "Какое слово здесь подойдёт? «Die Kollegen, mit ___ ich arbeite, sind sehr nett.»",
                 ["denen", "den", "dem", "der"],
                 0,
-                "Множественное число в Dativ — denen.",
+                "Речь о нескольких людях, а mit требует Dativ. У относительного местоимения во множественном числе это denen: mit denen. Обычное den здесь не подходит.",
                 "Plural im Dativ: denen.",
             ),
             (
                 "b1q0804",
-                "Как сказать: «Это ведомство, в котором нужно подать заявление»?",
+                "Как вы скажете по-немецки: «Это ведомство, в котором нужно подать заявление»?",
                 [
                     "Das ist das Amt, bei dem man den Antrag stellen muss.",
                     "Das ist das Amt, bei das man den Antrag stellen muss.",
@@ -523,7 +523,7 @@ LESSONS = [
                 "Bei + Dativ, neutral: bei dem.",
             ),
         ],
-        "Если не знаете, куда обращаться, спросите: Welche Behörde ist dafür zuständig? Так вас не будут гонять из кабинета в кабинет.",
+        "Представьте коллегу, с которой работаете, через mit der. Объясните себе, откуда взялась форма der.",
     ),
     lesson(
         "b1l09",
@@ -531,7 +531,7 @@ LESSONS = [
         "Infinitiv mit zu",
         "Инфинитив с zu",
         "Ich habe vor, einen Deutschkurs zu machen. Es ist wichtig, pünktlich zu sein.",
-        "После многих глаголов (vorhaben, anfangen, vergessen, versuchen) и выражений (Es ist wichtig…, Ich habe keine Lust…) второй глагол стоит в конце с zu. У отделяемых глаголов zu встаёт внутрь: anzurufen. После модальных глаголов zu не нужен.",
+        "Скажем о намерении: Ich habe vor, einen Kurs zu machen — «Я собираюсь пройти курс». После vorhaben, versuchen, vergessen и ряда выражений действие оформляем как zu + инфинитив в конце. У отделяемого глагола zu встаёт внутрь: anrufen → anzurufen.\n\nНапример, Ich habe vergessen, dich anzurufen. После модального глагола zu не нужен: Ich muss arbeiten. Сначала проверьте, какая конструкция начинает фразу, затем выбирайте форму второго глагола.",
         [
             ("vorhaben", "планировать, собираться"),
             ("anfangen", "начинать"),
@@ -549,7 +549,7 @@ LESSONS = [
         [
             (
                 "b1q0901",
-                "Вставьте anrufen: «Ich habe vergessen, den Vermieter ___.»",
+                "Попробуйте подставить anrufen: «Ich habe vergessen, den Vermieter ___.»",
                 ["anzurufen", "zu anrufen", "anrufen zu", "angerufen"],
                 0,
                 "У отделяемых глаголов zu встаёт между приставкой и корнем.",
@@ -557,7 +557,7 @@ LESSONS = [
             ),
             (
                 "b1q0902",
-                "Вставьте abgeben: «Es ist wichtig, die Steuererklärung pünktlich ___.»",
+                "Попробуйте подставить abgeben: «Es ist wichtig, die Steuererklärung pünktlich ___.»",
                 ["abzugeben", "zu abgeben", "abgeben", "abgegeben zu"],
                 0,
                 "После Es ist wichtig нужен zu, а у abgeben он внутри: abzugeben.",
@@ -565,7 +565,7 @@ LESSONS = [
             ),
             (
                 "b1q0903",
-                "Как сказать: «Я планирую найти новую работу»?",
+                "Как вы скажете по-немецки: «Я планирую найти новую работу»?",
                 [
                     "Ich habe vor, eine neue Arbeit zu finden.",
                     "Ich habe vor, zu finden eine neue Arbeit.",
@@ -578,7 +578,7 @@ LESSONS = [
             ),
             (
                 "b1q0904",
-                "Какое предложение правильное?",
+                "Выберите фразу, которую можно так сказать по-немецки.",
                 [
                     "Ich muss heute länger arbeiten.",
                     "Ich muss heute länger zu arbeiten.",
@@ -590,7 +590,7 @@ LESSONS = [
                 "Nach Modalverben steht kein zu.",
             ),
         ],
-        "Налоговую декларацию за прошлый год обычно нужно подать до 31 июля. Если вы работаете по найму, часто это выгодно: деньги могут вернуть.",
+        "Продолжите Ich habe vergessen, ... действием anrufen. Куда нужно поставить zu?",
     ),
     lesson(
         "b1l10",
@@ -598,7 +598,7 @@ LESSONS = [
         "Finalsätze: um ... zu und damit",
         "Цель: um ... zu и damit",
         "Ich lerne Deutsch, um in Deutschland zu arbeiten. Ich spreche langsam, damit mein Sohn mich versteht.",
-        "Um … zu означает «чтобы», когда в обеих частях одно и то же лицо. Damit тоже значит «чтобы» и обязательно, если лица разные; после damit глагол стоит в конце.",
+        "Объясним цель: Ich lerne Deutsch, um in Deutschland zu arbeiten — «Я учу немецкий, чтобы работать в Германии». Действует один человек, поэтому подходит um ... zu + инфинитив. Если действующие лица разные, нужен damit: Ich spreche langsam, damit du mich verstehst.\n\nПосле damit есть своё подлежащее, а глагол стоит в конце. Damit можно использовать и при одном лице; um ... zu при разных не подойдёт. Сначала спросите: кто действует в первой и во второй части?",
         [
             ("um ... zu", "чтобы (одно и то же лицо)"),
             ("damit", "чтобы (разные лица)"),
@@ -616,15 +616,15 @@ LESSONS = [
         [
             (
                 "b1q1001",
-                "Вставьте слово: «Ich mache einen Kurs, ___ eine bessere Stelle zu finden.»",
+                "Какое слово здесь подойдёт? «Ich mache einen Kurs, ___ eine bessere Stelle zu finden.»",
                 ["um", "damit", "dass", "weil"],
                 0,
-                "В конце стоит zu + инфинитив, значит, нужно um.",
+                "Вторая часть объясняет цель и уже содержит zu + инфинитив. Её начинает um: um ... zu finden. После damit понадобились бы отдельное подлежащее и спрягаемый глагол.",
                 "Um ... zu + Infinitiv.",
             ),
             (
                 "b1q1002",
-                "Вставьте слово: «Ich bringe meinen Sohn früh in die Kita, ___ ich pünktlich bei der Arbeit bin.»",
+                "Какое слово здесь подойдёт? «Ich bringe meinen Sohn früh in die Kita, ___ ich pünktlich bei der Arbeit bin.»",
                 ["damit", "um", "zu", "denn"],
                 0,
                 "В придаточном есть подлежащее и глагол в конце, поэтому damit.",
@@ -632,7 +632,7 @@ LESSONS = [
             ),
             (
                 "b1q1003",
-                "Вставьте конец: «Wir sprechen leise, damit das Baby ___.»",
+                "Как вы закончите эту фразу? «Wir sprechen leise, damit das Baby ___.»",
                 ["schlafen kann", "kann schlafen", "zu schlafen", "schlafen zu können"],
                 0,
                 "После damit спрягаемый глагол стоит в самом конце.",
@@ -640,7 +640,7 @@ LESSONS = [
             ),
             (
                 "b1q1004",
-                "Как сказать: «Я звоню, чтобы записаться на приём»?",
+                "Как вы скажете по-немецки: «Я звоню, чтобы записаться на приём»?",
                 [
                     "Ich rufe an, um einen Termin zu machen.",
                     "Ich rufe an, damit einen Termin zu machen.",
@@ -652,7 +652,7 @@ LESSONS = [
                 "Um einen Termin zu machen.",
             ),
         ],
-        "Чтобы работать по своей профессии, узнайте на портале anerkennung-in-deutschland.de, нужно ли признавать ваш диплом.",
+        "Объясните цель изучения немецкого через um ... zu. Затем придумайте цель с другим действующим лицом.",
     ),
     lesson(
         "b1l11",
@@ -660,7 +660,7 @@ LESSONS = [
         "Konjunktiv II: Wünsche und Irreales",
         "Konjunktiv II: желания и нереальное",
         "Wenn ich mehr Zeit hätte, würde ich mehr lesen. Ich wäre jetzt gern am Meer.",
-        "Konjunktiv II — это русское «бы». Для большинства глаголов берут würde + инфинитив, а у haben и sein свои формы: hätte и wäre.",
+        "Помечтаем: Wenn ich mehr Zeit hätte, würde ich mehr lesen — «Если бы у меня было больше времени, я бы больше читал». Konjunktiv II помогает говорить о желаниях и нереальных условиях.\n\nДля многих действий используем würde + инфинитив в конце. У haben и sein обычны отдельные формы: hätte и wäre. Поэтому «я был бы» — ich wäre, «у меня было бы» — ich hätte. Сравните с hatte и war: без умлаута это уже обычное прошлое.",
         [
             ("hätte (haben)", "имел бы"),
             ("wäre (sein)", "был бы"),
@@ -678,23 +678,23 @@ LESSONS = [
         [
             (
                 "b1q1101",
-                "Вставьте слово: «Wenn ich mehr Geld ___, würde ich ein Auto kaufen.»",
+                "Какое слово здесь подойдёт? «Wenn ich mehr Geld ___, würde ich ein Auto kaufen.»",
                 ["hätte", "habe", "hatte", "würde"],
                 0,
-                "Нереальное условие с haben — hätte.",
+                "Здесь не сообщают, сколько денег есть сейчас, а представляют условие «если бы было больше». Поэтому нужна форма hätte. Habe означает настоящее, hatte — обычное прошлое.",
                 "Irreal: Wenn ich mehr Geld hätte.",
             ),
             (
                 "b1q1102",
-                "Вставьте слово: «Wenn ich nicht so müde ___, würde ich mitkommen.»",
+                "Какое слово здесь подойдёт? «Wenn ich nicht so müde ___, würde ich mitkommen.»",
                 ["wäre", "war", "bin", "hätte"],
                 0,
-                "Müde sein → в Konjunktiv II wäre.",
+                "Состояние «быть уставшим» выражается через sein. Для нереального условия берём wäre: wenn ich nicht so müde wäre. War без умлаута означало бы обычное прошлое.",
                 "Sein im Konjunktiv II: wäre.",
             ),
             (
                 "b1q1103",
-                "Как сказать: «На вашем месте я бы поговорил с начальником»?",
+                "Как вы скажете по-немецки: «На вашем месте я бы поговорил с начальником»?",
                 [
                     "An Ihrer Stelle würde ich mit dem Chef sprechen.",
                     "An Ihrer Stelle werde ich mit dem Chef sprechen.",
@@ -707,7 +707,7 @@ LESSONS = [
             ),
             (
                 "b1q1104",
-                "Что значит «Ich wäre gern Ärztin»?",
+                "Как вы понимаете фразу «Ich wäre gern Ärztin»?",
                 [
                     "Я бы хотела быть врачом.",
                     "Я была врачом.",
@@ -719,7 +719,7 @@ LESSONS = [
                 "Ich wäre gern ... ist ein Wunsch.",
             ),
         ],
-        "Про повышение зарплаты лучше говорить на ежегодной беседе с руководителем (Mitarbeitergespräch) — заранее подготовьте аргументы.",
+        "Назовите одно желание с hätte или wäre и добавьте, что сделали бы в такой ситуации.",
     ),
     lesson(
         "b1l12",
@@ -727,7 +727,7 @@ LESSONS = [
         "Höfliche Bitten mit Konjunktiv II",
         "Вежливые просьбы с Konjunktiv II",
         "Könnten Sie mir bitte helfen? Hätten Sie kurz Zeit?",
-        "Konjunktiv II делает просьбу мягче и вежливее: Könnten Sie…? (Не могли бы вы…?), Würden Sie…?, Hätten Sie…? Глагол стоит на первом месте, инфинитив — в конце.",
+        "Сравните Können Sie helfen? и Könnten Sie helfen? Обе фразы понятны, но вторая звучит мягче: «Не могли бы вы помочь?». Так работают Könnten Sie ...?, Würden Sie ...?, Hätten Sie ...? В вопросе изменяемый глагол стоит первым.\n\nЕсли есть ещё действие, оно идёт в конец: Würden Sie den Termin verschieben? С hätten дополнительный глагол нужен не всегда: Hätten Sie kurz Zeit? — «У вас найдётся минутка?». Выберите конструкцию по смыслу просьбы.",
         [
             ("Könnten Sie ...?", "Не могли бы вы…?"),
             ("Würden Sie ...?", "Не могли бы вы… (сделать)?"),
@@ -745,7 +745,7 @@ LESSONS = [
         [
             (
                 "b1q1201",
-                "Вставьте слово: «___ Sie mir bitte helfen?»",
+                "Какое слово здесь подойдёт? «___ Sie mir bitte helfen?»",
                 ["Könnten", "Hätten", "Wären", "Konnten"],
                 0,
                 "Вежливая просьба о действии — Könnten Sie…? (Konnten — это прошедшее время).",
@@ -766,15 +766,15 @@ LESSONS = [
             ),
             (
                 "b1q1203",
-                "Вставьте слово: «___ Sie kurz Zeit für eine Frage?»",
+                "Какое слово здесь подойдёт? «___ Sie kurz Zeit für eine Frage?»",
                 ["Hätten", "Würden", "Könnten", "Wären"],
                 0,
-                "Zeit haben → в Konjunktiv II hätten.",
+                "В выражении «иметь время» используется haben. Для мягкого вопроса на «вы» выбираем Hätten Sie kurz Zeit? Умлаут отличает вежливую форму hätten от прошедшего hatten.",
                 "Zeit haben: Hätten Sie kurz Zeit?",
             ),
             (
                 "b1q1204",
-                "Какой порядок слов правильный?",
+                "Как расположить слова, чтобы фраза звучала правильно?",
                 [
                     "Würden Sie den Termin bitte verschieben?",
                     "Würden Sie bitte verschieben den Termin?",
@@ -786,6 +786,6 @@ LESSONS = [
                 "Würden Sie ... verschieben? Der Infinitiv steht am Ende.",
             ),
         ],
-        "Если нужно перенести Termin у врача или в ведомстве, предупредите заранее: Könnten wir den Termin verschieben? За пропуск без отмены иногда выставляют счёт.",
+        "Попросите собеседника повторить сказанное. Попробуйте произнести просьбу спокойно, с Könnten Sie.",
     ),
 ]

@@ -14,7 +14,7 @@ from app.gemini import parse_json_object
 from app.handlers import text_or_command
 from app.plan import WEEKS, next_step, pass_mark
 from app.progress import advance_streak, missed_days, next_streak, schedule, should_scold, visible_streak
-from app.render import BTN_TODAY, scold_comeback, scold_pack, spoken_reply
+from app.render import BTN_TODAY, lesson_text, scold_comeback, scold_pack, spoken_reply
 from app.scold import replies_to_scold
 from app.translit import tr_line, transcribe, with_tr
 from app import speech
@@ -34,6 +34,12 @@ class CourseTest(unittest.TestCase):
     def test_levels_start_fresh(self) -> None:
         self.assertEqual(next_lesson_id(set(), "A2"), "a2l01")
         self.assertEqual(next_lesson_id({"l01"}, "B1"), "b1l01")
+
+    def test_lessons_fit_telegram_message(self) -> None:
+        for lesson in LESSONS:
+            with self.subTest(lesson=lesson["id"]):
+                units = len(lesson_text(lesson).encode("utf-16-le")) // 2
+                self.assertLessEqual(units, 4096)
 
     def test_next_lesson(self) -> None:
         self.assertEqual(next_lesson_id(set()), "l01")

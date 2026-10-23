@@ -190,7 +190,7 @@ async def words_cb(callback: CallbackQuery) -> None:
         return
     await callback.answer()
     await callback.message.answer(
-        "Нажмите слово или фразу — пришлю голосом. Под голосовым есть кнопка «Медленнее».",
+        "Выберите слово или фразу, которую хотите послушать. Я пришлю запись; попробуйте повторить за ней. Если нужно больше времени, нажмите «Медленнее».",
         reply_markup=words_keyboard(lesson),
     )
 
@@ -238,7 +238,7 @@ async def shadow_cb(callback: CallbackQuery, db: Database, settings: Settings, s
     await callback.answer()
     if index >= len(lesson["examples"]):
         await state.clear()
-        await callback.message.answer("Все фразы урока проговорены. Хорошая работа — теперь можно к тесту.")
+        await callback.message.answer("Вы повторили все фразы урока. Теперь можно попробовать задания и проверить, как запомнилась тема.")
         return
     if not settings.has_gemini:
         await callback.message.answer(
@@ -251,7 +251,7 @@ async def shadow_cb(callback: CallbackQuery, db: Database, settings: Settings, s
     await state.update_data(lesson_id=lesson_id, index=index)
     example = lesson["examples"][index]
     await callback.message.answer(
-        f"Фраза {index + 1} из {len(lesson['examples'])}. Послушайте и повторите голосовым.\n\n"
+        f"Фраза {index + 1} из {len(lesson['examples'])}. Послушайте запись, затем повторите фразу своим голосом. Я подскажу, что уже получается и на что обратить внимание.\n\n"
         f"{de_block(example['de'])}\n{example['ru']}"
     )
     try:
@@ -303,7 +303,7 @@ async def shadow_voice(message: Message, db: Database, settings: Settings, state
 
 @router.message(Stage.shadow, F.text, _NOT_MENU)
 async def shadow_text(message: Message) -> None:
-    await message.answer("Здесь нужно голосовое: повторите фразу вслух. Выйти — любая кнопка меню внизу.")
+    await message.answer("В этом упражнении я слушаю произношение. Повторите фразу вслух и отправьте голосовое. Когда захотите закончить, нажмите любую кнопку меню внизу.")
 
 
 @router.callback_query(F.data.startswith("keepx:"))
@@ -414,8 +414,8 @@ async def scenes_cmd(message: Message, db: Database) -> None:
     titles = {key: SCENARIOS[key]["title"] for key in keys}
     hint = " Звёздочкой отмечены сценки под ваши цели." if marked else ""
     await message.answer(
-        "Выберите ситуацию. Я сыграю собеседника, вы отвечаете голосом или текстом. "
-        "Подскажу, что можно сказать, и исправлю ошибки." + hint,
+        "Давайте разыграем разговор из жизни. Выберите ситуацию: я буду вашим собеседником, а вы можете отвечать текстом или голосом. "
+        "Если не хватает слов, помогу с фразой. Если появится ошибка, объясню её по ходу разговора." + hint,
         reply_markup=scenes_keyboard(keys, titles, marked),
     )
 
@@ -441,11 +441,11 @@ async def _roleplay_turn(
         reply = await Gemini(settings).roleplay(user["name"], scenario, level, history, text, audio)
     except GeminiError:
         log.exception("roleplay failed")
-        await message.answer("Не получилось ответить. Скажите ещё раз, покороче.")
+        await message.answer("Сейчас не удалось подготовить ответ. Попробуйте отправить одну короткую фразу — продолжим с неё.")
         return
     await db.bump_ai(user["telegram_id"], _today(user).isoformat())
     if not reply["reply_de"]:
-        await message.answer("Не разобрала. Скажите ещё раз, чуть медленнее.")
+        await message.answer("Не смогла расслышать фразу целиком. Повторите, пожалуйста, чуть медленнее.")
         return
     if reply["transcript"]:
         history.append({"role": "user", "content": reply["transcript"]})
@@ -550,7 +550,7 @@ async def phrases_cmd(message: Message, db: Database, state: FSMContext) -> None
         return
     await state.set_state(Stage.phrasebook)
     saved = await db.saved_phrases(user["telegram_id"], 8)
-    lines = ["Напишите по-русски, что хотите сказать, — дам короткую немецкую фразу и озвучу её."]
+    lines = ["Представьте, что вы хотите обратиться к человеку, но не знаете немецких слов. Напишите по-русски свою мысль и кому её говорите — я предложу естественную фразу и озвучу её."]
     if saved:
         lines.extend(["", "Последние сохранённые:"])
         lines.extend(f"• {with_tr(row['de'])} — {row['ru']}" for row in saved)
@@ -575,7 +575,7 @@ async def phrasebook_text(message: Message, db: Database, settings: Settings) ->
         result = await Gemini(settings).phrase(level, query)
     except GeminiError:
         log.exception("phrase failed")
-        await message.answer("Не получилось перевести. Напишите ещё раз, попроще.")
+        await message.answer("Сейчас не удалось подобрать фразу. Попробуйте описать одну конкретную мысль и ситуацию, в которой хотите её сказать.")
         return
     phrase_id = await db.add_phrase(user["telegram_id"], result["de"], result["ru"], None, "phrasebook")
     lines = [de_block(result["de"]), result["ru"]]

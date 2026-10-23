@@ -9,7 +9,7 @@ LESSONS = [
         "Passiv Präsens",
         "Пассив в настоящем времени",
         "Das Formular wird ausgefüllt. Hier wird nicht geraucht.",
-        "Пассив показывает, что действие происходит, а кто его выполняет — неважно. Формула простая: werden на втором месте + Partizip II в конце. Исполнителя можно добавить через von: von der Sachbearbeiterin.",
+        "Представьте, что вам важно сообщить о действии, а исполнитель неизвестен: Der Antrag wird geprüft — «Заявление проверяют». Это пассив: werden меняется по лицу и числу, Partizip II стоит в конце. Сравните актив: Die Mitarbeiterin prüft den Antrag — сотрудница проверяет заявление.\n\nВ пассиве заявление становится подлежащим. Если нужно назвать исполнителя, добавьте von + Dativ: von der Mitarbeiterin. Сначала решите, что сейчас важнее для собеседника — кто действует или что происходит с предметом.",
         [
             ("das Formular", "бланк, анкета"),
             ("ausfüllen", "заполнять"),
@@ -27,7 +27,7 @@ LESSONS = [
         [
             (
                 "b1q1301",
-                "Вставьте форму: Das Formular ___ von Ihnen ausgefüllt.",
+                "Попробуйте подставить форму: Das Formular ___ von Ihnen ausgefüllt.",
                 ["wird", "werden", "werdet", "hat"],
                 0,
                 "Das Formular — это «оно», 3-е лицо единственного числа, поэтому wird.",
@@ -35,7 +35,7 @@ LESSONS = [
             ),
             (
                 "b1q1302",
-                "Как сказать «Здесь не курят»?",
+                "Подумайте, как сказать «Здесь не курят»?",
                 ["Hier wird nicht geraucht.", "Hier wird nicht rauchen.", "Hier hat nicht geraucht.", "Hier raucht nicht."],
                 0,
                 "Безличный запрет передаётся пассивом: wird + Partizip II geraucht.",
@@ -43,7 +43,7 @@ LESSONS = [
             ),
             (
                 "b1q1303",
-                "Выберите правильный порядок слов.",
+                "Давайте выберем правильный порядок слов.",
                 [
                     "Die Wohnung wird morgen gereinigt.",
                     "Die Wohnung wird gereinigt morgen.",
@@ -64,11 +64,11 @@ LESSONS = [
                     "Ваше заявление потеряли.",
                 ],
                 0,
-                "wird bearbeitet — процесс идёт прямо сейчас, решения ещё нет.",
+                "Wird bearbeitet означает «рассматривается, обрабатывается»: здесь внимание на процессе. Само настоящее время не обязательно означает «прямо в эту секунду», но готовый результат эта фраза не сообщает.",
                 "Der Antrag wird bearbeitet: Man arbeitet gerade daran.",
             ),
         ],
-        "В письмах из ведомств пассив встречается постоянно: «Ihr Antrag wird geprüft» значит, что нужно просто подождать ответа.",
+        "Переделайте «сотрудник проверяет заявление» в «заявление проверяют». Что стало подлежащим?",
     ),
     lesson(
         "b1l14",
@@ -76,7 +76,7 @@ LESSONS = [
         "Passiv Präteritum und Passiv mit Modalverb",
         "Пассив в прошедшем времени и с модальными глаголами",
         "Der Brief wurde gestern geschickt. Der Vertrag muss unterschrieben werden.",
-        "В прошедшем времени пассив строится с wurde + Partizip II. С модальным глаголом схема такая: модальный глагол на втором месте, а в конце — Partizip II + werden.",
+        "Пассив можно перенести в прошлое: Der Antrag wurde geprüft — «Заявление проверили». Здесь wurde — прошедшая форма werden, а geprüft остаётся причастием. Если нужно выразить необходимость, схема длиннее: Der Antrag muss geprüft werden — «Заявление нужно проверить».\n\nМодальный глагол меняется и стоит на второй позиции, в конце — причастие и werden. Не заменяйте werden на geworden в этой конструкции: здесь нужен инфинитив. Сначала выберите время или модальность, затем соберите рамку.",
         [
             ("schicken", "отправлять"),
             ("die Rechnung", "счёт"),
@@ -95,7 +95,7 @@ LESSONS = [
         [
             (
                 "b1q1401",
-                "Вставьте: Der Bescheid ___ gestern per Post geschickt.",
+                "Как вы дополните фразу? Der Bescheid ___ gestern per Post geschickt.",
                 ["wurde", "wird", "würde", "worden"],
                 0,
                 "Слово gestern указывает на прошлое, поэтому нужен Präteritum: wurde.",
@@ -103,7 +103,7 @@ LESSONS = [
             ),
             (
                 "b1q1402",
-                "Выберите правильный порядок слов.",
+                "Давайте выберем правильный порядок слов.",
                 [
                     "Das Formular muss unterschrieben werden.",
                     "Das Formular muss werden unterschrieben.",
@@ -116,7 +116,7 @@ LESSONS = [
             ),
             (
                 "b1q1403",
-                "Как сказать «Визу нужно продлить»?",
+                "Подумайте, как сказать «Визу нужно продлить»?",
                 [
                     "Das Visum muss verlängert werden.",
                     "Das Visum muss verlängern werden.",
@@ -141,7 +141,7 @@ LESSONS = [
                 "Die Rechnung ist feminin: Sie wurde bezahlt.",
             ),
         ],
-        "Фраза «muss bis … eingereicht werden» в письме из Jobcenter или Ausländerbehörde означает жёсткий срок — не опаздывайте.",
+        "Скажите, что заявление проверили, затем — что его нужно проверить. Сравните обе рамки.",
     ),
     lesson(
         "b1l15",
@@ -149,7 +149,7 @@ LESSONS = [
         "Genitiv und Präpositionen mit Genitiv",
         "Родительный падеж и предлоги wegen, trotz, während",
         "Wegen der Miete rufe ich an. Trotz des Regens gehen wir spazieren.",
-        "После wegen (из-за), trotz (несмотря на) и während (во время) ставится Genitiv: der/das → des (и существительное получает -s или -es), die → der. В разговоре часто слышен Dativ, но в письмах лучше писать Genitiv.",
+        "В письме можно объяснить причину: wegen des Regens — «из-за дождя». После wegen, trotz и während в стандартной письменной речи обычно нужен Genitiv. У мужского и среднего рода der/das меняется на des, а существительное часто получает -s или -es: des Vertrags, des Kindes.\n\nУ женского и множественного числа — der: wegen der Kosten. Trotz значит «несмотря на», während — «во время». Выберите смысл предлога, затем форму всей группы, включая окончание существительного.",
         [
             ("wegen", "из-за"),
             ("trotz", "несмотря на"),
@@ -168,7 +168,7 @@ LESSONS = [
         [
             (
                 "b1q1501",
-                "Вставьте артикль: Ich rufe wegen ___ Vertrags an.",
+                "Попробуйте подставить артикль: Ich rufe wegen ___ Vertrags an.",
                 ["des", "der", "dem", "den"],
                 0,
                 "Der Vertrag — мужской род, в Genitiv: des Vertrags.",
@@ -176,7 +176,7 @@ LESSONS = [
             ),
             (
                 "b1q1502",
-                "Как сказать «несмотря на опоздание»?",
+                "Подумайте, как сказать «несмотря на опоздание»?",
                 ["trotz der Verspätung", "wegen der Verspätung", "während der Verspätung", "trotz die Verspätung"],
                 0,
                 "«Несмотря на» — trotz, а die Verspätung в Genitiv становится der Verspätung.",
@@ -184,7 +184,7 @@ LESSONS = [
             ),
             (
                 "b1q1503",
-                "Вставьте артикль: Während ___ Besprechung bitte keine Anrufe.",
+                "Попробуйте подставить артикль: Während ___ Besprechung bitte keine Anrufe.",
                 ["der", "die", "des", "dem"],
                 0,
                 "Die Besprechung — женский род, в Genitiv артикль der.",
@@ -192,7 +192,7 @@ LESSONS = [
             ),
             (
                 "b1q1504",
-                "Какое предложение правильное?",
+                "Выберите фразу, которую можно так сказать по-немецки.",
                 [
                     "Wegen des Staus komme ich später.",
                     "Wegen des Staus ich komme später.",
@@ -204,7 +204,7 @@ LESSONS = [
                 "Richtig ist: Wegen des Staus komme ich später.",
             ),
         ],
-        "В разговоре немцы часто говорят «wegen dem», но в письме арендодателю или в ведомство пишите «wegen des/der» — так солиднее.",
+        "Объясните причину через wegen и проверьте не только артикль, но и окончание существительного.",
     ),
     lesson(
         "b1l16",
@@ -212,7 +212,7 @@ LESSONS = [
         "Verben mit festen Präpositionen",
         "Глаголы с устойчивыми предлогами",
         "Ich warte auf den Bus. Sie kümmert sich um die Kinder.",
-        "Многие глаголы требуют своего предлога и падежа, и учить их лучше сразу парой: warten auf, sich kümmern um, sich interessieren für, sich ärgern über — все с Akkusativ. Предлог часто не совпадает с русским, поэтому не переводите его дословно.",
+        "По-русски мы «ждём автобус», а по-немецки warten auf den Bus. Предлог нельзя всегда вывести из русского перевода: он входит в сочетание с глаголом. Учим сразу связку и падеж: warten auf + Akkusativ, sich kümmern um + Akkusativ, sich interessieren für + Akkusativ, sich ärgern über + Akkusativ.\n\nНапример, Ich warte auf deine Antwort. Если глагол возвратный, не потеряйте mich или sich. Сначала вспомните всю связку, потом подставляйте нужный предмет.",
         [
             ("warten auf + Akk.", "ждать (кого-то, что-то)"),
             ("sich kümmern um + Akk.", "заботиться о, заниматься чем-то"),
@@ -231,7 +231,7 @@ LESSONS = [
         [
             (
                 "b1q1601",
-                "Вставьте предлог: Ich interessiere mich ___ die Stelle.",
+                "Попробуйте подставить предлог: Ich interessiere mich ___ die Stelle.",
                 ["für", "auf", "über", "an"],
                 0,
                 "Глагол sich interessieren всегда идёт с предлогом für.",
@@ -239,7 +239,7 @@ LESSONS = [
             ),
             (
                 "b1q1602",
-                "Вставьте предлог: Wir warten schon lange ___ den Bescheid.",
+                "Попробуйте подставить предлог: Wir warten schon lange ___ den Bescheid.",
                 ["auf", "für", "an", "um"],
                 0,
                 "Ждать по-немецки — warten auf + Akkusativ.",
@@ -247,7 +247,7 @@ LESSONS = [
             ),
             (
                 "b1q1603",
-                "Как сказать «Я позабочусь о документах»?",
+                "Подумайте, как сказать «Я позабочусь о документах»?",
                 [
                     "Ich kümmere mich um die Unterlagen.",
                     "Ich kümmere mich über die Unterlagen.",
@@ -272,7 +272,7 @@ LESSONS = [
                 "Man sagt: sich ärgern über etwas.",
             ),
         ],
-        "Записывайте глаголы в карточки сразу с предлогом и падежом, например «warten auf + Akk.» — так ошибок станет гораздо меньше.",
+        "Выберите один глагол с предлогом и придумайте пример о себе. Назовите предлог вместе с падежом.",
     ),
     lesson(
         "b1l17",
@@ -280,7 +280,7 @@ LESSONS = [
         "da- und wo-Wörter",
         "Слова с da- и wo-: darauf, worauf",
         "Ich freue mich auf den Urlaub. – Ich freue mich auch darauf. Worauf warten Sie?",
-        "Если после глагола с предлогом стоит вещь или событие, их можно заменить словом da- + предлог: darauf, damit, dafür. Перед гласной добавляется -r-: darauf, worüber. Вопрос о вещи — wo- + предлог (Worauf? Wofür?), а о человеке спрашивают с предлогом и местоимением: Auf wen?",
+        "Чтобы не повторять предмет, можно заменить его словом с da-: Ich warte auf den Brief → Ich warte darauf — «Я этого жду». Вопрос строим с wo-: Worauf wartest du? Перед гласной добавляется r: darauf, worüber.\n\nНо о человеке спрашиваем иначе: Auf wen wartest du? И отвечаем auf ihn, а не darauf. Сначала определите, речь о вещи или событии либо о человеке. Затем сохраните тот предлог, которого требует глагол.",
         [
             ("darauf", "на это, этого (Ich warte darauf.)"),
             ("damit", "с этим, этим"),
@@ -315,7 +315,7 @@ LESSONS = [
             ),
             (
                 "b1q1703",
-                "Как сказать «Я с этим согласен»?",
+                "Подумайте, как сказать «Я с этим согласен»?",
                 [
                     "Damit bin ich einverstanden.",
                     "Dafür bin ich einverstanden.",
@@ -340,7 +340,7 @@ LESSONS = [
                 "Denken an etwas: daran.",
             ),
         ],
-        "Фраза «Ich kümmere mich darum» на работе звучит очень естественно — так говорят, когда берут задачу на себя.",
+        "Спросите, чего ждёт человек, затем — кого. Чем отличаются Worauf и Auf wen?",
     ),
     lesson(
         "b1l18",
@@ -348,7 +348,7 @@ LESSONS = [
         "Zweiteilige Konnektoren",
         "Двойные союзы: и… и, ни… ни, либо… либо",
         "Ich spreche sowohl Russisch als auch Deutsch. Er hat weder Zeit noch Lust.",
-        "sowohl … als auch — «и …, и …», weder … noch — «ни …, ни …», entweder … oder — «либо …, либо …», nicht nur … sondern auch — «не только …, но и …». Обратите внимание: с weder … noch слово nicht уже не нужно.",
+        "Соединим варианты точнее. Sowohl ... als auch — «и …, и …»: Ich spreche sowohl Deutsch als auch Englisch. Weder ... noch — «ни …, ни …»: Ich habe weder Zeit noch Geld.\n\nДополнительное nicht во второй фразе не нужно: отрицание уже есть. Entweder ... oder предлагает выбор «либо …, либо …», nicht nur ... sondern auch добавляет «не только …, но и …». Старайтесь соединять части одинакового типа: два предмета, два признака или две сопоставимые мысли.",
         [
             ("sowohl … als auch", "и …, и …"),
             ("weder … noch", "ни …, ни …"),
@@ -367,7 +367,7 @@ LESSONS = [
         [
             (
                 "b1q1801",
-                "Вставьте: Ich habe ___ Zeit noch Geld.",
+                "Как вы дополните фразу? Ich habe ___ Zeit noch Geld.",
                 ["weder", "entweder", "sowohl", "nicht nur"],
                 0,
                 "Пара к noch — это weder: «ни времени, ни денег».",
@@ -375,7 +375,7 @@ LESSONS = [
             ),
             (
                 "b1q1802",
-                "Вставьте: Sie spricht sowohl Englisch ___ Französisch.",
+                "Как вы дополните фразу? Sie spricht sowohl Englisch ___ Französisch.",
                 ["als auch", "noch", "oder", "sondern"],
                 0,
                 "sowohl всегда идёт в паре с als auch.",
@@ -383,7 +383,7 @@ LESSONS = [
             ),
             (
                 "b1q1803",
-                "Как сказать «Вы можете либо позвонить, либо написать e-mail»?",
+                "Подумайте, как сказать «Вы можете либо позвонить, либо написать e-mail»?",
                 [
                     "Sie können entweder anrufen oder eine E-Mail schreiben.",
                     "Sie können weder anrufen noch eine E-Mail schreiben.",
@@ -404,11 +404,11 @@ LESSONS = [
                     "Ich spreche weder Russisch als auch Deutsch.",
                 ],
                 0,
-                "nicht nur сочетается только с sondern auch.",
+                "В этой парной конструкции после nicht nur ожидаем sondern auch: «не только …, но и …». Две части вместе показывают, что второй признак добавляется к первому.",
                 "Nicht nur … sondern auch gehören zusammen.",
             ),
         ],
-        "В резюме и на собеседовании «sowohl … als auch» звучит солидно: Ich habe sowohl im Büro als auch im Lager gearbeitet.",
+        "Соедините два языка через sowohl ... als auch, затем два отсутствующих ресурса через weder ... noch.",
     ),
     lesson(
         "b1l19",
@@ -416,7 +416,7 @@ LESSONS = [
         "Vorstellungsgespräch",
         "Собеседование",
         "Ich bin zuverlässig und belastbar. Ich habe drei Jahre als Buchhalterin gearbeitet.",
-        "О себе на собеседовании говорят коротко и с примерами: качество + ситуация из опыта. Опыт описывают в Perfekt: Ich habe … als … gearbeitet. Слабую сторону лучше подать как то, над чем вы уже работаете.",
+        "Представьте, что на собеседовании просят рассказать о себе. Вместо списка качеств дайте небольшой пример: Ich bin zuverlässig. In meiner letzten Stelle habe ich ... — «Я надёжный сотрудник. На прошлой работе я…».\n\nОпыт удобно описывать через Perfekt: Ich habe als Verkäufer gearbeitet. Не забудьте вторую часть глагола в конце. Если говорят о трудности, можно объяснить, как вы с ней работаете. Сейчас тренируем понятный рассказ: опыт, конкретный пример и связь с новой работой.",
         [
             ("das Vorstellungsgespräch", "собеседование"),
             ("die Stärke", "сильная сторона"),
@@ -435,7 +435,7 @@ LESSONS = [
         [
             (
                 "b1q1901",
-                "Что значит belastbar?",
+                "Как вы понимаете фразу belastbar?",
                 ["стрессоустойчивый", "пунктуальный", "общительный", "ленивый"],
                 0,
                 "belastbar — тот, кто выдерживает нагрузку и стресс.",
@@ -456,7 +456,7 @@ LESSONS = [
             ),
             (
                 "b1q1903",
-                "Вставьте: Ich habe drei Jahre ___ Krankenpflegerin gearbeitet.",
+                "Как вы дополните фразу? Ich habe drei Jahre ___ Krankenpflegerin gearbeitet.",
                 ["als", "wie", "für", "bei"],
                 0,
                 "Профессию или должность вводят словом als.",
@@ -464,7 +464,7 @@ LESSONS = [
             ),
             (
                 "b1q1904",
-                "Выберите правильный порядок слов.",
+                "Давайте выберем правильный порядок слов.",
                 [
                     "Ich bin zuverlässig, weil ich immer pünktlich bin.",
                     "Ich bin zuverlässig, weil ich bin immer pünktlich.",
@@ -476,7 +476,7 @@ LESSONS = [
                 "Nach weil steht das Verb am Ende.",
             ),
         ],
-        "К каждой своей сильной стороне подготовьте пример из прошлой работы — на немецких собеседованиях очень ценят конкретику.",
+        "Подготовьте ответ о своём опыте: одна роль, один пример работы и одно полезное качество.",
     ),
     lesson(
         "b1l20",
@@ -484,7 +484,7 @@ LESSONS = [
         "Arbeitsvertrag",
         "Трудовой договор",
         "Die Probezeit dauert sechs Monate. Das Gehalt beträgt 3000 Euro brutto.",
-        "В договоре важно понимать ключевые слова: Probezeit — испытательный срок, Kündigungsfrist — срок предупреждения об увольнении, Urlaubsanspruch — положенный отпуск. Brutto — сумма до вычета налогов и взносов, netto — то, что приходит на счёт.",
+        "Давайте прочитаем договор так, чтобы не потеряться в терминах. Probezeit — испытательный срок; Kündigungsfrist — срок, за который нужно предупредить о прекращении договора; Urlaubsanspruch — положенный отпуск. Различайте brutto и netto: первая сумма до удержаний, вторая — после.\n\nЕсли условие непонятно, спросите Was bedeutet das genau? — «Что именно это означает?». Задача урока — распознать слова и уточнить смысл. Конкретные сроки и условия ищите в самом договоре, а не угадывайте по названию пункта.",
         [
             ("der Arbeitsvertrag", "трудовой договор"),
             ("die Probezeit", "испытательный срок"),
@@ -524,7 +524,7 @@ LESSONS = [
             ),
             (
                 "b1q2003",
-                "Как спросить, сколько составляет срок предупреждения об увольнении?",
+                "Подумайте, как спросить, сколько составляет срок предупреждения об увольнении?",
                 [
                     "Wie lang ist die Kündigungsfrist?",
                     "Wie lang ist die Probezeit?",
@@ -537,14 +537,14 @@ LESSONS = [
             ),
             (
                 "b1q2004",
-                "Вставьте: Der Vertrag muss von beiden Seiten ___ werden.",
+                "Как вы дополните фразу? Der Vertrag muss von beiden Seiten ___ werden.",
                 ["unterschrieben", "unterschreiben", "unterschreibt", "unterschrieb"],
                 0,
                 "Пассив с модальным глаголом: Partizip II + werden.",
                 "Modalverb + Partizip II + werden: unterschrieben werden.",
             ),
         ],
-        "Перед подписанием проверьте Probezeit, Kündigungsfrist и число дней отпуска: по закону при пятидневке положено минимум 20 дней.",
+        "Выберите непонятный пункт воображаемого договора и попросите объяснить его простыми словами.",
     ),
     lesson(
         "b1l21",
@@ -552,7 +552,7 @@ LESSONS = [
         "In der Besprechung die Meinung sagen",
         "Высказать мнение на совещании",
         "Ich bin der Meinung, dass wir mehr Zeit brauchen. Da stimme ich zu.",
-        "Свою позицию вводят фразами Ich bin der Meinung, dass … или Ich finde, dass … — после dass глагол уходит в конец. Согласие: Da stimme ich zu, Da haben Sie recht. Вежливое несогласие: Das sehe ich anders.",
+        "Выскажем мнение на встрече: Ich finde, dass der Vorschlag gut ist — «Я считаю, что предложение хорошее». После dass глагол уходит в конец. Более формально: Ich bin der Meinung, dass ... Согласиться можно через Da stimme ich zu — «Я с этим согласен».\n\nОбратите внимание: у zustimmen приставка zu отделяется. Для несогласия подойдёт Das sehe ich anders — «Я смотрю на это иначе». Попробуйте добавить одну причину, чтобы собеседник понял вашу позицию.",
         [
             ("die Besprechung", "совещание"),
             ("die Meinung", "мнение"),
@@ -571,7 +571,7 @@ LESSONS = [
         [
             (
                 "b1q2101",
-                "Выберите правильное предложение.",
+                "Давайте выберем правильное предложение.",
                 [
                     "Ich bin der Meinung, dass das Projekt zu teuer ist.",
                     "Ich bin der Meinung, dass das Projekt ist zu teuer.",
@@ -592,7 +592,7 @@ LESSONS = [
             ),
             (
                 "b1q2103",
-                "Вставьте: Meiner Meinung nach ___ wir mehr Personal.",
+                "Как вы дополните фразу? Meiner Meinung nach ___ wir mehr Personal.",
                 ["brauchen", "braucht", "brauchst", "zu brauchen"],
                 0,
                 "После meiner Meinung nach сразу идёт глагол, и для wir это brauchen.",
@@ -600,7 +600,7 @@ LESSONS = [
             ),
             (
                 "b1q2104",
-                "Как сказать «Я с вами полностью согласен»?",
+                "Подумайте, как сказать «Я с вами полностью согласен»?",
                 [
                     "Ich stimme Ihnen völlig zu.",
                     "Ich stimme Sie völlig zu.",
@@ -612,7 +612,7 @@ LESSONS = [
                 "Zustimmen + Dativ: Ich stimme Ihnen zu.",
             ),
         ],
-        "На немецких совещаниях нормально прямо сказать «Das sehe ich anders» — вежливое несогласие здесь не считается грубостью.",
+        "Выскажите мнение о предложении, затем попробуйте вежливо согласиться или возразить.",
     ),
     lesson(
         "b1l22",
@@ -620,7 +620,7 @@ LESSONS = [
         "Formelle E-Mail",
         "Официальное письмо",
         "Sehr geehrte Damen und Herren, ich wende mich an Sie, weil ich eine Frage habe. Mit freundlichen Grüßen",
-        "Если имя адресата неизвестно, пишут Sehr geehrte Damen und Herren, если известно — Sehr geehrte Frau Weber или Sehr geehrter Herr Schulz. После обращения ставят запятую, и текст начинается с маленькой буквы. Заканчивают письмо фразой Mit freundlichen Grüßen.",
+        "Составим короткое официальное письмо. Если имя неизвестно, начните с Sehr geehrte Damen und Herren. Если известно: Sehr geehrte Frau Weber или Sehr geehrter Herr Schulz. После обращения ставят запятую; следующее слово начинается со строчной буквы, если это не существительное или вежливое Sie/Ihr.\n\nЗатем назовите причину письма и конкретную просьбу. Завершение: Mit freundlichen Grüßen — без запятой после него. Попробуйте собрать обращение, одну понятную просьбу и подпись.",
         [
             ("die Anrede", "обращение"),
             ("Sehr geehrte Damen und Herren", "Уважаемые дамы и господа"),
@@ -652,7 +652,7 @@ LESSONS = [
             ),
             (
                 "b1q2202",
-                "Вставьте: Sehr ___ Herr Schulz,",
+                "Как вы дополните фразу? Sehr ___ Herr Schulz,",
                 ["geehrter", "geehrte", "geehrten", "geehrtes"],
                 0,
                 "К мужчине обращаются Sehr geehrter, к женщине — Sehr geehrte.",
@@ -660,7 +660,7 @@ LESSONS = [
             ),
             (
                 "b1q2203",
-                "Как закончить официальное письмо?",
+                "Подумайте, как закончить официальное письмо?",
                 ["Mit freundlichen Grüßen", "Viele Küsse", "Mit freundliche Grüße", "Bis bald"],
                 0,
                 "Стандартная вежливая концовка — Mit freundlichen Grüßen.",
@@ -668,7 +668,7 @@ LESSONS = [
             ),
             (
                 "b1q2204",
-                "Как сказать «Я обращаюсь к вам по поводу моего заявления»?",
+                "Подумайте, как сказать «Я обращаюсь к вам по поводу моего заявления»?",
                 [
                     "Ich wende mich an Sie wegen meines Antrags.",
                     "Ich wende mich zu Ihnen wegen meines Antrags.",
@@ -680,7 +680,7 @@ LESSONS = [
                 "Sich wenden an jemanden, wegen + Genitiv.",
             ),
         ],
-        "Всегда заполняйте Betreff и указывайте номер дела (Aktenzeichen) или номер клиента — так ведомство быстрее передаст письмо нужному сотруднику.",
+        "Составьте короткое письмо: обращение, причина, просьба и завершение. Проверьте букву после обращения.",
     ),
     lesson(
         "b1l23",
@@ -688,7 +688,7 @@ LESSONS = [
         "Reklamation und Beschwerde",
         "Возврат товара и жалоба",
         "Ich möchte mich beschweren. Das Gerät funktioniert nicht. Ich hätte gern mein Geld zurück.",
-        "Жалобу начинают спокойно: Ich möchte mich beschweren или Ich möchte etwas reklamieren. Потом описывают проблему и говорят, чего хотите, через Konjunktiv II: Ich hätte gern …, Könnten Sie …? — так звучит вежливо, но твёрдо.",
+        "Представьте, что товар не работает и нужно объяснить проблему. Начните спокойно: Ich möchte etwas reklamieren — «Я хотел бы заявить о недостатке товара». Затем скажите, что именно не так: Das Gerät funktioniert nicht.\n\nПосле этого назовите желаемое решение: Ich hätte gern ... или Könnten Sie ...? Эти формы позволяют просить вежливо и определённо. Sich beschweren — «жаловаться»: Ich möchte mich beschweren. Сейчас важно построить понятное обращение: предмет, проблема, просьба.",
         [
             ("die Reklamation", "претензия, возврат бракованного товара"),
             ("sich beschweren über + Akk.", "жаловаться на"),
@@ -707,7 +707,7 @@ LESSONS = [
         [
             (
                 "b1q2301",
-                "Вставьте предлог: Ich möchte mich ___ den Service beschweren.",
+                "Попробуйте подставить предлог: Ich möchte mich ___ den Service beschweren.",
                 ["über", "auf", "für", "um"],
                 0,
                 "Жаловаться на что-то — sich beschweren über + Akkusativ.",
@@ -715,7 +715,7 @@ LESSONS = [
             ),
             (
                 "b1q2302",
-                "Как вежливо, но твёрдо попросить вернуть деньги?",
+                "Подумайте, как вежливо, но твёрдо попросить вернуть деньги?",
                 [
                     "Ich hätte gern mein Geld zurück.",
                     "Geld zurück, sofort!",
@@ -736,7 +736,7 @@ LESSONS = [
             ),
             (
                 "b1q2304",
-                "Выберите правильный порядок слов.",
+                "Давайте выберем правильный порядок слов.",
                 [
                     "Das Gerät funktioniert nicht, obwohl es neu ist.",
                     "Das Gerät funktioniert nicht, obwohl es ist neu.",
@@ -748,7 +748,7 @@ LESSONS = [
                 "Nach obwohl steht das Verb am Ende.",
             ),
         ],
-        "В Германии два года после покупки действует Gewährleistung: продавец обязан починить или заменить бракованный товар. Сохраняйте чеки.",
+        "Порепетируйте жалобу на товар: что купили, что не работает и какого решения просите.",
     ),
     lesson(
         "b1l24",
@@ -756,7 +756,7 @@ LESSONS = [
         "Argumentieren",
         "Аргументировать свою позицию",
         "Einerseits ist die Wohnung günstig, andererseits ist sie weit weg. Deshalb überlege ich noch.",
-        "einerseits … andererseits — «с одной стороны … с другой стороны», deshalb — «поэтому», außerdem — «кроме того», im Gegensatz dazu — «в отличие от этого». Все эти слова могут стоять на первом месте, и тогда глагол идёт сразу после них.",
+        "Чтобы аргумент звучал связно, добавим несколько переходов. Einerseits — «с одной стороны», andererseits — «с другой стороны»: так можно сравнить плюсы и минусы. Deshalb вводит следствие — «поэтому», außerdem добавляет довод — «кроме того».\n\nЕсли такое слово или выражение стоит первым в главном предложении, сразу после него идёт изменяемый глагол: Deshalb bleibe ich zu Hause. Сначала сформулируйте две простые мысли, затем выберите связь между ними. Не все переходы означают одно и то же.",
         [
             ("einerseits … andererseits", "с одной стороны … с другой стороны"),
             ("deshalb", "поэтому"),
@@ -774,7 +774,7 @@ LESSONS = [
         [
             (
                 "b1q2401",
-                "Выберите правильный порядок слов.",
+                "Давайте выберем правильный порядок слов.",
                 [
                     "Deshalb nehme ich die Wohnung nicht.",
                     "Deshalb ich nehme die Wohnung nicht.",
@@ -787,7 +787,7 @@ LESSONS = [
             ),
             (
                 "b1q2402",
-                "Вставьте: Die Stelle ist gut bezahlt. ___ ist das Team sehr nett.",
+                "Как вы дополните фразу? Die Stelle ist gut bezahlt. ___ ist das Team sehr nett.",
                 ["Außerdem", "Deshalb", "Im Gegensatz dazu", "Obwohl"],
                 0,
                 "Добавляем ещё один плюс — значит, нужно außerdem («кроме того»).",
@@ -795,7 +795,7 @@ LESSONS = [
             ),
             (
                 "b1q2403",
-                "Что значит im Gegensatz dazu?",
+                "Как вы понимаете фразу im Gegensatz dazu?",
                 ["в отличие от этого", "поэтому", "кроме того", "несмотря на это"],
                 0,
                 "im Gegensatz dazu противопоставляет одно другому.",
@@ -803,13 +803,13 @@ LESSONS = [
             ),
             (
                 "b1q2404",
-                "Вставьте: Einerseits verdiene ich mehr, ___ habe ich weniger Freizeit.",
+                "Как вы дополните фразу? Einerseits verdiene ich mehr, ___ habe ich weniger Freizeit.",
                 ["andererseits", "außerdem", "deshalb", "sowohl"],
                 0,
-                "einerseits всегда идёт в паре с andererseits.",
+                "Здесь сравниваются две стороны вопроса, поэтому к einerseits подбираем andererseits. Сначала называем одну сторону, затем другую, чтобы собеседник понял сопоставление.",
                 "Einerseits … andererseits gehören zusammen.",
             ),
         ],
-        "На экзамене B1 связки вроде einerseits … andererseits и deshalb делают ответ понятным и структурным — выучите их и используйте и в письме, и в устной части.",
+        "Назовите плюс и минус одной идеи, затем сделайте вывод через deshalb.",
     ),
 ]

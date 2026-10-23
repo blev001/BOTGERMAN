@@ -41,8 +41,8 @@ def lesson_keyboard(lesson_id: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [_button("Проверить себя", f"quiz:{lesson_id}")],
-            [_button("Слова по одному", f"words:{lesson_id}"), _button("Диктант", f"dict:{lesson_id}")],
-            [_button("Повторить за мной", f"sh:{lesson_id}:0"), _button("Сценка вдвоём", f"scene:{lesson_id}")],
+            [_button("Послушать слова", f"words:{lesson_id}"), _button("Диктант", f"dict:{lesson_id}")],
+            [_button("Повторить за мной", f"sh:{lesson_id}:0"), _button("Послушать диалог", f"scene:{lesson_id}")],
         ]
     )
 
@@ -97,8 +97,8 @@ def after_lesson_keyboard(lesson_id: str, passed: bool) -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(inline_keyboard=[[_button("Дальше", "today")]])
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [_button("Разобрать промахи", f"retry:{lesson_id}")],
-            [_button("Тест заново", f"quiz:{lesson_id}"), _button("Перечитать урок", f"open:{lesson_id}")],
+            [_button("Разобрать ошибки", f"retry:{lesson_id}")],
+            [_button("Попробовать ещё раз", f"quiz:{lesson_id}"), _button("Перечитать урок", f"open:{lesson_id}")],
         ]
     )
 
@@ -108,7 +108,7 @@ def after_exam_keyboard(week: int, passed: bool) -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(inline_keyboard=[[_button("Дальше", "today")]])
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [_button("Разобрать промахи", f"retry:w{week}")],
+            [_button("Разобрать ошибки", f"retry:w{week}")],
             [_button("Зачёт ещё раз", f"exam:{week}")],
         ]
     )

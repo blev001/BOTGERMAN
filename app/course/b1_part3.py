@@ -9,7 +9,7 @@ LESSONS = [
         "In der Ausländerbehörde",
         "В ведомстве по делам иностранцев",
         "Ich stelle einen Antrag auf Verlängerung. Ich brauche alle Unterlagen, um den Antrag zu stellen.",
-        "Заявление в Германии «ставят»: einen Antrag stellen. Цель удобно выражать через um ... zu + инфинитив в конце: um den Aufenthaltstitel zu verlängern.",
+        "В ведомстве пригодится устойчивое выражение einen Antrag stellen — «подать заявление». Не переводите глагол stellen здесь отдельно: учим всю фразу. Чтобы объяснить цель, скажите Ich bin hier, um meinen Aufenthaltstitel zu verlängern — «Я здесь, чтобы продлить вид на жительство».\n\nВ um ... zu действующее лицо одно и то же, а инфинитив стоит в конце. Попробуйте сначала назвать цель визита, затем спросить о нужных документах. Так сотруднику будет проще понять ваш вопрос.",
         [
             ("der Aufenthaltstitel", "вид на жительство"),
             ("die Verlängerung", "продление"),
@@ -28,7 +28,7 @@ LESSONS = [
         [
             (
                 "b1q2501",
-                "Вставьте глагол: Ich möchte einen Antrag auf Verlängerung ___.",
+                "Попробуйте подставить глагол: Ich möchte einen Antrag auf Verlängerung ___.",
                 ["stellen", "legen", "setzen", "geben"],
                 0,
                 "Устойчивое сочетание: einen Antrag stellen.",
@@ -36,7 +36,7 @@ LESSONS = [
             ),
             (
                 "b1q2502",
-                "Как по-немецки «вид на жительство»?",
+                "Подумайте, как по-немецки «вид на жительство»?",
                 ["der Aufenthaltstitel", "der Arbeitsvertrag", "die Meldebescheinigung", "der Reisepass"],
                 0,
                 "Aufenthaltstitel — официальное название ВНЖ.",
@@ -57,7 +57,7 @@ LESSONS = [
             ),
             (
                 "b1q2504",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Ich weiß nicht, ob mein Visum noch gültig ist.",
                     "Ich weiß nicht, ob ist mein Visum noch gültig.",
@@ -69,7 +69,7 @@ LESSONS = [
                 "Im Nebensatz mit ob steht das Verb am Ende.",
             ),
         ],
-        "Записывайтесь на продление заранее, лучше за 2–3 месяца: свободных терминов в Ausländerbehörde часто мало. Если срок уже подходит, а записи нет, отправьте письмо с заявлением — так вы сохраните законный статус (Fiktionsbescheinigung).",
+        "Объясните цель визита в ведомство и задайте один вопрос о документах.",
     ),
     lesson(
         "b1l26",
@@ -77,7 +77,7 @@ LESSONS = [
         "Finanzamt und Steuern",
         "Налоговая и налоги",
         "Ich bekomme 400 Euro zurück. Letztes Jahr habe ich 400 Euro zurückbekommen.",
-        "zurückbekommen — глагол с отделяемой приставкой: в настоящем времени zurück уходит в конец. В Perfekt причастие пишется слитно и без ge-: zurückbekommen.",
+        "Разберём zurückbekommen — «получить обратно». В настоящем приставка отделяется: Ich bekomme Geld zurück — «Я получаю деньги обратно». В Perfekt снова пишем вместе: Ich habe Geld zurückbekommen. Дополнительного ge- нет, потому что основа bekommen уже содержит неотделяемое be-.\n\nСравните три формы: zurückbekommen, bekomme ... zurück, habe ... zurückbekommen. Налоговые слова в этом уроке используем как контекст для языка: сначала найдите действие, затем сумму или документ, о котором идёт речь.",
         [
             ("die Steuererklärung", "налоговая декларация"),
             ("die Steuer-ID", "налоговый идентификационный номер"),
@@ -96,7 +96,7 @@ LESSONS = [
         [
             (
                 "b1q2601",
-                "Вставьте форму: Letztes Jahr habe ich 300 Euro ___.",
+                "Попробуйте подставить форму: Letztes Jahr habe ich 300 Euro ___.",
                 ["zurückbekommen", "zurückgebekommen", "zurückbekommt", "zurückgekommen"],
                 0,
                 "У bekommen нет ge- в причастии, а zurückkommen значит «вернуться».",
@@ -104,7 +104,7 @@ LESSONS = [
             ),
             (
                 "b1q2602",
-                "Как по-немецки «налоговая декларация»?",
+                "Подумайте, как по-немецки «налоговая декларация»?",
                 ["die Steuererklärung", "die Steuerklasse", "die Steuer-ID", "der Steuerberater"],
                 0,
                 "Erklärung — заявление, декларация.",
@@ -125,7 +125,7 @@ LESSONS = [
             ),
             (
                 "b1q2604",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Ich weiß nicht, welche Steuerklasse ich habe.",
                     "Ich weiß nicht, welche Steuerklasse habe ich.",
@@ -137,7 +137,7 @@ LESSONS = [
                 "In der indirekten Frage steht das Verb am Ende.",
             ),
         ],
-        "Даже если декларация для вас не обязательна, её стоит подать: многие работники получают обратно в среднем несколько сотен евро. Можно бесплатно сделать это через портал ELSTER.",
+        "Произнесите zurückbekommen в настоящем времени и в Perfekt. Почему не появилось дополнительное ge-?",
     ),
     lesson(
         "b1l27",
@@ -145,7 +145,7 @@ LESSONS = [
         "Versicherungen",
         "Страховки",
         "Der Schaden wurde sofort gemeldet. Der Vertrag wird zum Jahresende gekündigt.",
-        "Пассив показывает, что важно действие, а не кто его делает: werden + Partizip II. В прошедшем времени — wurde: Der Schaden wurde gemeldet.",
+        "Когда обсуждают страховой случай, часто важнее событие, чем тот, кто его оформил. Der Schaden wurde gemeldet — «О повреждении сообщили». Это пассив в прошлом: wurde + причастие. В настоящем: Der Schaden wird gemeldet.\n\nЕсли нужно сказать, что что-то застраховано, встречается sein + причастие: Das Auto ist versichert — «Машина застрахована», это описание состояния. Не выбирайте вспомогательный глагол механически: сначала поймите, говорится о действии или о результате и состоянии.",
         [
             ("die Haftpflichtversicherung", "страховка гражданской ответственности"),
             ("einen Schaden melden", "сообщить о страховом случае"),
@@ -163,7 +163,7 @@ LESSONS = [
         [
             (
                 "b1q2701",
-                "Вставьте форму: Ich möchte meine Versicherung zum 31. Dezember ___.",
+                "Попробуйте подставить форму: Ich möchte meine Versicherung zum 31. Dezember ___.",
                 ["kündigen", "kündige", "gekündigt", "kündigt"],
                 0,
                 "После möchte нужен инфинитив в конце предложения.",
@@ -171,7 +171,7 @@ LESSONS = [
             ),
             (
                 "b1q2702",
-                "Как по-немецки «страховой взнос»?",
+                "Подумайте, как по-немецки «страховой взнос»?",
                 ["der Beitrag", "der Schaden", "die Kündigung", "der Vertrag"],
                 0,
                 "Beitrag — регулярный платёж за страховку.",
@@ -187,19 +187,19 @@ LESSONS = [
                     "Ich melde mich beim Standesamt an.",
                 ],
                 0,
-                "Ущерб другим людям оплачивает Haftpflichtversicherung.",
+                "В учебном примере речь о Haftpflichtversicherung — страховании ответственности за вред другим людям. Не путайте его со страхованием собственного имущества; конкретное покрытие зависит от договора.",
                 "Die Haftpflicht zahlt Schäden bei anderen Personen.",
             ),
             (
                 "b1q2704",
-                "Вставьте глагол: Der Schaden ___ gestern gemeldet.",
+                "Попробуйте подставить глагол: Der Schaden ___ gestern gemeldet.",
                 ["wurde", "hat", "hatte", "wird"],
                 0,
                 "Пассив в прошлом: wurde + Partizip II; wird не подходит к gestern.",
                 "Passiv Präteritum: wurde + Partizip II.",
             ),
         ],
-        "Haftpflichtversicherung — самая важная страховка в Германии: стоит недорого, а защищает от огромных расходов. Проверяйте Kündigungsfrist в договоре: часто расторгнуть можно только за месяц или три до конца срока.",
+        "Скажите, что о повреждении сообщили. Затем уточните, о прошлом или о настоящем идёт речь.",
     ),
     lesson(
         "b1l28",
@@ -207,7 +207,7 @@ LESSONS = [
         "Mietvertrag und Nebenkosten",
         "Договор аренды и коммунальные платежи",
         "Wegen der hohen Heizkosten muss ich nachzahlen. Trotz der Kündigung wohne ich noch drei Monate hier.",
-        "После wegen (из-за) и trotz (несмотря на) в письменной речи ставится родительный падеж (Genitiv): wegen der Kosten, trotz des Regens.",
+        "В переписке об аренде объясним причину расходов: wegen der Kosten — «из-за расходов». А уступку выразим через trotz: trotz des Regens — «несмотря на дождь». В стандартной письменной речи после этих предлогов используется Genitiv.\n\nУ мужского и среднего рода — des и часто -s/-es у существительного; у женского и множественного числа — der. Поэтому der Kosten здесь множественное число, а des Regens — мужской род. Сначала определите исходное слово, затем изменяйте всю группу.",
         [
             ("der Mietvertrag", "договор аренды"),
             ("die Nebenkostenabrechnung", "расчёт коммунальных платежей"),
@@ -226,7 +226,7 @@ LESSONS = [
         [
             (
                 "b1q2801",
-                "Вставьте форму: Laut Abrechnung muss ich 200 Euro ___.",
+                "Попробуйте подставить форму: Laut Abrechnung muss ich 200 Euro ___.",
                 ["nachzahlen", "nachgezahlt", "nachzuzahlen", "zahlen nach"],
                 0,
                 "После модального глагола müssen — инфинитив слитно в конце.",
@@ -234,7 +234,7 @@ LESSONS = [
             ),
             (
                 "b1q2802",
-                "Как сказать «получить залог обратно»?",
+                "Подумайте, как сказать «получить залог обратно»?",
                 [
                     "die Kaution zurückbekommen",
                     "die Kündigung zurückbekommen",
@@ -247,7 +247,7 @@ LESSONS = [
             ),
             (
                 "b1q2803",
-                "Вставьте артикль: Wegen ___ hohen Heizkosten gibt es eine Nachzahlung.",
+                "Попробуйте подставить артикль: Wegen ___ hohen Heizkosten gibt es eine Nachzahlung.",
                 ["der", "die", "das", "des"],
                 0,
                 "После wegen нужен Genitiv; во множественном числе это der.",
@@ -255,7 +255,7 @@ LESSONS = [
             ),
             (
                 "b1q2804",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Ich möchte wissen, wann ich die Kaution zurückbekomme.",
                     "Ich möchte wissen, wann bekomme ich die Kaution zurück.",
@@ -267,7 +267,7 @@ LESSONS = [
                 "Im Nebensatz steht das Verb am Ende: zurückbekomme.",
             ),
         ],
-        "Проверяйте Nebenkostenabrechnung: у вас есть 12 месяцев, чтобы оспорить ошибки. При выезде делайте фото квартиры и подписывайте протокол передачи — это поможет вернуть залог полностью.",
+        "Составьте фразу с wegen der Kosten. Определите число слова Kosten до выбора падежа.",
     ),
     lesson(
         "b1l29",
@@ -275,7 +275,7 @@ LESSONS = [
         "Konflikte mit Nachbarn",
         "Конфликты с соседями: решаем вежливо",
         "Könnten Sie bitte leiser sein? Es wäre nett, wenn Sie nach 22 Uhr keine laute Musik machen würden.",
-        "Для вежливой просьбы используйте Konjunktiv II: Könnten Sie ...? Würden Sie ...? Фраза Es wäre nett, wenn ... звучит мягко и дружелюбно.",
+        "Представьте, что у соседей громкая музыка. Вместо приказа можно сказать Könnten Sie die Musik bitte leiser machen? — «Не могли бы вы сделать музыку потише?». Könnten Sie смягчает просьбу, а действие остаётся в конце.\n\nЕщё один вариант: Es wäre nett, wenn Sie ... — «Было бы хорошо, если бы вы…». После wenn изменяемый глагол идёт в конец. Назовите конкретное действие, которое поможет решить проблему: такая просьба понятнее общего «не шумите».",
         [
             ("der Lärm", "шум"),
             ("die Ruhezeit", "время тишины"),
@@ -294,7 +294,7 @@ LESSONS = [
         [
             (
                 "b1q2901",
-                "Вставьте форму: ___ Sie bitte die Musik leiser machen?",
+                "Попробуйте подставить форму: ___ Sie bitte die Musik leiser machen?",
                 ["Könnten", "Konnten", "Kannst", "Könnt"],
                 0,
                 "Вежливая просьба на «Вы» — Könnten Sie ...?",
@@ -302,7 +302,7 @@ LESSONS = [
             ),
             (
                 "b1q2902",
-                "Вставьте форму: Es wäre nett, wenn Sie nicht so laut ___.",
+                "Попробуйте подставить форму: Es wäre nett, wenn Sie nicht so laut ___.",
                 ["wären", "wäre", "waren", "sein"],
                 0,
                 "Конъюнктив II от sein для Sie — wären.",
@@ -318,19 +318,19 @@ LESSONS = [
                     "Ich rufe jetzt sofort die Polizei!",
                 ],
                 0,
-                "Начните с извинения и вежливой просьбы — так конфликт решается быстрее.",
+                "Этот вариант называет проблему спокойно и содержит понятную просьбу. Он помогает начать обсуждение без обвинения; обещать, что любая такая фраза сразу решит конфликт, нельзя.",
                 "Zuerst fragt man höflich mit Konjunktiv II.",
             ),
             (
                 "b1q2904",
-                "Как по-немецки «шум»?",
+                "Подумайте, как по-немецки «шум»?",
                 ["der Lärm", "die Ruhe", "der Streit", "die Rücksicht"],
                 0,
                 "Lärm — громкий неприятный шум.",
                 "Laute Musik ist Lärm.",
             ),
         ],
-        "Во многих домах есть Hausordnung с временем тишины: обычно с 22:00 до 6:00 и в воскресенье. Сначала поговорите с соседом лично или оставьте вежливую записку — к Hausverwaltung обращайтесь, только если это не помогло.",
+        "Попросите соседей сделать музыку тише. Назовите конкретное действие вместо общей претензии.",
     ),
     lesson(
         "b1l30",
@@ -338,7 +338,7 @@ LESSONS = [
         "Handwerker und Reparaturen",
         "Мастера и ремонт",
         "Ich lasse die Waschmaschine reparieren. Ich habe das Fenster reparieren lassen.",
-        "lassen + инфинитив значит «поручить сделать кому-то другому». В Perfekt: habe ... reparieren lassen — два инфинитива в конце, без gelassen.",
+        "Сравним: Ich repariere das Auto — ремонтирую сам; Ich lasse das Auto reparieren — поручаю ремонт другому. Lassen меняется по лицу, а действие стоит в конце в инфинитиве. В Perfekt конструкция особая: Ich habe das Auto reparieren lassen.\n\nЗдесь в конце два инфинитива, поэтому не gelassen. Сначала решите, кто фактически выполняет работу. Если вы её организуете, lassen поможет сказать это без длинного объяснения про мастера.",
         [
             ("der Handwerker", "мастер, ремесленник"),
             ("die Reparatur", "ремонт"),
@@ -356,7 +356,7 @@ LESSONS = [
         [
             (
                 "b1q3001",
-                "Вставьте форму: Ich ___ die Heizung reparieren.",
+                "Попробуйте подставить форму: Ich ___ die Heizung reparieren.",
                 ["lasse", "lässt", "lassen", "gelassen"],
                 0,
                 "С ich глагол lassen имеет форму lasse.",
@@ -364,7 +364,7 @@ LESSONS = [
             ),
             (
                 "b1q3002",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Ich habe die Waschmaschine reparieren lassen.",
                     "Ich habe die Waschmaschine lassen reparieren.",
@@ -402,7 +402,7 @@ LESSONS = [
                 "Eine andere Person repariert das Auto.",
             ),
         ],
-        "Перед крупным ремонтом просите Kostenvoranschlag — письменную смету. Если поломка в съёмной квартире не по вашей вине, сначала сообщите арендодателю: обычно мастера вызывает и оплачивает он.",
+        "Расскажите о ремонте, который выполнял мастер, через Ich habe ... reparieren lassen.",
     ),
     lesson(
         "b1l31",
@@ -410,7 +410,7 @@ LESSONS = [
         "Nachrichten wiedergeben",
         "Пересказываем новости",
         "Der Minister sagt, dass die Preise weiter steigen. Laut der Zeitung gibt es morgen einen Streik.",
-        "Чужие слова передают через dass (глагол в конце), через laut + Dativ или Genitiv («по данным») или через Es heißt, dass ... («говорят, сообщается»).",
+        "Как пересказать новость, сохранив источник? Можно начать с Es heißt, dass ... — «Сообщается, что…». После dass глагол стоит в конце. Если источник известен, используйте laut: laut dem Bericht — «согласно сообщению». Laut встречается с Dativ и Genitiv; в этом примере dem — Dativ.\n\nРазличайте сам факт сообщения и содержание новости: «в статье говорится» не означает, что вы лично проверили событие. Сначала назовите источник, затем коротко передайте главную мысль.",
         [
             ("die Nachricht", "новость, сообщение"),
             ("laut", "согласно, по данным"),
@@ -428,7 +428,7 @@ LESSONS = [
         [
             (
                 "b1q3101",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Er sagt, dass die Mieten weiter steigen.",
                     "Er sagt, dass steigen die Mieten weiter.",
@@ -441,7 +441,7 @@ LESSONS = [
             ),
             (
                 "b1q3102",
-                "Вставьте слово: ___ der Zeitung gibt es morgen einen Streik.",
+                "Какое слово здесь подойдёт? ___ der Zeitung gibt es morgen einen Streik.",
                 ["Laut", "Wegen", "Trotz", "Statt"],
                 0,
                 "laut — «по данным, согласно» источнику.",
@@ -449,7 +449,7 @@ LESSONS = [
             ),
             (
                 "b1q3103",
-                "Как сказать «Сообщается, что ...»?",
+                "Подумайте, как сказать «Сообщается, что ...»?",
                 ["Es heißt, dass ...", "Das heißt, dass ...", "Er heißt, dass ...", "Es ruft, dass ..."],
                 0,
                 "Es heißt — «говорят, сообщается»; das heißt — «то есть».",
@@ -469,7 +469,7 @@ LESSONS = [
                 "Bei Regen braucht man einen Schirm.",
             ),
         ],
-        "Новости на простом немецком есть на сайте nachrichtenleicht.de и в разделе Deutsch lernen на сайте Deutsche Welle. Пересказывайте прочитанное в двух-трёх предложениях — это отличная тренировка.",
+        "Перескажите короткое сообщение и назовите его источник. Не забудьте глагол в конце после dass.",
     ),
     lesson(
         "b1l32",
@@ -477,7 +477,7 @@ LESSONS = [
         "Umwelt im Alltag",
         "Экология в повседневной жизни",
         "Man sollte das Licht ausmachen. Wir könnten öfter mit dem Fahrrad fahren.",
-        "Совет на немецком удобно давать через Konjunktiv II: man sollte («следовало бы»), wir könnten («мы могли бы»). Инфинитив стоит в конце.",
+        "Предложим бытовое изменение мягко: Man sollte weniger Plastik kaufen — «Стоило бы покупать меньше пластика». Sollte выражает совет, а не приказ. Для совместной идеи подойдёт Wir könnten öfter mit dem Rad fahren — «Мы могли бы чаще ездить на велосипеде».\n\nИнфинитив в обеих схемах стоит в конце. Если называете выгоду или причину, добавьте отдельную понятную фразу. Попробуйте сформулировать одно выполнимое предложение, которое подходит вашей повседневной жизни.",
         [
             ("Energie sparen", "экономить энергию"),
             ("der Verbrauch", "расход, потребление"),
@@ -496,7 +496,7 @@ LESSONS = [
         [
             (
                 "b1q3201",
-                "Вставьте форму: Man ___ im Winter nicht bei offenem Fenster heizen.",
+                "Попробуйте подставить форму: Man ___ im Winter nicht bei offenem Fenster heizen.",
                 ["sollte", "sollten", "solltest", "sollt"],
                 0,
                 "С man глагол стоит в форме 3-го лица единственного числа: sollte.",
@@ -504,7 +504,7 @@ LESSONS = [
             ),
             (
                 "b1q3202",
-                "Как по-немецки «расход, потребление»?",
+                "Подумайте, как по-немецки «расход, потребление»?",
                 ["der Verbrauch", "der Verkauf", "der Versuch", "der Vorrat"],
                 0,
                 "Verbrauch — сколько энергии или воды вы тратите.",
@@ -520,19 +520,19 @@ LESSONS = [
                     "Ich dusche jeden Tag eine Stunde lang.",
                 ],
                 0,
-                "Только выключенный свет действительно экономит энергию.",
+                "Здесь выбираем действие, которое помогает уменьшить расход электричества: выключить ненужный свет. Смысл задания — отличить экономию ресурса от его лишнего использования.",
                 "Wer das Licht ausmacht, spart Energie.",
             ),
             (
                 "b1q3204",
-                "Что значит nachhaltig?",
+                "Как вы понимаете фразу nachhaltig?",
                 ["экологичный, рассчитанный надолго", "одноразовый", "очень дешёвый", "вредный для природы"],
                 0,
                 "nachhaltig — бережный к природе и ресурсам.",
                 "Nachhaltig heißt: gut für die Umwelt und lange nutzbar.",
             ),
         ],
-        "В Германии мусор сортируют: Gelbe Tonne — упаковка, Blaue Tonne — бумага, Biotonne — органика, стекло относят в контейнеры. За бутылки с пометкой Pfand возвращают деньги в автоматах в супермаркете.",
+        "Предложите одно небольшое изменение привычки через Wir könnten ... и объясните, чем оно удобно.",
     ),
     lesson(
         "b1l33",
@@ -540,7 +540,7 @@ LESSONS = [
         "Schule und Kita",
         "Школа и детский сад",
         "Die Kita, die neben uns liegt, hat einen Platz frei. Die Lehrerin, mit der ich gesprochen habe, ist sehr nett.",
-        "Относительное придаточное поясняет существительное. Артикль-местоимение (der, die, das, dem ...) зависит от рода слова и его роли в придаточном, а глагол стоит в конце.",
+        "Поясним, о каком человеке речь: Das ist die Lehrerin, die meinen Sohn unterrichtet — «Это учительница, которая учит моего сына». Относительное местоимение связано с Lehrerin, поэтому женский род.\n\nНо падеж зависит от его работы в придаточном: die Lehrerin, mit der ich gesprochen habe — «учительница, с которой я говорил». Здесь mit требует Dativ, поэтому der. В конце придаточного — изменяемый глагол. Найдите сначала исходное существительное, затем предлог или действие внутри пояснения.",
         [
             ("die Kita", "детский сад, ясли"),
             ("der Elternabend", "родительское собрание"),
@@ -559,7 +559,7 @@ LESSONS = [
         [
             (
                 "b1q3301",
-                "Вставьте слово: Der Elternabend, ___ am Montag stattfindet, ist wichtig.",
+                "Какое слово здесь подойдёт? Der Elternabend, ___ am Montag stattfindet, ist wichtig.",
                 ["der", "die", "das", "den"],
                 0,
                 "Elternabend мужского рода и в придаточном он подлежащее — der.",
@@ -567,7 +567,7 @@ LESSONS = [
             ),
             (
                 "b1q3302",
-                "Вставьте слово: Die Lehrerin, mit ___ ich gesprochen habe, ist nett.",
+                "Какое слово здесь подойдёт? Die Lehrerin, mit ___ ich gesprochen habe, ist nett.",
                 ["der", "die", "dem", "den"],
                 0,
                 "После mit нужен Dativ; для женского рода это der.",
@@ -575,7 +575,7 @@ LESSONS = [
             ),
             (
                 "b1q3303",
-                "Как сказать «записать ребёнка в детский сад»?",
+                "Подумайте, как сказать «записать ребёнка в детский сад»?",
                 [
                     "das Kind in der Kita anmelden",
                     "das Kind in der Kita abmelden",
@@ -600,7 +600,7 @@ LESSONS = [
                 "Zum Elternabend kommen die Eltern.",
             ),
         ],
-        "Место в Kita ищите как можно раньше, лучше ещё до года ребёнка: очереди большие. С первого года у ребёнка есть законное право на место (Rechtsanspruch), а в Jugendamt помогут, если найти его не получается.",
+        "Опишите учителя через относительное придаточное. Затем добавьте предлог mit и проверьте местоимение.",
     ),
     lesson(
         "b1l34",
@@ -608,7 +608,7 @@ LESSONS = [
         "Über Erfahrungen berichten",
         "Рассказываем о своём опыте",
         "Seit ich hier lebe, spreche ich jeden Tag Deutsch. Am Anfang war es schwer, weil ich niemanden kannte.",
-        "Seit ich hier lebe — действие продолжается до сих пор, поэтому настоящее время. Когда рассказываете о прошлом, используйте Präteritum: war, hatte, kannte.",
+        "Расскажем, что изменилось после переезда: Seit ich hier lebe, spreche ich öfter Deutsch — «С тех пор как я здесь живу, я чаще говорю по-немецки». Жизнь здесь продолжается, поэтому lebe стоит в настоящем.\n\nПосле seit в придаточном глагол уходит в конец, а после запятой главная часть начинается со spreche. Для завершённого прошлого пригодятся war, hatte, kannte; другие действия в устном рассказе естественно передавать и через Perfekt. Выбирайте время по смыслу, а не для всего рассказа сразу.",
         [
             ("die Erfahrung", "опыт"),
             ("die Integration", "интеграция"),
@@ -626,7 +626,7 @@ LESSONS = [
         [
             (
                 "b1q3401",
-                "Вставьте форму: Seit ich in Deutschland ___, lerne ich Deutsch.",
+                "Попробуйте подставить форму: Seit ich in Deutschland ___, lerne ich Deutsch.",
                 ["lebe", "leben", "gelebt", "zu leben"],
                 0,
                 "seit + настоящее время: действие продолжается и сейчас.",
@@ -634,7 +634,7 @@ LESSONS = [
             ),
             (
                 "b1q3402",
-                "Вставьте форму: Als ich nach Deutschland kam, ___ ich großes Heimweh.",
+                "Попробуйте подставить форму: Als ich nach Deutschland kam, ___ ich großes Heimweh.",
                 ["hatte", "habe", "haben", "hätte"],
                 0,
                 "Рассказ о прошлом: als + Präteritum, hatte.",
@@ -642,7 +642,7 @@ LESSONS = [
             ),
             (
                 "b1q3403",
-                "Как по-немецки «тоска по родине»?",
+                "Подумайте, как по-немецки «тоска по родине»?",
                 ["das Heimweh", "die Heimat", "das Fernweh", "die Heimreise"],
                 0,
                 "Heimweh — тоска по дому; Fernweh — наоборот, тяга к путешествиям.",
@@ -650,7 +650,7 @@ LESSONS = [
             ),
             (
                 "b1q3404",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Am Anfang war es schwer, weil ich niemanden kannte.",
                     "Am Anfang es war schwer, weil ich niemanden kannte.",
@@ -662,7 +662,7 @@ LESSONS = [
                 "Hauptsatz: Verb auf Position 2. Nach weil: Verb am Ende.",
             ),
         ],
-        "Тема «мой опыт жизни в Германии» почти всегда встречается на устном экзамене. Подготовьте короткий рассказ: когда вы приехали, что было трудно вначале и что изменилось сейчас.",
+        "Расскажите, что изменилось с тех пор, как вы начали учить немецкий. Что продолжается до сих пор?",
     ),
     lesson(
         "b1l35",
@@ -670,7 +670,7 @@ LESSONS = [
         "Diskutieren",
         "Дискутируем",
         "Einerseits ist die Wohnung billig, andererseits ist sie klein. Ich schlage vor, dass wir einen Kompromiss finden.",
-        "Einerseits ..., andererseits ... — «с одной стороны ..., с другой стороны ...», после них глагол сразу на втором месте. Ich schlage vor, dass ... — вежливый способ предложить решение.",
+        "Попробуем обсудить спорный вопрос так, чтобы собеседнику было легко следить за мыслью. Einerseits ... andererseits ... — «с одной стороны … с другой стороны …»: называем два довода.\n\nЕсли эти слова первые, глагол идёт сразу за ними: Einerseits ist das praktisch, andererseits kostet es viel. Затем предложите решение: Ich schlage vor, dass wir ... После dass глагол окажется в конце. У vorschlagen в главной части приставка отделяется: Ich schlage ... vor.",
         [
             ("der Vorteil", "преимущество"),
             ("der Nachteil", "недостаток"),
@@ -689,7 +689,7 @@ LESSONS = [
         [
             (
                 "b1q3501",
-                "Выберите предложение с правильным порядком слов.",
+                "Давайте выберем предложение с правильным порядком слов.",
                 [
                     "Ich schlage vor, dass wir einen Kompromiss finden.",
                     "Ich schlage vor, dass wir finden einen Kompromiss.",
@@ -702,7 +702,7 @@ LESSONS = [
             ),
             (
                 "b1q3502",
-                "Вставьте слово: Einerseits ist die Wohnung billig, ___ ist sie sehr klein.",
+                "Какое слово здесь подойдёт? Einerseits ist die Wohnung billig, ___ ist sie sehr klein.",
                 ["andererseits", "obwohl", "weil", "deshalb"],
                 0,
                 "Пара einerseits ... andererseits противопоставляет две стороны.",
@@ -710,7 +710,7 @@ LESSONS = [
             ),
             (
                 "b1q3503",
-                "Как по-немецки «плюсы и минусы»?",
+                "Подумайте, как по-немецки «плюсы и минусы»?",
                 [
                     "die Vor- und Nachteile",
                     "die Vor- und Rückseiten",
@@ -735,7 +735,7 @@ LESSONS = [
                 "Höflich widersprechen: Ich verstehe ..., aber ...",
             ),
         ],
-        "В немецких дискуссиях ценят прямоту, но без грубости: спокойно говорите «Ich sehe das anders» и приводите аргумент. На экзамене B1 в задании «gemeinsam etwas planen» за готовность к компромиссу дают баллы.",
+        "Сравните два довода, затем предложите решение через Ich schlage vor, dass ...",
     ),
     lesson(
         "b1l36",
@@ -743,7 +743,7 @@ LESSONS = [
         "Zukunftspläne und Prüfung",
         "Планы на будущее и экзамен",
         "Ich habe vor, im Sommer die Prüfung zu machen. Ich hoffe, dass ich sie bestehe.",
-        "Ich habe vor, ... zu + инфинитив — «я собираюсь». Ich hoffe, dass ... — «надеюсь, что ...», глагол уходит в конец придаточного.",
+        "Завершим курс разговором о планах. Ich habe vor, einen Kurs zu machen — «Я собираюсь пройти курс»: после vorhaben нужен zu + инфинитив. Надежду можно выразить иначе: Ich hoffe, dass ich die Prüfung bestehe — «Надеюсь, что сдам экзамен».\n\nПосле dass изменяемый глагол стоит в конце. Не смешивайте схемы: в первой нет нового подлежащего после запятой, во второй есть ich. Попробуйте назвать один план и одну надежду о своём немецком.",
         [
             ("vorhaben", "собираться, планировать"),
             ("hoffen", "надеяться"),
@@ -762,7 +762,7 @@ LESSONS = [
         [
             (
                 "b1q3601",
-                "Вставьте форму: Ich habe vor, nächstes Jahr eine Ausbildung ___.",
+                "Попробуйте подставить форму: Ich habe vor, nächstes Jahr eine Ausbildung ___.",
                 ["zu machen", "machen", "zu mache", "gemacht zu"],
                 0,
                 "После vorhaben нужен zu + инфинитив.",
@@ -770,7 +770,7 @@ LESSONS = [
             ),
             (
                 "b1q3602",
-                "Вставьте форму: Ich hoffe, dass ich die Prüfung ___.",
+                "Попробуйте подставить форму: Ich hoffe, dass ich die Prüfung ___.",
                 ["bestehe", "bestehen", "bestanden", "zu bestehen"],
                 0,
                 "После dass глагол спрягается (ich bestehe) и стоит в конце.",
@@ -778,7 +778,7 @@ LESSONS = [
             ),
             (
                 "b1q3603",
-                "Как сказать «успешно сдать экзамен»?",
+                "Подумайте, как сказать «успешно сдать экзамен»?",
                 [
                     "die Prüfung bestehen",
                     "durch die Prüfung fallen",
@@ -803,6 +803,6 @@ LESSONS = [
                 "Man nennt einen konkreten Plan: Ich habe vor, ...",
             ),
         ],
-        "На экзамен DTZ записывайтесь через свою языковую школу заранее, за несколько недель. Решите пару пробных тестов (Modelltest) на время — так вы привыкнете к формату и будете меньше волноваться.",
+        "Назовите один план с Ich habe vor и одну надежду с Ich hoffe, dass. Сравните окончания двух фраз.",
     ),
 ]

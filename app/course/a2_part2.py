@@ -9,7 +9,7 @@ LESSONS = [
         "Nebensatz mit weil",
         "Причина: придаточное с weil",
         "Ich komme heute nicht, weil ich krank bin. Ich lerne Deutsch, weil ich in Berlin arbeite.",
-        "После weil («потому что») спрягаемый глагол уходит в самый конец предложения. Перед weil всегда ставится запятая.",
+        "Попробуем объяснить причину: Ich bleibe zu Hause, weil ich krank bin — «Я остаюсь дома, потому что болею». Weil соединяет причину с основной мыслью. В части после weil изменяемый глагол уходит в конец: не weil ich bin krank, а weil ich krank bin.\n\nПеред weil ставим запятую. Собирайте по шагам: сначала что происходит, затем weil, человек, остальные слова и глагол. Так длинная фраза становится вполне управляемой.",
         [
             ("weil", "потому что"),
             ("warum?", "почему?"),
@@ -28,7 +28,7 @@ LESSONS = [
         [
             (
                 "a2q1301",
-                "Вставьте: Ich komme nicht, weil ich krank ___.",
+                "Как вы дополните фразу? Ich komme nicht, weil ich krank ___.",
                 ["bin", "habe", "ist", "sein"],
                 0,
                 "После weil глагол в конце, а «я болен» — ich bin krank.",
@@ -36,7 +36,7 @@ LESSONS = [
             ),
             (
                 "a2q1302",
-                "Какой порядок слов правильный?",
+                "Как расположить слова, чтобы фраза звучала правильно?",
                 [
                     "…, weil der Bus Verspätung hat.",
                     "…, weil der Bus hat Verspätung.",
@@ -49,7 +49,7 @@ LESSONS = [
             ),
             (
                 "a2q1303",
-                "Как сказать «потому что у меня нет времени»?",
+                "Подумайте, как сказать «потому что у меня нет времени»?",
                 [
                     "weil ich keine Zeit habe",
                     "weil ich habe keine Zeit",
@@ -74,7 +74,7 @@ LESSONS = [
                 "Man antwortet: Weil ich krank war.",
             ),
         ],
-        "Заболели — сообщите начальнику до начала смены. Если болеете дольше трёх дней, нужна справка от врача (AU), а некоторые работодатели требуют её с первого дня.",
+        "Объясните, почему остаётесь дома. Сначала назовите действие, потом причину с weil.",
     ),
     lesson(
         "a2l14",
@@ -82,7 +82,7 @@ LESSONS = [
         "Nebensatz mit dass",
         "Придаточное с dass",
         "Ich glaube, dass der Termin morgen ist. Er sagt, dass er keine Zeit hat.",
-        "dass — это «что» в придаточном предложении. Как и после weil, глагол уходит в конец, а перед dass ставится запятая. Чаще всего dass идёт после glauben, denken, wissen, sagen, hoffen.",
+        "Как продолжить «Я думаю, что…»? Скажите Ich denke, dass ... После dass начинается часть, в которой изменяемый глагол стоит в конце: Ich denke, dass die Wohnung teuer ist — «Я думаю, что квартира дорогая».\n\nПеред dass нужна запятая. Эту же схему можно использовать после glauben, wissen, sagen, hoffen. Не оставляйте ist сразу после Wohnung по привычке к главному предложению: в придаточном ему нужно дождаться конца.",
         [
             ("dass", "что (союз)"),
             ("glauben", "думать, полагать"),
@@ -101,7 +101,7 @@ LESSONS = [
         [
             (
                 "a2q1401",
-                "Вставьте: Ich glaube, dass der Termin morgen ___.",
+                "Как вы дополните фразу? Ich glaube, dass der Termin morgen ___.",
                 ["ist", "sind", "bin", "sein"],
                 0,
                 "Подлежащее der Termin — третье лицо, глагол ist стоит в конце.",
@@ -109,7 +109,7 @@ LESSONS = [
             ),
             (
                 "a2q1402",
-                "Какой порядок слов правильный?",
+                "Как расположить слова, чтобы фраза звучала правильно?",
                 [
                     "Er sagt, dass er heute später kommt.",
                     "Er sagt, dass er kommt heute später.",
@@ -122,7 +122,7 @@ LESSONS = [
             ),
             (
                 "a2q1403",
-                "Как сказать «Я надеюсь, что вы придёте»?",
+                "Подумайте, как сказать «Я надеюсь, что вы придёте»?",
                 [
                     "Ich hoffe, dass Sie kommen.",
                     "Ich hoffe, dass kommen Sie.",
@@ -147,7 +147,7 @@ LESSONS = [
                 "Man sagt: Ich glaube, dass es heute ist.",
             ),
         ],
-        "Письма из ведомств часто начинаются словами «Wir teilen Ihnen mit, dass …» — самое важное стоит сразу после dass.",
+        "Продолжите Ich glaube, dass ... одной простой мыслью. Проверьте глагол в конце.",
     ),
     lesson(
         "a2l15",
@@ -155,7 +155,7 @@ LESSONS = [
         "Nebensatz mit wenn",
         "Условие и время: wenn",
         "Wenn ich Zeit habe, rufe ich dich an. Ich rufe dich an, wenn ich Zeit habe.",
-        "wenn значит «если» или «когда (каждый раз, когда)». В части с wenn глагол стоит в конце. Если предложение начинается с wenn, во второй части глагол идёт сразу после запятой: …, rufe ich an.",
+        "Wenn помогает сказать «если» или «когда»: Wenn ich Zeit habe, rufe ich an — «Если у меня будет время, я позвоню». Внутри части с wenn глагол идёт в конец: Zeit habe.\n\nВся эта часть занимает первую позицию главного предложения, поэтому сразу после запятой стоит rufe, затем ich. Можно начать иначе: Ich rufe an, wenn ich Zeit habe. Выберите удобный порядок и сначала проверьте оба глагола — каждый на своём месте.",
         [
             ("wenn", "если; когда"),
             ("Zeit haben", "иметь время"),
@@ -173,7 +173,7 @@ LESSONS = [
         [
             (
                 "a2q1501",
-                "Вставьте: Wenn ich Zeit ___, rufe ich an.",
+                "Как вы дополните фразу? Wenn ich Zeit ___, rufe ich an.",
                 ["habe", "hat", "haben", "hast"],
                 0,
                 "Подлежащее ich, поэтому habe, и стоит этот глагол в конце части с wenn.",
@@ -181,7 +181,7 @@ LESSONS = [
             ),
             (
                 "a2q1502",
-                "Какой порядок слов правильный?",
+                "Как расположить слова, чтобы фраза звучала правильно?",
                 [
                     "Wenn ich Zeit habe, komme ich.",
                     "Wenn ich Zeit habe, ich komme.",
@@ -194,7 +194,7 @@ LESSONS = [
             ),
             (
                 "a2q1503",
-                "Как сказать «Если у вас есть вопросы, …»?",
+                "Подумайте, как сказать «Если у вас есть вопросы, …»?",
                 [
                     "Wenn Sie Fragen haben, …",
                     "Wenn haben Sie Fragen, …",
@@ -219,7 +219,7 @@ LESSONS = [
                 "Er meint: Sag es mir, wenn du Hilfe brauchst.",
             ),
         ],
-        "«Sagen Sie Bescheid, wenn …» — очень частая фраза. Если вас так просят, действительно сообщите: в Германии ценят, когда предупреждают заранее.",
+        "Составьте условие с wenn, затем переставьте придаточную часть в конец фразы.",
     ),
     lesson(
         "a2l16",
@@ -227,7 +227,7 @@ LESSONS = [
         "Komparativ",
         "Сравнительная степень",
         "Berlin ist größer als Hamburg. Das Ticket ist billiger als das Taxi.",
-        "Сравнительная степень: прилагательное + -er (billig → billiger). Короткие слова часто получают умлаут: groß → größer, alt → älter. Особые формы: gut → besser, gern → lieber, viel → mehr. «Чем» по-немецки — als.",
+        "Сравним две квартиры: Diese Wohnung ist billiger als die andere — «Эта квартира дешевле другой». К прилагательному часто добавляем -er: billig → billiger. Короткие слова иногда меняют гласную: groß → größer, alt → älter.\n\nОтдельно запомните gut → besser, gern → lieber, viel → mehr. Когда называете второй предмет сравнения, используйте als — «чем». Попробуйте сравнить две вещи по одному признаку, не добавляя сразу несколько характеристик.",
         [
             ("billig – billiger", "дешёвый – дешевле"),
             ("teuer – teurer", "дорогой – дороже"),
@@ -246,7 +246,7 @@ LESSONS = [
         [
             (
                 "a2q1601",
-                "Вставьте: Das Ticket ist ___ als das Taxi.",
+                "Как вы дополните фразу? Das Ticket ist ___ als das Taxi.",
                 ["billiger", "billig", "billigste", "mehr billig"],
                 0,
                 "Перед als нужна сравнительная степень: billig + -er.",
@@ -262,7 +262,7 @@ LESSONS = [
             ),
             (
                 "a2q1603",
-                "Как сказать «Я предпочитаю ездить на велосипеде»?",
+                "Подумайте, как сказать «Я предпочитаю ездить на велосипеде»?",
                 [
                     "Ich fahre lieber Fahrrad.",
                     "Ich fahre gerner Fahrrad.",
@@ -275,14 +275,14 @@ LESSONS = [
             ),
             (
                 "a2q1604",
-                "Вставьте: Berlin ist größer ___ Hamburg.",
+                "Как вы дополните фразу? Berlin ist größer ___ Hamburg.",
                 ["als", "wie", "dann", "wenn"],
                 0,
                 "После сравнительной степени «чем» — als; wie используют при равенстве (so groß wie).",
                 "Nach dem Komparativ steht als.",
             ),
         ],
-        "Сравнивая квартиры, смотрите на Warmmiete (с отоплением и коммунальными), а не только на Kaltmiete — так видно, какая на самом деле дешевле.",
+        "Сравните две знакомые вещи по цене или размеру. Не забудьте als перед вторым предметом.",
     ),
     lesson(
         "a2l17",
@@ -290,7 +290,7 @@ LESSONS = [
         "Superlativ",
         "Превосходная степень",
         "Online ist das Ticket am billigsten. Das ist der größte Supermarkt in der Stadt.",
-        "После глагола превосходная степень строится так: am + прилагательное + -sten (am billigsten). Перед существительным: der/die/das + -ste (der größte Supermarkt). Особые формы: gut → am besten, gern → am liebsten, viel → am meisten.",
+        "Теперь выберем самый подходящий вариант: Dieses Zimmer ist am billigsten — «Эта комната самая дешёвая». После глагола удобно использовать am ... -sten. Если слово стоит прямо перед существительным, форма другая: der billigste Raum.\n\nУ некоторых слов добавляется e: am ältesten. Особые формы: am besten, am liebsten, am meisten. Сначала решите, что строите: отдельную характеристику с ist или сочетание «самый … предмет». Это поможет не смешать две схемы.",
         [
             ("am besten", "лучше всего"),
             ("am liebsten", "больше всего (люблю)"),
@@ -308,7 +308,7 @@ LESSONS = [
         [
             (
                 "a2q1701",
-                "Вставьте: Dieser Handytarif ist am ___.",
+                "Как вы дополните фразу? Dieser Handytarif ist am ___.",
                 ["billigsten", "billigste", "billiger", "billigen"],
                 0,
                 "После am всегда окончание -sten.",
@@ -316,7 +316,7 @@ LESSONS = [
             ),
             (
                 "a2q1702",
-                "Как сказать «лучше всего»?",
+                "Подумайте, как сказать «лучше всего»?",
                 ["am besten", "am gutesten", "am bessersten", "am meisten gut"],
                 0,
                 "gut — исключение: gut → besser → am besten.",
@@ -324,7 +324,7 @@ LESSONS = [
             ),
             (
                 "a2q1703",
-                "Вставьте артикль: Das ist ___ größte Supermarkt in der Stadt.",
+                "Попробуйте подставить артикль: Das ist ___ größte Supermarkt in der Stadt.",
                 ["der", "die", "das", "am"],
                 0,
                 "Supermarkt мужского рода, поэтому der größte.",
@@ -344,7 +344,7 @@ LESSONS = [
                 "Am liebsten heißt: Das mag ich am meisten.",
             ),
         ],
-        "Самые дешёвые продукты — в дискаунтерах (Aldi, Lidl, Netto). Новые акции (Angebote) обычно начинаются в понедельник — их удобно смотреть в приложении магазина.",
+        "Выберите лучший для вас вариант и скажите об этом через am besten.",
     ),
     lesson(
         "a2l18",
@@ -352,7 +352,7 @@ LESSONS = [
         "Adjektive nach der, die, das",
         "Прилагательные после определённого артикля",
         "Der große Tisch ist neu. Ich wohne in der neuen Wohnung. Wir fahren mit dem alten Auto.",
-        "После der/die/das в именительном падеже прилагательное получает -e: der große Tisch, die neue Wohnung, das alte Auto. В винительном для die и das тоже -e. Во всех остальных случаях -en: den großen Tisch, mit dem alten Auto, in der neuen Wohnung.",
+        "Посмотрите на der große Tisch: артикль уже показывает мужской род, поэтому прилагательному достаточно -e. В Nominativ единственного числа так же: die neue Wohnung, das alte Auto. В Akkusativ женского и среднего рода остаётся -e, но мужской меняется: den großen Tisch.\n\nВ Dativ и во множественном числе после определённого артикля обычно -en: mit dem alten Auto, die neuen Wohnungen. Сначала определите падеж и число, потом выбирайте окончание — угадывать по звучанию пока трудно.",
         [
             ("der Tisch", "стол"),
             ("die Wohnung", "квартира"),
@@ -371,7 +371,7 @@ LESSONS = [
         [
             (
                 "a2q1801",
-                "Вставьте: Die ___ Wohnung ist sehr hell.",
+                "Как вы дополните фразу? Die ___ Wohnung ist sehr hell.",
                 ["neue", "neuen", "neuer", "neues"],
                 0,
                 "Именительный падеж после die — окончание -e.",
@@ -379,7 +379,7 @@ LESSONS = [
             ),
             (
                 "a2q1802",
-                "Вставьте: Ich kaufe den ___ Tisch.",
+                "Как вы дополните фразу? Ich kaufe den ___ Tisch.",
                 ["großen", "große", "großer", "großes"],
                 0,
                 "После den (винительный, мужской род) окончание -en.",
@@ -387,7 +387,7 @@ LESSONS = [
             ),
             (
                 "a2q1803",
-                "Вставьте: Wir fahren mit dem ___ Auto.",
+                "Как вы дополните фразу? Wir fahren mit dem ___ Auto.",
                 ["alten", "alte", "alter", "altes"],
                 0,
                 "После mit дательный падеж, а после dem всегда -en.",
@@ -395,7 +395,7 @@ LESSONS = [
             ),
             (
                 "a2q1804",
-                "Как сказать «в новой квартире» (где?)?",
+                "Подумайте, как сказать «в новой квартире» (где?)?",
                 [
                     "in der neuen Wohnung",
                     "in die neue Wohnung",
@@ -407,7 +407,7 @@ LESSONS = [
                 "Wo? — Dativ: in der neuen Wohnung.",
             ),
         ],
-        "Мебель для первой квартиры дёшево ищите на Kleinanzeigen. Пометка «nur Abholung» значит, что забирать вещь нужно самому.",
+        "Опишите знакомый предмет после der, die или das. Затем поставьте эту группу после mit.",
     ),
     lesson(
         "a2l19",
@@ -415,7 +415,7 @@ LESSONS = [
         "Adjektive nach ein, eine",
         "Прилагательные после неопределённого артикля",
         "Das ist ein großer Tisch. Wir haben eine kleine Küche. Ich suche einen neuen Job.",
-        "После ein/eine/kein прилагательное само показывает род: ein großer Tisch (der), ein kleines Bad (das), eine kleine Küche (die). В винительном мужского рода — einen neuen Job. После einem/einer в дательном всегда -en.",
+        "Сравните der große Tisch и ein großer Tisch. У ein нет окончания, которое ясно показывало бы род, поэтому эту работу берёт прилагательное: großer. В начальной форме получаем ein großer Tisch, ein kleines Bad, eine kleine Küche.\n\nВ Akkusativ мужского рода — einen großen Tisch, в Dativ — mit einem großen Tisch. После einem и einer прилагательное получает -en. Не запоминайте только соседство с ein: сначала нужно понять падеж всей группы слов.",
         [
             ("die Küche", "кухня"),
             ("das Bad", "ванная"),
@@ -434,7 +434,7 @@ LESSONS = [
         [
             (
                 "a2q1901",
-                "Вставьте: Das ist ein ___ Tisch.",
+                "Как вы дополните фразу? Das ist ein ___ Tisch.",
                 ["großer", "große", "großen", "großes"],
                 0,
                 "der Tisch: после ein в именительном прилагательное берёт окончание -er.",
@@ -442,7 +442,7 @@ LESSONS = [
             ),
             (
                 "a2q1902",
-                "Вставьте: Ich suche einen ___ Job.",
+                "Как вы дополните фразу? Ich suche einen ___ Job.",
                 ["neuen", "neuer", "neue", "neues"],
                 0,
                 "После einen (винительный, мужской род) окончание -en.",
@@ -450,7 +450,7 @@ LESSONS = [
             ),
             (
                 "a2q1903",
-                "Вставьте: Die Wohnung hat ein ___ Bad.",
+                "Как вы дополните фразу? Die Wohnung hat ein ___ Bad.",
                 ["kleines", "kleiner", "kleine", "kleinen"],
                 0,
                 "das Bad: после ein прилагательное берёт окончание -es.",
@@ -458,7 +458,7 @@ LESSONS = [
             ),
             (
                 "a2q1904",
-                "Как сказать «Я живу в маленькой квартире»?",
+                "Подумайте, как сказать «Я живу в маленькой квартире»?",
                 [
                     "Ich wohne in einer kleinen Wohnung.",
                     "Ich wohne in einer kleine Wohnung.",
@@ -470,7 +470,7 @@ LESSONS = [
                 "Wo? — Dativ: in einer kleinen Wohnung.",
             ),
         ],
-        "В объявлениях о квартирах слова часто сокращают: «ruh. Lage» — тихий район, «gr. Balkon» — большой балкон, «EBK» — встроенная кухня (Einbauküche).",
+        "Сравните der große Tisch и ein großer Tisch: где признак рода перешёл на прилагательное?",
     ),
     lesson(
         "a2l20",
@@ -478,7 +478,7 @@ LESSONS = [
         "Kleidung kaufen",
         "Покупаем одежду",
         "Kann ich die Jacke anprobieren? Die Hose passt mir. Die Jacke steht Ihnen gut.",
-        "passen + дательный — подходит по размеру: Die Hose passt mir. stehen + дательный — идёт, к лицу: Die Farbe steht dir. Примерить — anprobieren, приставка отделяется: Ich probiere die Jacke an.",
+        "Представьте примерку: размер хороший, но цвет вам не нравится. Die Hose passt mir значит «Брюки мне подходят по размеру». Die Farbe steht mir — «Этот цвет мне идёт». После passen и stehen человек стоит в Dativ: mir, dir, Ihnen.\n\nПримерить — anprobieren: Ich probiere die Jacke an. Приставка уходит в конец. Попробуйте отдельно оценить размер и внешний вид — для этого нужны разные глаголы, хотя по-русски иногда говорим просто «подходит».",
         [
             ("die Größe", "размер"),
             ("die Umkleidekabine", "примерочная"),
@@ -510,7 +510,7 @@ LESSONS = [
             ),
             (
                 "a2q2002",
-                "Вставьте: Die Hose ist zu klein, sie passt ___ nicht.",
+                "Как вы дополните фразу? Die Hose ist zu klein, sie passt ___ nicht.",
                 ["mir", "mich", "ich", "mein"],
                 0,
                 "passen требует дательного падежа: mir.",
@@ -518,7 +518,7 @@ LESSONS = [
             ),
             (
                 "a2q2003",
-                "Как спросить «Можно это примерить?»",
+                "Подумайте, как спросить «Можно это примерить?»",
                 [
                     "Kann ich das anprobieren?",
                     "Kann ich das probieren an?",
@@ -543,7 +543,7 @@ LESSONS = [
                 "Die Farbe steht Ihnen heißt: Sie sehen damit gut aus.",
             ),
         ],
-        "Сохраняйте чек (der Kassenbon). Многие магазины меняют вещи в течение 14–30 дней, но вещь без брака они менять не обязаны. Покупки онлайн по закону можно вернуть в течение 14 дней.",
+        "На воображаемой примерке скажите отдельно, подходит ли размер и идёт ли вам цвет.",
     ),
     lesson(
         "a2l21",
@@ -551,7 +551,7 @@ LESSONS = [
         "Wem gehört das?",
         "Чьё это? Принадлежность",
         "Das ist das Auto von meinem Bruder. Das ist Annas Wohnung.",
-        "Чья вещь — von + дательный падеж: das Auto von meinem Bruder, die Tasche von der Lehrerin. С именами проще: имя + -s без апострофа: Annas Wohnung, Peters Fahrrad.",
+        "Чтобы объяснить, чья это вещь, можно сказать das Auto von meinem Bruder — «машина моего брата». После von нужен Dativ: mein Bruder → meinem Bruder. С именем короче: Annas Wohnung, Peters Fahrrad — добавляем -s без апострофа.\n\nЕсли имя уже заканчивается на звук s, на письме обычно ставят только апостроф: Max' Fahrrad. Сначала назовите вещь, затем владельца — или начните с имени. Оба способа помогут избежать длинной конструкции.",
         [
             ("Wem gehört …?", "Чей это …?"),
             ("gehören", "принадлежать (кому-то)"),
@@ -569,7 +569,7 @@ LESSONS = [
         [
             (
                 "a2q2101",
-                "Вставьте: Das ist das Auto von ___ Bruder.",
+                "Как вы дополните фразу? Das ist das Auto von ___ Bruder.",
                 ["meinem", "meinen", "mein", "meiner"],
                 0,
                 "После von всегда дательный падеж, der Bruder → meinem Bruder.",
@@ -577,7 +577,7 @@ LESSONS = [
             ),
             (
                 "a2q2102",
-                "Как сказать «квартира Анны»?",
+                "Подумайте, как сказать «квартира Анны»?",
                 ["Annas Wohnung", "die Annas Wohnung", "Anna Wohnung", "von Anna Wohnung"],
                 0,
                 "К имени добавляют -s и ставят его перед существительным без артикля.",
@@ -585,7 +585,7 @@ LESSONS = [
             ),
             (
                 "a2q2103",
-                "Вставьте: Die Tasche gehört ___ Lehrerin.",
+                "Как вы дополните фразу? Die Tasche gehört ___ Lehrerin.",
                 ["der", "die", "den", "dem"],
                 0,
                 "gehören требует дательного падежа, die Lehrerin → der Lehrerin.",
@@ -605,7 +605,7 @@ LESSONS = [
                 "Richtig ist: von meiner Schwester.",
             ),
         ],
-        "Велосипеды во дворе и в подвале лучше подписать: управляющая компания иногда убирает «ничейные» велосипеды после объявления в подъезде.",
+        "Назовите владельца вещи сначала через von, затем с помощью имени на -s.",
     ),
     lesson(
         "a2l22",
@@ -613,7 +613,7 @@ LESSONS = [
         "Bewerbung und Lebenslauf",
         "Отклик на вакансию и резюме",
         "Ich bewerbe mich um die Stelle als Verkäuferin. Ich habe drei Jahre Berufserfahrung.",
-        "sich bewerben um + винительный — подаваться на место. Глагол меняет гласную: ich bewerbe mich, du bewirbst dich, er bewirbt sich. В Perfekt: ich habe mich beworben.",
+        "Потренируем начало отклика на вакансию: Ich bewerbe mich um die Stelle — «Я откликаюсь на эту должность». Глагол учим целиком: sich bewerben um + Akkusativ. С ich нужно mich, с du — dich.\n\nВ настоящем меняется гласная: du bewirbst dich, er bewirbt sich. О том, что отклик уже отправлен: Ich habe mich beworben. Сначала проверьте возвратное местоимение, затем предлог um: они оба нужны, чтобы фраза получилась полной.",
         [
             ("die Bewerbung", "отклик на вакансию, заявление"),
             ("der Lebenslauf", "резюме"),
@@ -632,7 +632,7 @@ LESSONS = [
         [
             (
                 "a2q2201",
-                "Вставьте: Ich bewerbe ___ um die Stelle.",
+                "Как вы дополните фразу? Ich bewerbe ___ um die Stelle.",
                 ["mich", "mir", "sich", "mein"],
                 0,
                 "Возвратный глагол с ich: ich bewerbe mich.",
@@ -640,7 +640,7 @@ LESSONS = [
             ),
             (
                 "a2q2202",
-                "Вставьте: Mein Bruder ___ sich um eine Ausbildung.",
+                "Как вы дополните фразу? Mein Bruder ___ sich um eine Ausbildung.",
                 ["bewirbt", "bewerbt", "bewerben", "beworben"],
                 0,
                 "В третьем лице гласная меняется: er bewirbt sich.",
@@ -668,7 +668,7 @@ LESSONS = [
                 "Richtig ist: Ich habe fünf Jahre gearbeitet.",
             ),
         ],
-        "Немецкое резюме обычно оформляют таблицей (tabellarischer Lebenslauf) с датами «с–по»; перерывы лучше коротко объяснить. Дипломы заранее переведите и подайте на признание (Anerkennung).",
+        "Скажите, на какую должность откликаетесь. Проверьте mich и um.",
     ),
     lesson(
         "a2l23",
@@ -676,7 +676,7 @@ LESSONS = [
         "Am Arbeitsplatz",
         "На работе",
         "Die Besprechung fängt um neun Uhr an. Ich möchte im August Urlaub beantragen.",
-        "На работе много глаголов с отделяемой приставкой: anfangen → Die Schicht fängt um sechs an. Вежливо попросить можно через möchte или Kann ich …?: Ich möchte Urlaub beantragen.",
+        "На работе часто нужно сказать, когда начинается смена, или попросить отпуск. Die Schicht fängt um sechs an — «Смена начинается в шесть». У anfangen меняется гласная, а приставка an уходит в конец.\n\nПросьбу можно начать с Ich möchte: Ich möchte Urlaub beantragen — «Я хотел бы подать заявление на отпуск». Здесь beantragen остаётся в конце в словарной форме. Попробуйте сначала сообщить один факт о работе, затем задать один короткий вопрос или высказать просьбу.",
         [
             ("der Kollege / die Kollegin", "коллега"),
             ("der Chef / die Chefin", "начальник / начальница"),
@@ -695,7 +695,7 @@ LESSONS = [
         [
             (
                 "a2q2301",
-                "Вставьте: Die Besprechung fängt um zehn Uhr ___.",
+                "Как вы дополните фразу? Die Besprechung fängt um zehn Uhr ___.",
                 ["an", "auf", "ab", "zu"],
                 0,
                 "Глагол anfangen: приставка an уходит в конец.",
@@ -703,7 +703,7 @@ LESSONS = [
             ),
             (
                 "a2q2302",
-                "Как сказать «Я хочу подать заявление на отпуск»?",
+                "Подумайте, как сказать «Я хочу подать заявление на отпуск»?",
                 [
                     "Ich möchte Urlaub beantragen.",
                     "Ich möchte Urlaub beantrage.",
@@ -716,7 +716,7 @@ LESSONS = [
             ),
             (
                 "a2q2303",
-                "Что значит «Ich habe heute Spätschicht»?",
+                "Как вы понимаете фразу «Ich habe heute Spätschicht»?",
                 [
                     "Сегодня я работаю в вечернюю смену.",
                     "Сегодня я опоздал на смену.",
@@ -741,7 +741,7 @@ LESSONS = [
                 "Man begrüßt neue Kollegen: Willkommen im Team!",
             ),
         ],
-        "По закону при пятидневке положено минимум 20 рабочих дней отпуска, обычно дают 25–30. Подавайте заявление заранее и покупайте билеты только после подтверждения.",
+        "Назовите начало смены и вежливо попросите отпуск. Где изменяется глагол, а где остаётся инфинитив?",
     ),
     lesson(
         "a2l24",
@@ -749,7 +749,7 @@ LESSONS = [
         "Telefonieren",
         "Разговор по телефону",
         "Ich möchte bitte Frau Müller sprechen. Können Sie mich zurückrufen? Einen Moment, ich verbinde Sie.",
-        "По телефону сначала называют себя: Guten Tag, hier spricht … Потом — с кем хотите поговорить: Ich möchte Frau X sprechen (так принято, без предлога). zurückrufen и verbinden требуют винительного: mich, Sie.",
+        "Представьте, что вам ответили по телефону. Сначала представьтесь: Guten Tag, hier spricht ... — «Здравствуйте, говорит…». Затем назовите, с кем хотите поговорить: Ich möchte Frau Weber sprechen. В этой фразе перед именем не нужен предлог mit.\n\nЧтобы попросить соединить вас, используйте Können Sie mich verbinden? Если нужен обратный звонок: Können Sie mich zurückrufen? В конце стоит целый инфинитив zurückrufen, а в простой фразе приставка отделяется: Ich rufe Sie zurück.",
         [
             ("zurückrufen", "перезвонить"),
             ("verbinden", "соединить"),
@@ -768,7 +768,7 @@ LESSONS = [
         [
             (
                 "a2q2401",
-                "Как сказать «Я бы хотел поговорить с фрау Шмидт»?",
+                "Подумайте, как сказать «Я бы хотел поговорить с фрау Шмидт»?",
                 [
                     "Ich möchte Frau Schmidt sprechen.",
                     "Ich möchte zu Frau Schmidt sprechen.",
@@ -781,7 +781,7 @@ LESSONS = [
             ),
             (
                 "a2q2402",
-                "Вставьте: Können Sie ___ bitte zurückrufen?",
+                "Как вы дополните фразу? Können Sie ___ bitte zurückrufen?",
                 ["mich", "mir", "ich", "mein"],
                 0,
                 "zurückrufen требует винительного падежа: mich.",
@@ -814,6 +814,6 @@ LESSONS = [
                 "Richtig ist: Können Sie bitte langsamer sprechen?",
             ),
         ],
-        "В ведомства проще дозвониться рано утром. Держите под рукой номер дела (das Aktenzeichen) или номер клиента — его спросят первым делом.",
+        "Начните телефонный разговор: представьтесь, назовите нужного человека и попросите соединить вас.",
     ),
 ]

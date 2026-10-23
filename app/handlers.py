@@ -137,13 +137,13 @@ async def send_lesson(message: Message, lesson_id: str) -> None:
     except Exception:
         log.exception("lesson audio failed")
         await message.answer(
-            "Текст урока уже выше. Голос сейчас не получился, но к тесту можно перейти сразу.",
+            "Урок можно прочитать выше. Запись пока не удалось отправить — попробуйте произнести примеры самостоятельно или переходите к заданиям.",
             reply_markup=lesson_keyboard(lesson_id),
         )
         return
     await message.answer_voice(
         BufferedInputFile(audio, filename="lesson.ogg"),
-        caption="Каждая фраза по-немецки, следом перевод",
+        caption="Послушайте фразы: сначала немецкий вариант, затем перевод. Попробуйте повторить вслух.",
         reply_markup=lesson_keyboard(lesson_id),
     )
 
@@ -317,7 +317,7 @@ async def show_today(message: Message, db: Database, user: dict, settings: Setti
         upcoming = str(step[1])
         if reviews:
             await message.answer(
-                "Сегодня сначала повтор. Можем разобрать три карточки или сразу открыть урок.",
+                "Перед новой темой предлагаю небольшую разминку: вспомним три карточки. Если хотите сразу к уроку, его тоже можно открыть.",
                 reply_markup=choice_keyboard(True, upcoming),
             )
             return
@@ -328,7 +328,7 @@ async def show_today(message: Message, db: Database, user: dict, settings: Setti
         need = pass_mark(8)
         await message.answer(
             f"Неделя {week} позади. Перед следующей — короткий зачёт по трём урокам: "
-            f"8 вопросов, сдать нужно {need}.",
+            f"8 вопросов. Чтобы пройти дальше, нужно правильно ответить хотя бы на {need}.",
             reply_markup=exam_keyboard(week),
         )
         return
@@ -353,7 +353,7 @@ async def show_review(message: Message, db: Database, user: dict, settings: Sett
     await db.set_scold_waiting(user["telegram_id"], False)
     queued = await due_cards(db, user, 6)
     if queued:
-        await message.answer("Давайте повторим то, что уже пора освежить.")
+        await message.answer("Давайте вернёмся к знакомым словам и фразам. Попробуйте вспомнить ответ самостоятельно, а я помогу с разбором.")
         await begin_quiz(message, db, user, "review", queued, None, settings)
         return
     level, done, _ = await course_state(db, user)
@@ -421,15 +421,15 @@ async def finish_quiz(message: Message, db: Database, user: dict, quiz: dict, se
         passed = score >= need
         await db.save_lesson_result(user["telegram_id"], then_lesson, score, total, passed)
         if passed:
-            tail = "Где ошиблись — вернётся в «Повторение»." if score < total else "Ни одной ошибки."
+            tail = "Задания, в которых были ошибки, я добавила в «Повторение» — мы к ним ещё вернёмся." if score < total else "Вы справились со всеми заданиями без ошибок."
             await message.answer(
-                f"По уроку {score} из {total}. Урок засчитан.\n{tail}",
+                f"Вы правильно ответили на {score} из {total}. Урок пройден, можно двигаться дальше.\n{tail}",
                 reply_markup=after_lesson_keyboard(then_lesson, True),
             )
         else:
             await message.answer(
-                f"По уроку {score} из {total}. Чтобы засчитать, нужно {need} из {total}.\n"
-                "Давайте разберём, где промахнулись, и попробуем ещё раз.",
+                f"Сейчас получилось {score} из {total}. Для прохождения нужно {need} из {total}.\n"
+                "Предлагаю сначала разобрать трудные места, а затем повторить тест. Можно также перечитать урок.",
                 reply_markup=after_lesson_keyboard(then_lesson, False),
             )
         return
@@ -439,13 +439,13 @@ async def finish_quiz(message: Message, db: Database, user: dict, quiz: dict, se
         await db.save_exam(user["telegram_id"], level, exam_week, score, total, passed)
         if passed:
             await message.answer(
-                f"Зачёт недели {exam_week}: {score} из {total}. Сдан, неделю закрываем.",
+                f"Зачёт недели {exam_week} сдан: {score} из {total}. Теперь можно переходить к следующей неделе.",
                 reply_markup=after_exam_keyboard(exam_week, True),
             )
         else:
             await message.answer(
                 f"Зачёт недели {exam_week}: {score} из {total}, а нужно {need}. "
-                "Разберите промахи и сдайте ещё раз — следующая неделя откроется после этого.",
+                "Давайте ещё раз пройдём трудные места. После успешной повторной попытки откроется следующая неделя.",
                 reply_markup=after_exam_keyboard(exam_week, False),
             )
         return
@@ -458,9 +458,9 @@ async def finish_quiz(message: Message, db: Database, user: dict, quiz: dict, se
             markup = exam_keyboard(exam_week)
         else:
             markup = None
-        await message.answer(f"По промахам {score} из {total}. Теперь попробуйте тест ещё раз целиком.", reply_markup=markup)
+        await message.answer(f"Мы вернулись к ошибкам: сейчас получилось {score} из {total}. Когда будете готовы, пройдите тест целиком ещё раз.", reply_markup=markup)
         return
-    await message.answer(f"На повторе {score} из {total}.")
+    await message.answer(f"Повторение закончено: верных ответов {score} из {total}. К тому, что пока не запомнилось, мы ещё вернёмся.")
     if kind == "warmup" and then_lesson:
         await send_lesson(message, then_lesson)
 
@@ -524,7 +524,7 @@ async def save_correction(
         return False
     if cards.normalize(transcript) == cards.normalize(correction_de):
         return False
-    prompt = f"Как сказать правильно?\n«{transcript[:200]}»"
+    prompt = f"Как бы вы исправили эту фразу?\n«{transcript[:200]}»"
     phrase_id = await db.add_phrase(user["telegram_id"], correction_de, correction_ru or correction_de, prompt, source)
     return await db.save_phrase(user["telegram_id"], phrase_id, _today(user).isoformat())
 
@@ -540,7 +540,7 @@ async def start(message: Message, db: Database, state: FSMContext) -> None:
         )
         return
     await state.set_state(Stage.name)
-    await message.answer("Как вас зовут?")
+    await message.answer("Я буду помогать вам с немецким: объяснять, давать задания и разбирать ответы. Как вас зовут?")
 
 
 @router.message(Stage.name)
@@ -554,8 +554,8 @@ async def save_name(message: Message, db: Database, state: FSMContext) -> None:
     await message.answer(
         (
             f"{user['name']}, запомнила. Это только ваш прогресс, никому его не показываю.\n\n"
-            "Начнём с A1: короткие уроки, в каждом правило, слова и как это звучит, потом тест. "
-            "Где ошибётесь, спрошу снова — завтра, потом через несколько дней. В конце недели небольшой зачёт. "
+            "Начнём с A1. В каждом уроке я объясню тему на примерах, предложу полезные слова и дам задания для практики. "
+            "Ошибки будем разбирать вместе, а сложные слова и фразы повторять с перерывами. После трёх уроков — небольшой зачёт. "
             "Дальше есть A2 и B1.\n\n"
             "«Поговорить» — просто разговор по теме урока. «Сценки» — как в жизни: Bürgeramt, врач, квартира. "
             "«Разговорник» — напишите по-русски, что хотите сказать, и я дам немецкую фразу.\n\n"
@@ -633,7 +633,7 @@ async def talk_cmd(message: Message, db: Database) -> None:
     await db.set_talk(user["telegram_id"], True)
     await db.set_scold_waiting(user["telegram_id"], False)
     await message.answer(
-        "Говорите как удобно: голосовым или текстом, по-немецки или по-русски. Отвечу голосом и напишу перевод.\n"
+        "Давайте поговорим. Напишите или запишите голосовое: можно начать с одной немецкой фразы. Если не хватает слов, добавьте по-русски — помогу выразить мысль и дам перевод.\n"
         "Когда захотите остановиться — «Закончить разговор».",
         reply_markup=main_keyboard(True),
     )
@@ -681,7 +681,7 @@ async def _read_voice(message: Message) -> bytes | None:
     if message.voice is None:
         return None
     if message.voice.duration and message.voice.duration > 60:
-        await message.answer("Минуты хватит. Пришлите покороче.")
+        await message.answer("Давайте попробуем запись до минуты: так я смогу внимательнее разобрать вашу фразу.")
         return None
     buffer = BytesIO()
     file = await message.bot.get_file(message.voice.file_id)
@@ -691,7 +691,7 @@ async def _read_voice(message: Message) -> bytes | None:
     await message.bot.download_file(file.file_path, buffer)
     audio = buffer.getvalue()
     if len(audio) > 2_000_000:
-        await message.answer("Слишком длинно. Скажите покороче.")
+        await message.answer("Попробуйте разделить рассказ на несколько коротких сообщений. Начнём с первой мысли.")
         return None
     return audio
 
@@ -718,11 +718,11 @@ async def on_voice(message: Message, db: Database, settings: Settings) -> None:
         await _answer_scold(message, db, settings, user, message.caption, audio)
         return
     if quiz is not None:
-        await message.answer("Сейчас тест — ответьте кнопкой или текстом. Говорить будем после.")
+        await message.answer("Сейчас открыто задание: выберите ответ кнопкой или напишите его, если это просит условие. После сможем поговорить.")
         return
     if not user["talk_active"]:
         await db.set_talk(user["telegram_id"], True)
-        await message.answer("Говорите, я слушаю.", reply_markup=main_keyboard(True))
+        await message.answer("Я слушаю. Начните с того, что хотите рассказать, а я помогу подобрать слова.", reply_markup=main_keyboard(True))
     audio = await _read_voice(message)
     if audio is None:
         return
@@ -839,8 +839,8 @@ async def quiz_start_cb(callback: CallbackQuery, db: Database, settings: Setting
     ids = cards.lesson_quiz(lesson_id)
     need = pass_mark(len(ids))
     await callback.message.answer(
-        f"В тесте {ru_count(len(ids), 'вопрос', 'вопроса', 'вопросов')}. "
-        f"Урок засчитаю, если верных будет хотя бы {need}."
+        f"Теперь попробуем применить тему: впереди {ru_count(len(ids), 'вопрос', 'вопроса', 'вопросов')}. "
+        f"Для прохождения нужно хотя бы {need} верных ответов. Не торопитесь: после каждого задания будет объяснение."
     )
     await begin_quiz(callback.message, db, user, "lesson", ids, lesson_id, settings)
 
@@ -859,7 +859,7 @@ async def dictation_cb(callback: CallbackQuery, db: Database, settings: Settings
         await callback.answer("Сначала напишите /start", show_alert=True)
         return
     await callback.answer()
-    await callback.message.answer("Диктант, три фразы из урока. Слушайте и напишите, что услышали.")
+    await callback.message.answer("Потренируем слух на трёх фразах из урока. Послушайте каждую запись и напишите, что услышали. Если темп быстрый, нажмите «Ещё раз, медленно».")
     await begin_quiz(callback.message, db, user, "practice", cards.of_kind(lesson_id, "d"), None, settings)
 
 
@@ -886,7 +886,7 @@ async def exam_cb(callback: CallbackQuery, db: Database, settings: Settings) -> 
     ids = cards.exam_quiz(WEEKS[level][week])
     await callback.message.answer(
         f"Зачёт недели {week}, {ru_count(len(ids), 'вопрос', 'вопроса', 'вопросов')}. "
-        f"Он сдан, если верных хотя бы {pass_mark(len(ids))}."
+        f"Для прохождения нужно хотя бы {pass_mark(len(ids))} верных ответов. Здесь собраны знакомые темы трёх уроков — попробуйте вспомнить их без подсказок."
     )
     await begin_quiz(callback.message, db, user, "exam", ids, None, settings, exam_week=week)
 
@@ -908,7 +908,7 @@ async def retry_cb(callback: CallbackQuery, db: Database, settings: Settings) ->
     missed = list(dict.fromkeys(cid for cid in missed if isinstance(cid, str)))
     await callback.answer()
     if not missed:
-        await callback.message.answer("Промахов нет — можно сразу пробовать ещё раз.")
+        await callback.message.answer("В этой попытке ошибок не было. Если хотите закрепить тему, можно пройти тест ещё раз.")
         return
     if target.startswith("w") and target[1:].isdigit():
         await begin_quiz(callback.message, db, user, "retry", missed, None, settings, exam_week=int(target[1:]))
@@ -948,7 +948,7 @@ async def answer_cb(callback: CallbackQuery, db: Database, settings: Settings) -
             await callback.answer("Такого варианта нет", show_alert=True)
             return
         correct = index == found["answer"]
-        await callback.answer("Да" if correct else "Не то")
+        await callback.answer("Верно" if correct else "Посмотрим объяснение")
         markup = None
         if not correct and settings.has_gemini:
             markup = explain_keyboard(card_id, index)
@@ -982,7 +982,7 @@ async def order_cb(callback: CallbackQuery, db: Database, settings: Settings) ->
         quiz["picked"] = picked
         if len(picked) == len(found["shuffled"]):
             correct = cards.grade_order(found, picked)
-            await callback.answer("Да" if correct else "Не то")
+            await callback.answer("Верно" if correct else "Посмотрим объяснение")
             feedback = order_result(correct, found, picked)
             await grade(callback.message, db, user, settings, quiz, found, correct, feedback, callback.message)
             return
@@ -1040,7 +1040,7 @@ async def explain_cb(callback: CallbackQuery, settings: Settings) -> None:
         text = await Gemini(settings).explain(question["prompt"], chosen, correct, question["why_ru"])
     except GeminiError:
         log.exception("explain failed")
-        await callback.message.answer("Сейчас не получилось разобрать подробнее. Короткое объяснение уже есть выше.")
+        await callback.message.answer("Сейчас не удалось подготовить дополнительный разбор. Выше есть объяснение ответа; можно также вернуться к правилу в уроке.")
         return
     await callback.message.answer(text)
 
