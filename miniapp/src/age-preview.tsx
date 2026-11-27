@@ -1,0 +1,29 @@
+import {useState} from "react";
+import {ages} from "./age-art";
+import {collection} from "./catalog";
+import {EggVisual} from "./egg-visual";
+import {stages} from "./growth";
+import {HorseMotion} from "./motion";
+import {destinations,LocationArt,LocationMotion} from "./places";
+
+const moods=[["look","Осмотр"],["walk","Шаг"],["trot","Рысь"],["gallop","Галоп"],["sniff","Знакомство"],["nuzzle","Ласка"],["eat","Кормление"],["shake","Грива"],["nap","Сон"]] as const;
+export function AgePreview(){
+  const [pet,setPet]=useState(2);
+  const [stage,setStage]=useState(0);
+  const [action,setAction]=useState("look");
+  const [location,setLocation]=useState(0);
+  const place=destinations[location];
+  return <main className="preview-review">
+    <header><strong>Brezel</strong><h1>Взросление питомцев</h1></header>
+    <label>Питомец<select value={pet} onChange={event=>setPet(Number(event.currentTarget.value))}>{collection.map((entry,id)=><option key={id} value={id}>{entry.name}{ages[id]?"":" · эскиз ожидается"}</option>)}</select></label>
+    <label>Локация<select value={location} onChange={event=>setLocation(Number(event.currentTarget.value))}>{destinations.map(([name],id)=><option key={id} value={id}>{name}</option>)}</select></label>
+    <section className="review-stage">
+      <div className="scenery"><LocationArt place={place}/></div><LocationMotion place={place}/>
+      <div className="review-actor"><HorseMotion index={pet} action={action} growth={stage}/></div>
+    </section>
+    <label>Действие<select value={action} onChange={event=>setAction(event.currentTarget.value)}>{moods.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+    <div className="age-options">{stages.map(([,name],i)=><button className="soft-action" key={name} aria-pressed={stage===i} onClick={()=>setStage(i)}><HorseMotion index={pet} action="look" growth={i}/>{name}</button>)}</div>
+    <div className="review-egg"><EggVisual index={pet} opening={false}/></div>
+    <a href="brezel-preview.html">Открыть макет игры</a>
+  </main>;
+}

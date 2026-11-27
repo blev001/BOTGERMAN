@@ -1,0 +1,163 @@
+import {useCallback, useEffect, useRef, useState} from "react";
+import {lessonGate,rareGoals} from "./catalog";
+import {destinations} from "./places";
+import {telegram} from "./telegram-host";
+
+export type Food = "hay"|"carrot"|"apple"|"oats"|"brezel";
+export type CareAction = "feed"|"play"|"pet"|"drink"|"clean"|"wash"|"groom"|"sleep"|"wake"|"walk"|"checkup";
+export type Dropping = {id:number;x:number;y:number};
+export type Needs = {satiety:number;mood:number;hydration:number;hygiene:number;energy:number;at:number;sleepUntil:number};
+export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number};
+export type Game = {
+  owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;
+  care:Record<number,Needs>;growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
+};
+export type Snapshot = {game:Game;study:StudyProgress;notifications:boolean;serverTime:number};
+type Operation =
+  | {op:"hatch"|"selectPet";pet:number}
+  | {op:"selectLocation";location:number}
+  | {op:"drop";x:number;y:number}
+  | {op:"selectSkin";skin:string}
+  | {op:"care";action:CareAction;food?:Food}
+  | {op:"notify";enabled:boolean};
+const storageKey="brezel-demo-v1";
+export const defaultNeeds=():Needs=>({satiety:72,mood:65,hydration:76,hygiene:80,energy:85,at:Date.now()/1000,sleepUntil:0});
+const time=()=>Math.floor(Date.now()/1000);
+const lessonTotals:Record<string,number>={A1:72,A2:72,B1:72};
+export {lessonTotals};
+
+export async function request<T>(path:string,body?:object):Promise<T> {
+  const response=await fetch(path,{
+    method:body?"POST":"GET",
+    headers:{"X-Telegram-Init-Data":telegram()?.initData??"","Content-Type":"application/json"},
+    body:body===undefined?undefined:JSON.stringify(body),
+  });
+  const output=await response.json();
+  if(!response.ok) throw Error(output.error||"Не удалось загрузить данные.");
+  return output;
+}
+
+function demoInitial():Snapshot {
+  const motion=location.hash==="#motion";
+  return {game:{owned:motion?[31]:[],eggs:motion?[]:[Math.floor(Math.random()*30)],active:motion?31:null,location:0,skins:{},care:motion?{31:defaultNeeds()}:{},growth:{},mess:{},readyForMess:{},foods:[],cleans:0,balls:0,drinks:0,grooms:0,sleeps:0,inventory:{hay:3,carrot:2,apple:1,oats:2,brezel:1}},
+    study:{completed:0,total:216,levels:{A1:0,A2:0,B1:0},level:"A1",exams:0,perfectExams:0,due:0,streak:0},notifications:false,serverTime:time()};
+}
+function demoRead():Snapshot {
+  if(location.hash==="#motion")return demoInitial();
+  try {const value=localStorage.getItem(storageKey);if(value) return JSON.parse(value);}
+  catch { /* preview can run without storage */ }
+  return demoInitial();
+}
+function demoSave(state:Snapshot) {
+  try {if(location.hash!=="#motion")localStorage.setItem(storageKey,JSON.stringify(state));}
+  catch { /* preview can run without storage */ }
+}
+export function goalCounts(game:Game,study:StudyProgress) {
+  const n=study.completed;
+  return [study.perfectExams,game.foods.length,game.cleans,game.balls,game.drinks,n,game.grooms,n,n,n,n,n,n,n,n,study.exams,n];
+}
+function demoRewards(state:Snapshot) {
+  const {game,study}=state;
+  const reserved=new Set([...game.owned,...game.eggs]);
+  const ordinary=[...Array(30).keys()].filter(id=>!reserved.has(id));
+  const entitled=1+Math.max(0,Math.floor((study.completed-12)/7)+1);
+  for(let i=reserved.size-[...reserved].filter(id=>id>=30).length;i<entitled&&ordinary.length;i++) {
+    game.eggs.push(ordinary.splice(Math.floor(Math.random()*ordinary.length),1)[0]);
+  }
+  goalCounts(game,study).forEach((value,idx)=>{if(value>=rareGoals[idx].target&&study.completed>=lessonGate(rareGoals[idx])&&!reserved.has(idx+30))game.eggs.push(idx+30);});
+}
+function demoGame(previous:Snapshot,op:Operation):Snapshot {
+  const state=structuredClone(previous);
+  state.serverTime=time();
+  const {game,study}=state;
+  game.mess??={};game.readyForMess??={};
+  if(op.op==="hatch"&&game.eggs.includes(op.pet)){
+    game.growth??={};game.growth[op.pet]=0;game.readyForMess[op.pet]=time()+22;
+    game.eggs=game.eggs.filter(id=>id!==op.pet);game.owned.push(op.pet);game.active=op.pet;game.care[op.pet]=defaultNeeds();
+  }
+  if(op.op==="selectPet"&&game.owned.includes(op.pet))game.active=op.pet;
+  if(op.op==="selectLocation"&&destinations[op.location]?.[1]<=study.completed)game.location=op.location;
+  if(op.op==="notify")state.notifications=op.enabled;
+  if(game.active!==null) {
+    const key=game.active+":"+game.location;
+    if(op.op==="drop"&&(game.mess[key]?.length??0)<3&&(game.readyForMess[game.active]??0)<=time()){
+      (game.mess[key]??=[]).push({id:time(),x:op.x,y:op.y});game.readyForMess[game.active]=time()+66;
+    }
+    if(op.op==="selectSkin")game.skins[game.active]=op.skin;
+    if(op.op==="care") {
+      const needs=game.care[game.active]??=defaultNeeds();
+      if(op.action==="sleep"){needs.sleepUntil=time()+1800;game.sleeps++;}
+      if(op.action==="wake"){needs.sleepUntil=0;needs.energy+=8;}
+      if(op.action==="drink"){needs.hydration+=36;game.drinks++;}
+      if(op.action==="groom"){needs.hygiene+=12;needs.mood+=13;game.grooms++;}
+      if(op.action==="wash"||op.action==="clean"){needs.hygiene+=30;if(op.action==="clean"&&game.mess[key]?.length){delete game.mess[key];game.cleans++;}}
+      if(op.action==="play"){needs.mood+=16;needs.energy-=6;game.balls++;}
+      if(op.action==="pet"||op.action==="walk")needs.mood+=8;
+      if(op.action==="feed"&&op.food&&game.inventory[op.food]>0) {
+        game.inventory[op.food]--;
+        if(!game.foods.includes(op.food))game.foods.push(op.food);
+        needs.satiety+=18;needs.mood+=8;
+      }
+      for(const key of ["mood","satiety","hygiene","energy","hydration"] as const)needs[key]=Math.min(100,Math.max(0,needs[key]));
+    }
+  }
+  demoRewards(state);
+  return state;
+}
+
+export function useGame() {
+  const live=Boolean(telegram()?.initData);
+  const [data,setData]=useState<Snapshot|null>(()=>live?null:demoRead());
+  const [error,setError]=useState("");
+  const current=useRef(data);
+  const queue=useRef<Promise<unknown>>(Promise.resolve());
+  const replace=useCallback((next:Snapshot)=>{
+    current.current=next;setData(next);if(!live)demoSave(next);
+    return next;
+  },[live]);
+  const refresh=useCallback(()=>{
+    const sync=async()=>{
+      if(!live)return current.current;
+      try {setError("");return replace(await request<Snapshot>("/api/game"));}
+      catch(problem){setError((problem as Error).message);return null;}
+    };
+    const update=queue.current.then(sync);
+    queue.current=update;
+    return update;
+  },[live,replace]);
+  useEffect(()=>{
+    if(!live){if(current.current)demoSave(current.current);return;}
+    void refresh();
+    const sync=()=>{if(!document.hidden)void refresh();};
+    document.addEventListener("visibilitychange",sync);
+    const timer=setInterval(sync,60_000);
+    return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",sync);};
+  },[live,refresh]);
+  const apply=useCallback((operation:Operation)=>{
+    const perform=async()=>{
+      try{
+        setError("");
+        const next=live?await request<Snapshot>("/api/game",operation):demoGame(current.current!,operation);
+        return replace(next);
+      }catch(problem){setError((problem as Error).message);return null;}
+    };
+    const update=queue.current.then(perform);
+    queue.current=update;
+    return update;
+  },[live,replace]);
+  function completeDemo() {
+    if(live||!current.current)return;
+    const next=structuredClone(current.current);
+    const number=next.study.completed=Math.min(216,next.study.completed+1);
+    next.study.levels={A1:Math.min(72,number),A2:Math.max(0,Math.min(72,number-72)),B1:Math.max(0,number-144)};
+    if(number>0)next.study.streak=1;
+    next.study.level=number>=144?"B1":number>=72?"A2":"A1";
+    if(next.game.active!==null){
+      const growth=next.game.growth??={};
+      growth[next.game.active]=Math.min(126,(growth[next.game.active]??0)+1);
+    }
+    demoRewards(next);
+    replace(next);
+  }
+  return {data,refresh,error,apply,live,completeDemo};
+}

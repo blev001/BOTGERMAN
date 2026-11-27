@@ -2,14 +2,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from aiogram import Bot, Dispatcher
 from aiogram import BaseMiddleware
-from aiogram.exceptions import TelegramForbiddenError
+from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import CallbackQuery, Message, TelegramObject
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, TelegramObject, WebAppInfo
+from aiohttp import web
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
@@ -20,6 +24,8 @@ from app.db import Database
 from app.extras import router as extras_router
 from app.handlers import router
 from app.keyboards import start_keyboard
+from app.miniapp import create_app
+from app.miniapp_game import claim_notification, init_game_tables, pending_notifications
 from app.plan import WEEKS, level_name, next_step
 from app.progress import missed_days, should_scold
 from app.render import MENU_ALL, reminder_body, scold_pack, streak_for_reminder, weekly_summary_text
@@ -152,6 +158,18 @@ async def scold_all(bot: Bot, db: Database, settings: Settings) -> None:
             await db.mark_scolded(user["telegram_id"], today.isoformat())
 
 
+async def remind_pet_care(bot: Bot, db: Database, settings: Settings, url: str) -> None:
+    now = int(time.time())
+    markup = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Открыть двор", web_app=WebAppInfo(url=url))],
+    ]) if url.startswith("https://") else None
+    for telegram_id, message in await pending_notifications(db, now):
+        if settings.allowed_ids and telegram_id not in settings.allowed_ids:
+            continue
+        if await claim_notification(db, telegram_id, now):
+            await _send(bot, telegram_id, message, markup)
+
+
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     settings = load_settings()
@@ -163,6 +181,7 @@ async def main() -> None:
     await db.connect()
     if db.new_exam_table:
         await db.backfill_exams(WEEKS)
+    await init_game_tables(db)
     bot = Bot(token=settings.bot_token)
     dispatcher = Dispatcher(storage=MemoryStorage())
     middleware = ContextMiddleware(db, settings)
@@ -174,12 +193,37 @@ async def main() -> None:
     scheduler = AsyncIOScheduler()
     scheduler.add_job(remind_all, CronTrigger(second=10), args=[bot, db])
     scheduler.add_job(scold_all, CronTrigger(second=25), args=[bot, db, settings])
-    scheduler.start()
-    log.info("bot started, gemini=%s", "on" if settings.has_gemini else "off")
+    index = Path(os.getenv("MINIAPP_INDEX", "miniapp/dist/index.html"))
+    runner = None
+    miniapp_url = os.getenv("MINIAPP_URL", "").strip()
     try:
+        if index.is_file():
+            runner = web.AppRunner(create_app(settings, index=index), access_log=None)
+            await runner.setup()
+            port = int(os.getenv("MINIAPP_PORT", "80" if os.getenv("AMVERA") == "1" else "8080"))
+            await web.TCPSite(runner, "0.0.0.0", port).start()
+            log.info("Brezel Mini App listening on port %s", port)
+            scheduler.add_job(
+                remind_pet_care, CronTrigger(minute="*/10", second=40),
+                args=[bot, db, settings, miniapp_url], max_instances=1,
+            )
+            if miniapp_url.startswith("https://"):
+                try:
+                    current_menu = await bot.get_chat_menu_button()
+                    if not isinstance(current_menu, MenuButtonWebApp) or current_menu.web_app.url != miniapp_url:
+                        await bot.set_chat_menu_button(
+                            menu_button=MenuButtonWebApp(text="Brezel", web_app=WebAppInfo(url=miniapp_url)),
+                        )
+                except TelegramAPIError:
+                    log.warning("Telegram did not accept the Brezel Mini App menu configuration")
+        scheduler.start()
+        log.info("bot started, gemini=%s", "on" if settings.has_gemini else "off")
         await dispatcher.start_polling(bot)
     finally:
-        scheduler.shutdown(wait=False)
+        if scheduler.running:
+            scheduler.shutdown(wait=False)
+        if runner is not None:
+            await runner.cleanup()
         await db.close()
         await bot.session.close()
 

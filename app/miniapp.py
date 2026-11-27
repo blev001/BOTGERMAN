@@ -1,0 +1,422 @@
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import hmac
+import json
+import re
+import time
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import TypedDict
+from urllib.parse import parse_qsl
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import aiosqlite
+from aiohttp import web
+
+from app.config import Settings, load_settings
+from app.db import Database
+from app.gemini import Gemini, GeminiError
+from app.miniapp_game import (
+    GROWTH_THRESHOLDS, GameError, apply_game, effective_needs, init_game_tables, local_now, read_game, refresh_rewards,
+    save_game, study_progress,
+)
+from app.miniapp_study import (
+    StudyError, init_study_table, read_study, save_study, start_study, study_view, submit_study,
+)
+
+MAX_AGE_SECONDS = 3600
+MAX_TURNS = 8
+MAX_MESSAGE_LENGTH = 500
+
+
+@dataclass(frozen=True)
+class Scene:
+    role: str
+    task: str
+    register: str
+    opening_de: str
+    opening_ru: str
+    hint_de: str
+
+
+SCENES = {
+    "chat": Scene(
+        "Лошадь из Brezel, дружелюбный собеседник. Обсуди день ученика, увлечения или прогулку.",
+        "Поддержать короткий разговор по-немецки.", "du",
+        "Hallo! Wie geht es dir heute?", "Привет! Как у тебя сегодня дела?",
+        "Mir geht es gut. Und dir?",
+    ),
+    "meet": Scene(
+        "Новый знакомый на языковом курсе.", "Поздороваться, представиться и сказать, откуда ты.", "du",
+        "Hallo, ich bin Mia. Wie heißt du?", "Привет, я Миа. Как тебя зовут?",
+        "Ich heiße Lena.",
+    ),
+    "bakery": Scene(
+        "Продавец в немецкой пекарне.", "Заказать выпечку, узнать цену и вежливо попрощаться.", "Sie",
+        "Guten Morgen! Was darf es sein?", "Доброе утро! Что желаете?",
+        "Ich hätte gern eine Brezel.",
+    ),
+    "station": Scene(
+        "Сотрудник билетной кассы на вокзале.", "Купить билет до Берлина и спросить о времени отправления.", "Sie",
+        "Guten Tag! Wohin möchten Sie fahren?", "Добрый день! Куда вы хотите поехать?",
+        "Eine Fahrkarte nach Berlin, bitte.",
+    ),
+}
+
+
+class Turn(TypedDict):
+    user: str
+    de: str
+    ru: str
+    hint: str
+    correction: str
+    summary: str
+    done: bool
+
+
+class Session(TypedDict):
+    revision: int
+    turns: list[Turn]
+
+
+def verified_user(init_data: str, token: str, *, now: int | None = None) -> dict | None:
+    if not token or not init_data or len(init_data) > 8192:
+        return None
+    try:
+        pairs = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True, errors="strict", max_num_fields=24)
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            return None
+        received = fields.pop("hash")
+        if not re.fullmatch("[0-9a-f]{64}", received):
+            return None
+        check = "\n".join(f"{key}={fields[key]}" for key in sorted(fields))
+        secret = hmac.digest(b"WebAppData", token.encode(), "sha256")
+        expected = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, received):
+            return None
+        timestamp = int(fields["auth_date"])
+        age = (int(time.time()) if now is None else now) - timestamp
+        if not -60 <= age <= MAX_AGE_SECONDS:
+            return None
+        user = json.loads(fields["user"])
+        if not isinstance(user, dict) or type(user.get("id")) is not int or not 0 < user["id"] < 2**52:
+            return None
+        return user
+    except (KeyError, ValueError, UnicodeError):
+        return None
+
+
+def user_day(user: dict) -> str:
+    try:
+        zone = ZoneInfo(user["timezone"])
+    except (KeyError, TypeError, ZoneInfoNotFoundError):
+        zone = ZoneInfo("Europe/Moscow")
+    return datetime.now(zone).date().isoformat()
+
+
+def normalize_turn(message: str, response: dict, *, last: bool) -> Turn:
+    def line(field: str, maximum: int = 350) -> str:
+        value = response.get(field)
+        return value.strip()[:maximum] if isinstance(value, str) else ""
+
+    return {
+        "user": message,
+        "de": line("reply_de"),
+        "ru": line("reply_ru"),
+        "hint": line("hint_de"),
+        "correction": line("correction_ru"),
+        "summary": line("summary_ru", 500),
+        "done": last or response.get("done") is True,
+    }
+
+
+def reply_error(status: int, error: str) -> web.Response:
+    return web.json_response({"error": error}, status=status)
+
+
+def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini | None = None) -> web.Application:
+    database = Database(settings.db_path)
+    provider = gemini if gemini is not None else Gemini(settings)
+    locks = tuple(asyncio.Lock() for _ in range(64))
+    html = index.read_text(encoding="utf-8") if index is not None else None
+    if html is not None:
+        html = html.replace(
+            "</head>", '<script src="https://telegram.org/js/telegram-web-app.js"></script></head>', 1,
+        )
+
+    async def storage(app: web.Application):
+        await database.connect()
+        try:
+            await database.db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS miniapp_horse_talk (
+                    telegram_id INTEGER NOT NULL REFERENCES users(telegram_id),
+                    scene TEXT NOT NULL,
+                    revision INTEGER NOT NULL,
+                    turns TEXT NOT NULL,
+                    PRIMARY KEY (telegram_id, scene)
+                )
+                """
+            )
+            await database.db.commit()
+            await init_game_tables(database)
+            await init_study_table(database)
+            yield
+        finally:
+            await database.close()
+
+    async def read_dialogue(telegram_id: int, scene: str) -> Session:
+        cursor = await database.db.execute(
+            "SELECT revision, turns FROM miniapp_horse_talk WHERE telegram_id = ? AND scene = ?",
+            (telegram_id, scene),
+        )
+        row = await cursor.fetchone()
+        return {"revision": row["revision"], "turns": json.loads(row["turns"])} if row else {"revision": 0, "turns": []}
+
+    async def write_dialogue(telegram_id: int, scene: str, previous: int, turns: list[Turn]) -> bool:
+        cursor = await database.db.execute(
+            """
+            INSERT INTO miniapp_horse_talk (telegram_id, scene, revision, turns)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (telegram_id, scene) DO UPDATE SET revision = excluded.revision, turns = excluded.turns
+            WHERE miniapp_horse_talk.revision = excluded.revision - 1
+            """,
+            (telegram_id, scene, previous + 1, json.dumps(turns, ensure_ascii=False)),
+        )
+        await database.db.commit()
+        return cursor.rowcount == 1
+
+    def respond(scene: Scene, session: Session) -> web.Response:
+        return web.json_response(
+            {
+                **session,
+                "opening": {"de": scene.opening_de, "ru": scene.opening_ru, "hint": scene.hint_de},
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
+    def authorized(request: web.Request) -> tuple[dict | None, web.Response | None]:
+        user = verified_user(request.headers.get("X-Telegram-Init-Data", ""), settings.bot_token)
+        if user is None:
+            return None, reply_error(401, "Открой Brezel заново в Telegram.")
+        if settings.allowed_ids and user["id"] not in settings.allowed_ids:
+            return None, reply_error(403, "Этот аккаунт не имеет доступа к Brezel.")
+        return user, None
+
+    async def get_profile(user: dict) -> dict:
+        telegram_id = user["id"]
+        profile = await database.get_user(telegram_id)
+        if profile is not None:
+            return profile
+        name = user.get("first_name")
+        try:
+            return await database.create_user(
+                telegram_id, name.strip()[:64] if isinstance(name, str) and name.strip() else "Ученик",
+            )
+        except aiosqlite.IntegrityError:
+            profile = await database.get_user(telegram_id)
+            if profile is None:
+                raise
+            return profile
+
+    async def game_route(request: web.Request) -> web.Response:
+        user, rejection = authorized(request)
+        if rejection is not None:
+            return rejection
+        assert user is not None
+        telegram_id = user["id"]
+        body: dict = {}
+        if request.method == "POST":
+            try:
+                incoming = await request.json()
+                if not isinstance(incoming, dict):
+                    raise ValueError
+                body = incoming
+            except (ValueError, UnicodeError):
+                return reply_error(400, "Не удалось прочитать действие.")
+        async with locks[telegram_id % len(locks)]:
+            profile = await get_profile(user)
+            now = int(time.time())
+            progress = await study_progress(database, profile, now)
+            game, notifications = await read_game(database, telegram_id)
+            day = local_now(profile, now).date().isoformat()
+            refresh_rewards(game, progress, day)
+            if request.method == "POST":
+                if body.get("op") == "notify":
+                    if type(body.get("enabled")) is not bool:
+                        return reply_error(400, "Выбери настройку уведомлений.")
+                    notifications = body["enabled"]
+                else:
+                    try:
+                        apply_game(game, progress, body, now)
+                    except GameError as error:
+                        return reply_error(409, str(error))
+                    refresh_rewards(game, progress, day)
+            await save_game(database, telegram_id, game, notifications)
+            snapshot = {**game, "care": {key: effective_needs(value, now) for key, value in game["care"].items()}}
+            return web.json_response(
+                {"game": snapshot, "study": progress, "notifications": notifications, "serverTime": now},
+                headers={"Cache-Control": "no-store"},
+            )
+
+    async def study_route(request: web.Request) -> web.Response:
+        user, rejection = authorized(request)
+        if rejection is not None:
+            return rejection
+        assert user is not None
+        telegram_id = user["id"]
+        async with locks[telegram_id % len(locks)]:
+            quiz = await read_study(database, telegram_id)
+            if request.method == "GET":
+                return web.json_response({"study": study_view(quiz)}, headers={"Cache-Control": "no-store"})
+            try:
+                body = await request.json()
+                if not isinstance(body, dict):
+                    raise ValueError
+            except (ValueError, UnicodeError):
+                return reply_error(400, "Не удалось прочитать ответ.")
+            profile = await get_profile(user)
+            today = user_day(profile)
+            met_growth = False
+            try:
+                if body.get("op") == "start":
+                    mode = body.get("mode", "course")
+                    if mode not in ("course", "review"):
+                        raise StudyError("Выбери занятие.")
+                    quiz = await start_study(database, profile, mode, today)
+                elif body.get("op") == "answer":
+                    if not quiz or body.get("id") != quiz["id"] or type(body.get("position")) is not int or body["position"] != quiz["position"]:
+                        return reply_error(409, "Задание уже изменилось. Открой урок снова.")
+                    await submit_study(database, settings, provider, profile, quiz, body.get("answer"), today)
+                    result = study_view(quiz)
+                    met_growth = bool(result and result["passed"] and quiz["kind"] in ("lesson", "review"))
+                else:
+                    raise StudyError("Выбери занятие.")
+            except StudyError as error:
+                return reply_error(409, str(error))
+            game, notifications = await read_game(database, telegram_id) if met_growth else (None, False)
+            if game is not None and game["active"] is not None:
+                key = str(game["active"])
+                growth = game["growth"]
+                growth[key] = min(GROWTH_THRESHOLDS[-1], growth.get(key, 0) + 1)
+                await save_game(database, telegram_id, game, notifications, commit=False)
+                await save_study(database, telegram_id, quiz, commit=False)
+                await database.db.commit()
+            else:
+                await save_study(database, telegram_id, quiz)
+            return web.json_response({"study": study_view(quiz)}, headers={"Cache-Control": "no-store"})
+
+    async def horse_talk(request: web.Request) -> web.Response:
+        user, rejection = authorized(request)
+        if rejection is not None:
+            return rejection
+        assert user is not None
+        telegram_id = user["id"]
+        scene_id = request.match_info["scene"]
+        scene = SCENES.get(scene_id)
+        if scene is None:
+            return reply_error(404, "Сцена не найдена.")
+        if request.method == "GET":
+            return respond(scene, await read_dialogue(telegram_id, scene_id))
+
+        try:
+            body = await request.json()
+        except (ValueError, UnicodeError):
+            return reply_error(400, "Не удалось прочитать реплику.")
+        if not isinstance(body, dict) or type(body.get("revision")) is not int or body["revision"] < 0:
+            return reply_error(400, "Сначала открой сцену.")
+        revision = body["revision"]
+        reset = body.get("reset") is True
+        message = body.get("text")
+        if not reset and (not isinstance(message, str) or not 1 <= len(message.strip()) <= MAX_MESSAGE_LENGTH):
+            return reply_error(400, "Напиши от 1 до 500 символов.")
+
+        async with locks[telegram_id % len(locks)]:
+            session = await read_dialogue(telegram_id, scene_id)
+            if session["revision"] != revision:
+                return reply_error(409, "Диалог обновился. Открой его ещё раз.")
+            profile = await get_profile(user)
+
+            if reset:
+                if not await write_dialogue(telegram_id, scene_id, revision, []):
+                    return reply_error(409, "Диалог обновился. Открой его ещё раз.")
+                return respond(scene, {"revision": revision + 1, "turns": []})
+
+            turns = session["turns"]
+            if len(turns) >= MAX_TURNS or (turns and turns[-1]["done"]):
+                return reply_error(409, "Сцена закончилась. Начни новый разговор.")
+            if not settings.has_gemini:
+                return reply_error(503, "Живой разговор сейчас недоступен.")
+            if not await database.reserve_ai(telegram_id, user_day(profile), settings.gemini_daily_limit):
+                return reply_error(429, "Дневной лимит разговоров исчерпан.")
+
+            history = [{"role": "assistant", "content": scene.opening_de}]
+            for turn in turns[-4:]:
+                history.extend((
+                    {"role": "user", "content": turn["user"]},
+                    {"role": "assistant", "content": turn["de"]},
+                ))
+            level = profile.get("level")
+            if level not in ("A1", "A2", "B1"):
+                level = "A1"
+            try:
+                output = await provider.roleplay(
+                    profile["name"], {"role": scene.role, "task_ru": scene.task, "register": scene.register},
+                    level, history, message.strip(), None,
+                )
+            except GeminiError:
+                return reply_error(502, "Лошадь не смогла ответить. Попробуй ещё раз.")
+            turn = normalize_turn(message.strip(), output, last=len(turns) + 1 >= MAX_TURNS)
+            if not turn["de"] or not turn["ru"]:
+                return reply_error(502, "Ответ пришёл не полностью. Попробуй ещё раз.")
+            updated = [*turns, turn]
+            if not await write_dialogue(telegram_id, scene_id, revision, updated):
+                return reply_error(409, "Диалог обновился. Открой его ещё раз.")
+            return respond(scene, {"revision": revision + 1, "turns": updated})
+
+    async def home(_: web.Request) -> web.Response:
+        if html is None:
+            return web.json_response({"service": "Brezel Horse Talk"})
+        response = web.Response(text=html, content_type="text/html")
+        response.enable_compression()
+        return response
+
+    async def health(_: web.Request) -> web.Response:
+        return web.json_response({"service": "brezel-miniapp", "frontend": html is not None}, status=200 if html is not None else 503)
+
+    app = web.Application(client_max_size=24 * 1024)
+    app.cleanup_ctx.append(storage)
+    app.router.add_get("/", home)
+    app.router.add_get("/healthz", health)
+    app.router.add_get("/api/horse-talk/{scene}", horse_talk, allow_head=False)
+    app.router.add_post("/api/horse-talk/{scene}", horse_talk)
+    app.router.add_get("/api/game", game_route, allow_head=False)
+    app.router.add_post("/api/game", game_route)
+    app.router.add_get("/api/study", study_route, allow_head=False)
+    app.router.add_post("/api/study", study_route)
+    if index is not None:
+        app.router.add_static("/assets", index.parent)
+    return app
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--index", type=Path)
+    args = parser.parse_args()
+    if args.index is not None and not args.index.is_file():
+        parser.error("HTML Mini App не найден")
+    settings = load_settings()
+    if not settings.bot_token:
+        parser.error("BOT_TOKEN не задан")
+    web.run_app(create_app(settings, index=args.index), host=args.host, port=args.port, access_log=None)
+
+
+if __name__ == "__main__":
+    main()

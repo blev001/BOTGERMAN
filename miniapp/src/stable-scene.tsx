@@ -1,0 +1,235 @@
+import { useEffect, useRef, useState } from "react";
+import { HorseMotion } from "./motion";
+import { HorseTalk } from "./horse-talk";
+import { FoodArt } from "./egg-visual";
+import type { CareAction, Dropping, Needs } from "./game-client";
+import { findPlace, LocationArt, LocationMotion } from "./places";
+import { collection } from "./catalog";
+
+const actions = {
+  look:"Осматривается", walk:"Гуляет", graze:"Пасётся", rest:"Отдыхает", poop:"Справляет нужду",
+  eat:"Жуёт", pet:"Радуется ласке", play:"Гоняется за мячом", clean:"Площадка чистая",
+  trot:"Бежит рысью", gallop:"Резвится галопом", sniff:"Принюхивается", tail:"Машет хвостом",
+  ears:"Шевелит ушами", shake:"Встряхивает гривой", stretch:"Потягивается", drink:"Пьёт воду",
+  groom:"Подставляет шею под щётку", call:"Идёт на зов", prance:"Переступает копытами",
+  scratch:"Чешет шею", nap:"Дремлет", roll:"Валяется в траве", blink:"Моргает",
+  nod:"Кивает", nuzzle:"Тянется к руке", sidestep:"Шагает в сторону", perk:"Поднимает уши",
+} as const;
+type Action = keyof typeof actions;
+const foods = {
+  hay: {name:"Сено", reaction:"Опускает голову к сену"},
+  carrot: {name:"Морковь", reaction:"Хрустит морковкой"},
+  apple: {name:"Яблоко", reaction:"Откусывает яблоко"},
+  oats: {name:"Овёс", reaction:"Жуёт овёс"},
+  brezel: {name:"Брецель", reaction:"Тянется за брецелем"},
+} as const;
+type Food = keyof typeof foods;
+type Treat = Exclude<Food,"hay">;
+const treatIds: Treat[] = ["carrot","apple","oats","brezel"];
+const touchZones = {
+  muzzle:{name:"Погладить морду", moves:["sniff","nod","nuzzle"]},
+  mane:{name:"Погладить гриву", moves:["ears","groom","shake"]},
+  flank:{name:"Погладить бок", moves:["pet","sidestep","stretch"]},
+  tail:{name:"Коснуться хвоста", moves:["tail","sidestep","perk"]},
+} as const satisfies Record<string,{name:string;moves:readonly Action[]}>;
+type Zone = keyof typeof touchZones;
+const touchIds: Zone[] = ["muzzle","mane","flank","tail"];
+const rhythm: readonly Action[] = [
+  "look","look","walk","walk","walk","blink","sniff","sniff","graze","graze","ears","tail",
+  "trot","trot","prance","shake","stretch","scratch","rest","rest","nap","nap","nap","perk",
+  "gallop","gallop","gallop","sniff","roll","roll","drink","drink","shake","tail",
+];
+export type Care = {ticks:number;touches:Record<Zone,number>;position:{x:number;direction:number}};
+function initialCare():Care {
+  return {ticks:0,touches:{muzzle:0,mane:0,flank:0,tail:0},position:{x:50,direction:1}};
+}
+type StableProps = {breed:number;horse:string;location:string;needs:Needs;inventory:Record<Food,number>;skin:string;growth:number;growthLabel:string;
+  serverTime:number;droppings:readonly Dropping[];readyForMess:number;onDrop:(x:number,y:number)=>Promise<unknown>;
+  talkOpen:boolean;onTalk:(opened:boolean)=>void;onCare:(action:CareAction,food?:Food)=>void;memory:Record<string,Care>};
+type Command = {action:Action;until:number;food?:Food};
+const movement:Partial<Record<Action,number>>={walk:8,trot:14,gallop:23,play:19,call:10,sidestep:4,prance:2.5};
+const serverActions:Partial<Record<Action,CareAction>>={walk:"walk",play:"play",clean:"clean",groom:"groom",drink:"drink",pet:"pet",nap:"sleep"};
+
+export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,serverTime,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory}:StableProps) {
+  const [care,setCare] = useState(() => memory[horse] ?? initialCare());
+  const [command,setCommand] = useState<Command|null>(null);
+  const [ballThrow,setBallThrow] = useState(0);
+  const [feedMenu,setFeedMenu] = useState(false);
+  const place = findPlace(location);
+  const sceneRef=useRef<HTMLDivElement>(null);
+  const actorRef=useRef<HTMLDivElement>(null);
+  const route=useRef({...care.position,velocity:0,action:"look" as Action,speed:1});
+  const [clock,setClock]=useState(()=>Date.now());
+  const observedAt=useRef({serverTime,local:Date.now()});
+  if(observedAt.current.serverTime!==serverTime)observedAt.current={serverTime,local:Date.now()};
+  const sleeping=needs.sleepUntil>serverTime+Math.max(0,clock-observedAt.current.local)/1000;
+  const [pending,setPending]=useState<(Dropping&{location:string})|null>(null);
+  const dropBusy=useRef(false);
+  const blockedUntil=useRef(0);
+  const onDropRef=useRef(onDrop);
+  onDropRef.current=onDrop;
+  const localDroppings=droppings;
+  const currentDrop=pending?.location===location?pending:null;
+  const visibleDroppings=currentDrop?[...localDroppings,currentDrop]:localDroppings;
+  const serverNow=serverTime+Math.max(0,clock-observedAt.current.local)/1000;
+  const active = command && care.ticks < command.until ? command : null;
+  const cycle = care.ticks < rhythm.length ? care.ticks : (care.ticks + breed % 7) % rhythm.length;
+  const action = sleeping?"nap":active?.action ?? (currentDrop ? "poop" : rhythm[cycle]);
+  route.current.action=action;
+  const periodFactor=[.72,.80,.89,.94,1,1.05,1.03][growth]??1;
+  const animalFactor=breed===34?.57:breed===33||breed===42?.78:breed===30||breed===35?1.12:1;
+  route.current.speed=periodFactor*animalFactor;
+  const snack = active?.food;
+  const special = collection[breed]?.special;
+  const mood = sleeping?"Спит":needs.satiety<32?"Голоден":needs.hydration<28?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood>=65?"Всё хорошо":"Любопытствует";
+  const resting = action === "rest" || action === "nap";
+  const actionLabel = snack ? foods[snack].reaction : actions[action];
+
+  useEffect(()=>{
+    const actor=actorRef.current;
+    if(!actor)return;
+    const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
+    let last=0,id=0;
+    function animate(now:number){
+      if(actor) {
+        const state=route.current;
+        const interval=last?Math.min(.042,(now-last)/1000):0;
+        last=now;
+        const speed=reduce.matches?0:(movement[state.action]??0)*state.speed;
+        if(speed&&((state.x>71&&state.direction>0)||(state.x<29&&state.direction<0)))state.direction*=-1;
+        if(state.action==="call"&&Math.abs(state.x-50)>1)state.direction=state.x>50?-1:1;
+        const goal=state.action==="call"&&Math.abs(state.x-50)<=1?0:speed*state.direction;
+        state.velocity+=(goal-state.velocity)*(1-Math.exp(-interval*13));
+        actor.parentElement?.style.setProperty("--world-x",state.x+"%");
+        state.x=Math.max(27,Math.min(73,state.x+state.velocity*interval));
+        actor.style.setProperty("--actor-x",state.x+"%");
+        actor.dataset.face=state.direction<0?"left":"right";
+        care.position.x=state.x;
+        care.position.direction=state.direction;
+      }
+      id=requestAnimationFrame(animate);
+    }
+    id=requestAnimationFrame(animate);
+    return()=>cancelAnimationFrame(id);
+  },[]);
+  useEffect(()=>{
+    const timer=window.setInterval(()=>setClock(Date.now()),1000);
+    return()=>window.clearInterval(timer);
+  },[]);
+  useEffect(()=>{
+    const timer=window.setInterval(()=>{
+      if(!document.hidden)setCare(previous=>({...previous,ticks:previous.ticks+1}));
+    },1100);
+    return()=>window.clearInterval(timer);
+  },[]);
+  useEffect(()=>{
+    if(document.hidden||sleeping||active||dropBusy.current||localDroppings.length>=3||serverNow<Math.max(readyForMess,blockedUntil.current))return;
+    const stage=sceneRef.current?.getBoundingClientRect();
+    const actor=actorRef.current?.getBoundingClientRect();
+    if(!stage||!actor||stage.width<=0||stage.height<=0)return;
+    const facing=actorRef.current?.dataset.face;
+    const x=Math.max(10,Math.min(89,100*(actor.left+actor.width*(facing==="left"?.75:.25)-stage.left)/stage.width));
+    const y=Math.max(55,Math.min(88,100*(actor.bottom-actor.height*.11-stage.top)/stage.height));
+    dropBusy.current=true;
+    blockedUntil.current=serverNow+12;
+    setPending({id:-1,x,y,location});
+  },[serverNow,readyForMess,location,sleeping,active,localDroppings.length]);
+  useEffect(()=>{
+    if(!pending)return;
+    if(pending.location!==location){setPending(null);dropBusy.current=false;return;}
+    const timer=window.setTimeout(()=>{
+      void onDropRef.current(pending.x,pending.y).finally(()=>{setPending(null);dropBusy.current=false;});
+    },900);
+    return()=>window.clearTimeout(timer);
+  },[pending,location]);
+  useEffect(() => {memory[horse] = care;},[care,horse,memory]);
+
+  function interact(next:Action, actionOverride?:CareAction) {
+    const persist=actionOverride??serverActions[next];
+    if(sleeping&&persist!=="wake"&&persist!=="pet")return;
+    if(persist)onCare(persist);
+    if (next === "play") setBallThrow(previous => previous+1);
+    setCommand({action:next,until:care.ticks+(next==="walk"||next==="play"||next==="gallop"?5:3)});
+  }
+
+  function touch(zone:Zone) {
+    onCare("pet");
+    const options = touchZones[zone].moves;
+    const next = resting ? (zone === "tail" ? "tail" : "ears") : options[(care.touches[zone]+breed)%options.length];
+    setCommand({action:next,until:care.ticks+2});
+    setCare(previous => ({
+      ...previous,
+      touches:{...previous.touches,[zone]:previous.touches[zone]+1},
+    }));
+  }
+  function feed(id:Food) {
+    if (sleeping||!inventory[id]) return;
+    onCare("feed",id);
+    setCommand({action:"eat",until:care.ticks+3,food:id});
+  }
+
+  return <section className="live-stable" aria-label="Уход за лошадью">
+    <div className="stable-scene" ref={sceneRef} data-action={action} data-weather={place[5]} data-art={breed>=6?"atlas":"legacy"} data-snack={snack} data-special={special} data-sleep={sleeping} data-skin={skin} data-growth={growth}>
+      <div className="scenery"><LocationArt place={place}/></div>
+      <LocationMotion place={place}/>
+      {visibleDroppings.map(item=><span key={item.id} className="manure-spot"
+        data-drop-id={item.id} data-falling={currentDrop?.id===item.id}
+        style={{left:item.x+"%",top:item.y+"%"}} aria-label="Навоз"/>)}
+      <div className="horse-actor" ref={actorRef}>
+        <HorseMotion index={breed} action={action} snack={snack} growth={growth} skin={skin} sleepingTouch={sleeping&&active?.action==="ears"}/>
+        {touchIds.map(zone=><button key={zone} type="button" className="touch-zone" data-zone={zone} onClick={()=>touch(zone)} aria-label={touchZones[zone].name} />)}
+        {resting&&<span className="sleep-note" aria-hidden="true">z</span>}
+      </div>
+      {resting&&sleeping&&<span className="night-wash" aria-hidden="true"/>}
+      {special==="stinky"&&<span className="tiny-odor" aria-hidden="true"><i/><i/><i/></span>}
+      {special==="mango"&&(snack||feedMenu)&&<span className="mango-shine" aria-hidden="true">✧</span>}
+      {action==="play"&&<button key={ballThrow} className="play-ball" type="button" aria-label="Покатить мяч" onClick={()=>interact("play")}/>}
+      {snack&&<span className="feed-tray" aria-hidden="true"><FoodArt name={snack}/></span>}
+      {action==="drink"&&<span className="water-bucket" aria-hidden="true"><FoodArt name="water"/></span>}
+      {["pet","nuzzle","groom"].includes(action)&&<span className="care-spark" aria-hidden="true">♥</span>}
+      {["trot","gallop","roll","shake","prance","scratch"].includes(action)&&<span className="dust-effect" aria-hidden="true"><i/><i/><i/></span>}
+      {action==="clean"&&<span className="clean-effect" aria-hidden="true">✦</span>}
+      <div className="scene-captions"><span className="scene-place">{location}</span><span className="scene-activity">{actionLabel}</span></div>
+    </div>
+    <div className="stable-toolbar">
+    <button type="button" className="talk-entry" onClick={()=>onTalk(true)}><span aria-hidden="true">•••</span> Поговорить</button>
+    {talkOpen&&<HorseTalk horse={horse} breed={breed} close={()=>onTalk(false)}/>}
+    <div className="care-summary">
+      <div className="pet-id"><strong>{horse.split(" · ")[0]}</strong>{horse.includes(" · ")&&<small>{horse.split(" · ")[1]}</small>}</div>
+      <span>{mood}</span>
+    </div>
+    <div className="care-meters">
+      <label>Сытость <meter aria-label="Сытость" min="0" max="100" value={needs.satiety}/></label>
+      <label>Настроение <meter aria-label="Настроение" min="0" max="100" value={needs.mood}/></label>
+      <label>Вода <meter aria-label="Вода" min="0" max="100" value={needs.hydration}/></label>
+      <label>Энергия <meter aria-label="Энергия" min="0" max="100" value={needs.energy}/></label>
+      <label>Чистота <meter aria-label="Чистота" min="0" max="100" value={needs.hygiene}/></label>
+      <div className="growth-chip">{growthLabel}</div>
+    </div>
+    <div className="care-buttons care-primary">
+      <button type="button" disabled={sleeping} onClick={()=>interact("walk")}><i className="care-icon" data-icon="walk" aria-hidden="true">↗</i>Гулять</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("play")}><i className="care-icon" data-icon="play" aria-hidden="true">●</i>Играть</button>
+      <button type="button" onClick={()=>interact("pet")}><i className="care-icon" data-icon="pet" aria-hidden="true">♥</i>Гладить</button>
+      <button type="button" onClick={()=>setFeedMenu(!feedMenu)} aria-expanded={feedMenu}><i className="care-icon" data-icon="food" aria-hidden="true">◈</i>Корм</button>
+      <button type="button" disabled={sleeping||!localDroppings.length} onClick={()=>interact("clean")}><i className="care-icon" data-icon="clean" aria-hidden="true">✦</i>Убрать{localDroppings.length>0&&<b aria-label={String(localDroppings.length)}>{localDroppings.length}</b>}</button>
+    </div>
+    {feedMenu&&<div className="feed-menu" role="group" aria-label="Корм и лакомства">
+      {(["hay",...treatIds] as Food[]).map(id=>{
+        const count = inventory[id];
+        return <button key={id} type="button" disabled={sleeping||!count} onClick={()=>feed(id)}>
+          <FoodArt name={id}/>{foods[id].name} <small>{count}</small>
+        </button>;
+      })}
+    </div>}
+    <details className="more-care"><summary>Ещё действия</summary><div className="care-buttons">
+      <button type="button" disabled={sleeping} onClick={()=>interact("groom")}>Расчесать</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("drink")}>Напоить</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("call")}>Позвать</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("gallop")}>Дать порезвиться</button>
+      <button type="button" onClick={()=>sleeping?interact("perk","wake"):interact("nap")}>{sleeping?"Разбудить":"Уложить спать"}</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("shake","wash")}>Помыть</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("look","checkup")}>Осмотреть</button>
+    </div></details>
+    </div>
+  </section>;
+}

@@ -1,0 +1,207 @@
+from __future__ import annotations
+
+import json
+import secrets
+from datetime import date
+
+from app import cards
+from app.config import Settings
+from app.course import BY_ID, LEVEL_ORDER, LEVELS
+from app.db import Database
+from app.gemini import Gemini, GeminiError
+from app.plan import WEEKS, level_name, next_step, pass_mark
+from app.progress import advance_streak
+
+
+class StudyError(ValueError):
+    pass
+
+
+async def init_study_table(database: Database) -> None:
+    await database.db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS miniapp_study (
+            telegram_id INTEGER PRIMARY KEY REFERENCES users(telegram_id),
+            state TEXT NOT NULL
+        )
+        """
+    )
+    await database.db.commit()
+
+
+async def read_study(database: Database, telegram_id: int) -> dict | None:
+    cursor = await database.db.execute("SELECT state FROM miniapp_study WHERE telegram_id=?", (telegram_id,))
+    row = await cursor.fetchone()
+    return json.loads(row["state"]) if row else None
+
+
+async def save_study(database: Database, telegram_id: int, quiz: dict, *, commit: bool = True) -> None:
+    await database.db.execute(
+        """
+        INSERT INTO miniapp_study (telegram_id,state) VALUES (?,?)
+        ON CONFLICT(telegram_id) DO UPDATE SET state=excluded.state
+        """,
+        (telegram_id, json.dumps(quiz, ensure_ascii=False)),
+    )
+    if commit:
+        await database.db.commit()
+
+
+async def start_study(database: Database, user: dict, mode: str, today: str) -> dict:
+    telegram_id = user["telegram_id"]
+    level = level_name(user.get("level"))
+    lesson = None
+    week = None
+    custom = {}
+    if mode == "review":
+        kind = "review"
+        ids = []
+        for uid in await database.review_ids(telegram_id, 5, today):
+            if cards.card(uid) is not None:
+                ids.append(uid)
+            elif uid.startswith("p.") and uid[2:].isdigit():
+                phrase = await database.get_phrase(telegram_id, int(uid[2:]))
+                if phrase is not None:
+                    custom[uid] = cards.phrase_card(phrase)
+                    ids.append(uid)
+        if not ids:
+            raise StudyError("На сегодня повторений нет.")
+    else:
+        done = await database.done_lesson_ids(telegram_id)
+        remaining_levels = [*LEVEL_ORDER[LEVEL_ORDER.index(level):], *LEVEL_ORDER[:LEVEL_ORDER.index(level)]]
+        for candidate in remaining_levels:
+            step = next_step(candidate, done, await database.passed_weeks(telegram_id, candidate))
+            if step:
+                level = candidate
+                break
+        else:
+            raise StudyError("Все уроки и зачёты пройдены. Можно повторить материал.")
+        kind, value = step
+        if kind == "exam":
+            week = int(value)
+            ids = cards.exam_quiz(WEEKS[level][week])
+        else:
+            lesson = str(value)
+            ids = cards.lesson_quiz(lesson)
+            if BY_ID[lesson].get("parent_id"):
+                practice = f"m.{lesson}.2"
+                position = LEVELS[level].index(BY_ID[lesson])
+                if position % 3 == 1:
+                    practice = f"d.{lesson}.0"
+                elif position % 3 == 2:
+                    practice = next(iter(cards.of_kind(lesson, "o")), practice)
+                ids = [f"m.{lesson}.1", practice, *ids]
+    return {
+        "id": secrets.token_urlsafe(15), "kind": kind, "level": level, "week": week, "lesson": lesson,
+        "cards": ids, "custom": custom, "position": 0, "score": 0, "feedback": None,
+    }
+
+
+def quiz_card(quiz: dict, uid: str) -> dict | None:
+    return cards.card(uid) or quiz.get("custom", {}).get(uid)
+
+
+def passed_study(quiz: dict) -> bool:
+    total = len(quiz["cards"])
+    if quiz["position"] < total:
+        return False
+    if quiz["kind"] == "lesson" and total == 3:
+        return quiz["feedback"]["correct"] and quiz["score"] >= 2
+    return quiz["score"] >= pass_mark(total)
+
+
+def study_view(quiz: dict | None) -> dict | None:
+    if quiz is None:
+        return None
+    ids = quiz["cards"]
+    index = quiz["position"]
+    complete = index >= len(ids)
+    result = {
+        "id": quiz["id"], "kind": quiz["kind"], "level": quiz["level"], "position": index,
+        "total": len(ids), "score": quiz["score"], "ended": complete,
+        "passed": passed_study(quiz),
+        "title": BY_ID[quiz["lesson"]]["title_ru"] if quiz["lesson"] else
+        (f"Зачёт · Неделя {quiz['week']}" if quiz["kind"] == "exam" else "Повторение"),
+        "feedback": quiz["feedback"], "card": None, "intro": None,
+    }
+    if quiz["lesson"] is not None and index == 0:
+        lesson = BY_ID[quiz["lesson"]]
+        result["intro"] = {"rule": lesson["grammar_ru"], "examples": lesson["examples"][:2]}
+    if not complete:
+        item = quiz_card(quiz, ids[index])
+        if item is not None:
+            result["card"] = {
+                "kind": item["kind"],
+                "prompt": item["prompt"],
+                "options": item.get("options", item.get("shuffled", [])),
+                "listen": item["de"] if item["kind"] == "dictation" else item.get("listen", ""),
+                "hint": item.get("rule", "") if quiz["kind"] != "exam" else "",
+            }
+    return result
+
+
+async def submit_study(
+    database: Database, settings: Settings, gemini: Gemini, user: dict, quiz: dict, answer: object, today: str,
+) -> None:
+    position = quiz["position"]
+    ids = quiz["cards"]
+    if position >= len(ids):
+        raise StudyError("Это занятие уже закончено.")
+    uid = ids[position]
+    item = quiz_card(quiz, uid)
+    if item is None:
+        raise StudyError("Это задание устарело. Открой урок заново.")
+    kind = item["kind"]
+    comment = ""
+    if kind == "choice":
+        if type(answer) is not int or not 0 <= answer < len(item["options"]):
+            raise StudyError("Выбери один ответ.")
+        correct = answer == item["answer"]
+        sample = item["options"][item["answer"]]
+        comment = item.get("why_ru", "")
+    elif kind == "order":
+        if (not isinstance(answer, list) or len(answer) != len(item["shuffled"])
+                or any(type(value) is not int or not 0 <= value < len(item["shuffled"]) for value in answer)
+                or len(set(answer)) != len(answer)):
+            raise StudyError("Собери фразу из всех слов.")
+        correct = cards.grade_order(item, answer)
+        sample = item["de"]
+    else:
+        if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 500:
+            raise StudyError("Напиши от 1 до 500 символов.")
+        sample = item["de"]
+        correct = cards.grade_text(item, answer) in ("ok", "close")
+        alternate = cards.card(f"alt.{item['lesson_id']}") if uid.startswith("play.") else None
+        if not correct and alternate:
+            correct = cards.grade_text(alternate, answer) == "ok"
+        if not correct and kind == "type" and item["lesson_id"] is not None and settings.has_gemini:
+            if await database.reserve_ai(user["telegram_id"], today, settings.gemini_daily_limit):
+                try:
+                    verdict = await gemini.assess_answer(BY_ID[item["lesson_id"]], item, answer.strip())
+                    correct = verdict["accepted"]
+                    comment = verdict["feedback_ru"]
+                except GeminiError:
+                    comment = ""
+    await database.record_answer(user["telegram_id"], uid, correct, today)
+    quiz["position"] = position + 1
+    quiz["score"] += int(correct)
+    quiz["feedback"] = {"correct": correct, "sample": sample, "comment": comment}
+
+    if quiz["position"] == len(ids):
+        telegram_id = user["telegram_id"]
+        passed = passed_study(quiz)
+        if quiz["kind"] == "lesson":
+            await database.save_lesson_result(telegram_id, quiz["lesson"], quiz["score"], len(ids), passed=passed)
+            if passed:
+                recall = item.get("recall_id")
+                if recall:
+                    await database.enqueue(telegram_id, recall, today)
+        if quiz["kind"] == "exam":
+            await database.save_exam(telegram_id, quiz["level"], quiz["week"], quiz["score"], len(ids), passed)
+        if passed:
+            streak, freeze = advance_streak(
+                user.get("streak", 0), user.get("last_study_on"), date.fromisoformat(today), user.get("freeze_used_on"),
+            )
+            await database.mark_study(telegram_id, today, streak, freeze)
+            if quiz["kind"] != "review" and quiz["level"] != level_name(user.get("level")):
+                await database.set_level(telegram_id, quiz["level"])

@@ -1,0 +1,295 @@
+:root{color-scheme:light}
+body{margin:0;background:#f2e8d5;color:#20392c;font-family:system-ui,sans-serif}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.brezel-preview{max-width:960px!important;background:transparent!important}
+.preview-layout{grid-template-columns:minmax(0,420px) minmax(0,1fr)!important;column-gap:32px!important}
+.app-screen{border-color:#cfbea2!important;border-radius:24px!important;background:#fff8ea!important}
+.app-screen header{align-items:center;padding:12px 20px!important}
+.wordmark{font:bold 30px/1.2 Georgia,serif;letter-spacing:-.8px;color:#235f43}
+.app-content{gap:14px!important;padding:16px 20px 18px!important}
+.app-content button{min-height:42px}
+.app-nav{padding:10px 14px!important;justify-content:center}
+.pet-animation-driver{display:none!important}
+.art-scene{position:relative;overflow:hidden;border:1px solid #dcc8a6;border-radius:16px;margin:0;background:#fcebd1;min-height:255px;display:grid;place-items:center}
+.illustrated-pet{width:168px;aspect-ratio:250/331;position:relative;overflow:hidden;mix-blend-mode:multiply;border-radius:40% 40% 42% 37%}
+.illustrated-pet img{position:absolute;width:614.4%;max-width:none;height:auto}
+.horse-scene .illustrated-pet{width:174px}
+.pet-figure figcaption{margin-top:10px;font-size:14px}
+.pet-figure figcaption strong{font:700 20px/1.3 Georgia,serif;color:#235137}
+.preview-ribbon{position:absolute;top:70%;left:calc(50% - 74px);width:148px;height:8px;background:#a34139;border-block:1px solid #de8c70;border-radius:3px;transform:rotate(-2deg)}
+.preview-ribbon::after{content:"";position:absolute;left:calc(50% - 5px);top:-3px;width:10px;height:12px;border:1px solid #de8c70;border-radius:3px;background:#a34139;transform:rotate(12deg)}
+.lesson-art,.home-art{position:relative;overflow:hidden;border-radius:12px}
+.lesson-art img,.home-art img{position:absolute;max-width:none;height:auto}
+.lesson-art{aspect-ratio:437/253}
+.lesson-art img{width:382.61%;left:-141.65%;top:-103.56%}
+.home-art{aspect-ratio:470/527}
+.home-art img{width:355.74%;left:-13.4%;top:-42.5%}
+.preview-sidebar>section:not(:nth-child(4)){display:none}
+.concept{max-width:960px;margin:0 auto 24px;padding:0 16px;box-sizing:border-box}
+.concept summary{cursor:pointer;display:list-item;padding:10px 14px;border:1px solid #d9ccb4;border-radius:8px;background:#fffaf0;font-weight:600}
+.concept-board{display:block;aspect-ratio:3/2;width:100%;height:auto;margin:8px 0 0;border-radius:8px}
+@media(max-width:699px){.preview-layout{grid-template-columns:1fr!important}.brezel-preview{padding-top:10px!important;padding-bottom:15px!important}.preview-sidebar{gap:0!important}.preview-sidebar .home-art{display:none}}
+@media(prefers-reduced-motion:no-preference){
+  .art-scene[data-cracking="true"] .illustrated-pet{animation:egg-wobble 260ms ease-in-out infinite alternate}
+  .horse-scene .illustrated-pet{transition:transform .5s ease}
+  .horse-scene[data-activity="Осматривается"] .illustrated-pet{animation:horse-breath 2.7s ease-in-out infinite alternate}
+  .horse-scene[data-activity="Гуляет"] .illustrated-pet{animation:horse-walk 4.5s ease-in-out both}
+  .horse-scene[data-activity="Пасётся"] .illustrated-pet,.horse-scene[data-activity="Ест"] .illustrated-pet{transform:rotate(4deg) translateY(5px)}
+  .horse-scene[data-activity="Отдыхает"] .illustrated-pet{transform:translateY(5px) scaleY(.95)}
+  @keyframes egg-wobble{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+  @keyframes horse-breath{from{transform:scaleY(1)}to{transform:scaleY(1.02)}}
+  @keyframes horse-walk{from{transform:translateX(-9px)}to{transform:translateX(17px)}}
+}
+button:focus-visible,summary:focus-visible{outline:2px solid #235f43;outline-offset:2px}
+.app-screen{position:relative}
+.live-stable{display:grid;gap:11px}
+.stable-scene{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.52;min-height:210px;border:1px solid #d8c3a0;border-radius:14px;background:#d9d7a1}
+.scenery,.land-motion{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.scenery img{position:absolute;display:block;max-width:none;height:auto}
+.stable-background,.winter-background{width:327%;left:-9.8%;top:-189%}
+.winter-background{left:-219.8%}
+.german-background{width:324%;top:-112%}
+.german-background[data-location="0"],.german-background[data-location="3"]{left:-6%}
+.german-background[data-location="1"],.german-background[data-location="4"]{left:-112%}
+.german-background[data-location="2"],.german-background[data-location="5"]{left:-217.5%}
+.german-background[data-location="3"],.german-background[data-location="4"],.german-background[data-location="5"]{top:-220.5%}
+.land-motion i{position:absolute;width:9px;height:4px;left:12%;top:38%;background:#fff2bbcc;opacity:0;pointer-events:none}
+.land-motion i:nth-child(2){left:35%;top:65%;animation-delay:-1.3s!important}
+.land-motion i:nth-child(3){left:74%;top:38%;animation-delay:-2.9s!important}
+.land-motion i:nth-child(4){left:85%;top:58%;animation-delay:-4s!important}
+.land-motion i:nth-child(5){left:55%;top:48%;animation-delay:-5s!important}
+.land-motion i:nth-child(6){left:24%;top:70%;animation-delay:-6.7s!important}
+[data-weather="wind"] .land-motion i,[data-weather="forest"] .land-motion i{background:#81964d;width:6px;height:4px}
+[data-weather="water"] .land-motion i{top:62%;background:#c4eef0;width:14px;height:2px}
+[data-weather="clouds"] .land-motion i{top:17%;height:5px;width:23px;background:#fff7e5}
+[data-weather="snow"] .land-motion i{top:20%;height:4px;width:4px;background:#fffdf7}
+.horse-actor{position:absolute;z-index:1;left:50%;bottom:-2%;width:min(35%,130px);aspect-ratio:250/331;border:0;padding:0;background:none;cursor:pointer;transform:translateX(-50%);mix-blend-mode:darken}
+.horse-actor::before{content:"";position:absolute;left:13%;right:16%;bottom:6%;height:6%;border-radius:50%;background:#51382977}
+.horse-sprite{position:absolute;inset:0;display:block;overflow:hidden;pointer-events:none;filter:brightness(1.05) contrast(1.04)}
+.horse-sprite img{position:absolute;width:614.4%;max-width:none;height:auto}
+.horse-sprite[data-part="body"]{clip-path:polygon(3% 24%,66% 21%,69% 54%,93% 58%,94% 75%,72% 71%,49% 76%,26% 78%,2% 75%)}
+.horse-sprite[data-part="head"]{clip-path:polygon(45% 4%,94% 1%,97% 21%,97% 49%,62% 68%,52% 52%,45% 43%);transform-origin:57% 53%}
+.horse-sprite[data-part="legs"]{clip-path:polygon(4% 58%,94% 54%,87% 94%,8% 97%);transform-origin:48% 69%}
+.scene-captions{position:absolute;z-index:2;display:flex;justify-content:space-between;align-items:end;gap:7px;inset:auto 7px 7px;pointer-events:none}
+.scene-captions span{padding:4px 7px;border-radius:6px;background:#253a29eb;color:#fff6dc;font-size:11px}
+.scene-captions span:last-child{text-align:right}
+.manure-pile{position:absolute;left:25%;bottom:11%;display:flex;gap:8px;z-index:2}
+.manure-pile i,.poop-drop{width:12px;height:9px;background:#5d3928;clip-path:polygon(0 100%,0 70%,19% 70%,19% 43%,36% 43%,36% 15%,65% 15%,65% 42%,83% 42%,83% 70%,100% 70%,100% 100%)}
+.poop-drop{position:absolute;z-index:2;left:34%;bottom:12%}
+.sleep-note,.care-spark,.clean-effect,.play-ball,.feed-tray{position:absolute;z-index:2;pointer-events:none}
+.sleep-note{right:0;top:6%;font-size:23px;color:#22394f}
+.care-spark,.clean-effect{top:27%;left:66%;color:#b94f4b;font-size:28px}
+.clean-effect{color:#fff5be;left:23%;top:61%}
+.app-content .play-ball{width:25px;height:25px;min-height:0;padding:0;bottom:12%;left:67%;background:#b65436;border:2px solid #f4db82;border-radius:50%;pointer-events:auto;cursor:pointer}
+.feed-tray{left:69%;bottom:12%;width:24px;height:10px;background:#bf8346;border-bottom:4px solid #7d4432}
+.care-summary{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.care-summary strong{font:700 17px Georgia,serif;color:#235137}
+.care-summary span{color:#596355;font-size:12px;text-align:right}
+.care-buttons,.care-meters{display:flex;flex-wrap:wrap;gap:6px}
+.care-meters{gap:10px;margin-top:-4px}
+.care-meters label{display:flex;align-items:center;gap:6px;font-size:11px;min-width:0}
+.care-meters meter{width:52px}
+.app-content .care-buttons button{min-height:37px;background:#f8edd5;color:#264d38;border:1px solid #d6bf99;border-radius:7px;padding:5px 8px;font:600 12px system-ui}
+.app-content .care-buttons button:disabled{opacity:.48;cursor:default}
+.location-demo{display:flex;align-items:center;gap:8px;font-size:13px;color:#446249}
+.reward-layer{position:fixed;overflow:auto;z-index:10;inset:0;display:grid;align-content:center;justify-items:center;background:#2b342a66;padding:20px}
+.reward-card{width:min(100% - 24px,280px);display:grid;justify-items:center;gap:9px;text-align:center;padding:20px 12px;border:2px solid #bd9959;border-radius:17px;background:#fff1cf;color:#264530}
+.reward-card strong{font:700 23px/1.15 Georgia,serif}
+.reward-card p{margin:0;max-width:230px}
+.reward-card button{border:0;border-radius:8px;padding:9px 24px;background:#235f43;color:#fff8e5;font:600 14px system-ui;cursor:pointer}
+.reward-emblem{display:grid;place-items:center;width:54px;height:54px;background:#d4a34c;color:#fff5da;font-size:31px;clip-path:polygon(50% 0%,65% 15%,85% 15%,85% 35%,100% 50%,85% 65%,85% 85%,65% 85%,50% 100%,35% 85%,15% 85%,15% 65%,0 50%,15% 35%,15% 15%,35% 15%)}
+@media(prefers-reduced-motion:no-preference){
+  .app-content[data-direction="forward"]{animation:route-in 230ms ease-out}
+  .app-content[data-direction="back"]{animation:route-back 230ms ease-out}
+  .reward-card{animation:reward-in 380ms cubic-bezier(.18,.84,.3,1.18) both}
+  .reward-emblem{animation:reward-emblem 550ms 75ms ease-out both}
+  .scenery img{animation:land-sway 9s ease-in-out infinite alternate}
+  .land-motion i{animation:field-drift 7s linear infinite}
+  [data-weather="water"] .land-motion i{animation:water-glint 4s ease-in-out infinite}
+  [data-weather="snow"] .land-motion i{animation:snow-fall 7s linear infinite}
+  .horse-actor{transition:left 1.2s ease-out,bottom 400ms ease}
+  .horse-sprite[data-part="head"]{transition:transform 400ms ease}
+  [data-action="look"] .horse-sprite[data-part="head"]{animation:head-look 2s ease-in-out infinite}
+  [data-action="walk"] .horse-actor{animation:horse-cross 4.4s ease-in-out alternate infinite}
+  [data-action="walk"] .horse-sprite[data-part="legs"],[data-action="play"] .horse-sprite[data-part="legs"]{animation:horse-step 360ms steps(2,end) infinite alternate}
+  [data-action="graze"] .horse-sprite[data-part="head"],[data-action="eat"] .horse-sprite[data-part="head"]{transform:rotate(27deg) translate(2%,9%);animation:head-chew .52s ease-in-out infinite alternate}
+  [data-action="rest"] .horse-actor{transform:translateX(-50%) translateY(10px) scaleY(.78);bottom:-6%}
+  [data-action="poop"] .horse-actor{animation:poop-squat .9s ease-in-out both}
+  [data-action="play"] .horse-actor{animation:horse-hop 1s ease-in-out infinite}
+  .sleep-note,.care-spark,.clean-effect{animation:float-up 1.4s ease-out infinite}
+  .play-ball{animation:ball-bounce .64s ease-in-out infinite alternate}
+  .poop-drop{animation:fall-down .55s ease-in both}
+  @keyframes route-in{from{opacity:.35;transform:translateX(13px)}to{opacity:1;transform:none}}
+  @keyframes route-back{from{opacity:.35;transform:translateX(-13px)}to{opacity:1;transform:none}}
+  @keyframes reward-in{from{opacity:0;transform:translateY(20px) scale(.91)}to{opacity:1;transform:none}}
+  @keyframes reward-emblem{from{opacity:0;transform:rotate(-22deg) scale(.2)}to{opacity:1;transform:none}}
+  @keyframes land-sway{to{transform:translate(-.55%,-.3%) scale(1.012)}}
+  @keyframes field-drift{0%{opacity:0;transform:translate(-8px,0)}25%,60%{opacity:.8}100%{opacity:0;transform:translate(32px,12px) rotate(28deg)}}
+  @keyframes water-glint{0%,100%{opacity:0;transform:scaleX(.3)}45%{opacity:.85;transform:scaleX(1.7)}}
+  @keyframes snow-fall{from{opacity:.8;transform:translate(0,-35px)}to{opacity:.1;transform:translate(12px,62px)}}
+  @keyframes horse-cross{0%{left:34%}100%{left:66%}}
+  @keyframes head-look{50%{transform:rotate(-6deg) translateX(1%)}}
+  @keyframes horse-step{from{transform:translateX(-2%) skewX(-8deg)}to{transform:translateX(2%) skewX(8deg)}}
+  @keyframes head-chew{to{transform:rotate(31deg) translate(2%,10%)}}
+  @keyframes horse-hop{0%,100%{left:38%;transform:translateX(-50%)}50%{left:58%;transform:translateX(-50%) translateY(-9px)}}
+  @keyframes poop-squat{40%,70%{transform:translateX(-50%) translateY(6px) scaleY(.9)}}
+  @keyframes float-up{from{opacity:1;transform:translateY(12px)}to{opacity:0;transform:translateY(-14px)}}
+  @keyframes ball-bounce{from{transform:translateY(0)}to{transform:translate(13px,-23px)}}
+  @keyframes fall-down{from{transform:translateY(-17px)}to{transform:none}}
+}
+
+/* Stable interactions and breed reveal */
+[data-art="atlas"] .horse-actor{aspect-ratio:1;bottom:7%;mix-blend-mode:normal}
+.horse-sprite[data-part="tail"]{clip-path:polygon(0 27%,37% 29%,27% 66%,27% 98%,0 99%);transform-origin:23% 44%}
+.atlas-sprite[data-part="body"]{clip-path:polygon(11% 28%,68% 19%,86% 30%,88% 63%,69% 74%,36% 77%,12% 68%)}
+.atlas-sprite[data-part="head"]{clip-path:polygon(56% 0,100% 0,100% 56%,72% 60%,55% 43%);transform-origin:69% 45%}
+.atlas-sprite[data-part="legs"]{clip-path:polygon(11% 55%,92% 54%,95% 100%,9% 100%);transform-origin:49% 66%}
+.atlas-sprite[data-part="tail"]{clip-path:polygon(0 24%,28% 22%,35% 51%,24% 98%,0 98%);transform-origin:22% 42%}
+.app-content .touch-zone{position:absolute;z-index:3;min-height:0;margin:0;padding:0;outline-offset:-2px;background:none;border:0;border-radius:40%;cursor:pointer;touch-action:manipulation}
+.touch-zone[data-zone="muzzle"]{top:13%;left:72%;width:28%;height:31%}
+.touch-zone[data-zone="mane"]{top:20%;left:49%;width:24%;height:33%}
+.touch-zone[data-zone="flank"]{top:39%;left:23%;width:34%;height:36%}
+.touch-zone[data-zone="tail"]{top:41%;left:0;width:23%;height:46%}
+.touch-zone:hover,.touch-zone:focus-visible{background:#faf1c333}
+.more-care summary,.breed-catalog summary{padding:5px 0;cursor:pointer;color:#315c40;font-weight:650}
+.more-care .care-buttons{margin-top:5px}
+.feed-menu{display:flex;flex-wrap:wrap;gap:5px}
+.app-content .feed-menu button{display:inline-flex;align-items:center;gap:4px;min-height:37px;padding:5px 8px;border:1px solid #d6bf99;border-radius:7px;background:#fff3dc;color:#31533b;font:600 12px system-ui;cursor:pointer}
+.feed-menu button:disabled{opacity:.45;cursor:default}
+.feed-menu small{font-weight:500;color:#6f684e}
+.food-mark{font-size:15px;color:#9d7b40;line-height:1}
+.food-mark[data-food="carrot"]{color:#b9572f}
+.food-mark[data-food="apple"]{color:#a53d38}
+.food-mark[data-food="oats"]{color:#8a5a37}
+.feed-tray{display:flex;justify-content:center;gap:1px;width:33px;height:12px}
+.feed-tray i{font-style:normal;font-size:9px;line-height:1;color:#d9a44f}
+.stable-scene[data-snack="carrot"] .feed-tray i{color:#ed8243}
+.stable-scene[data-snack="apple"] .feed-tray i{color:#b53741}
+.stable-scene[data-snack="brezel"] .feed-tray{background:#dfbb82}
+.water-bucket{position:absolute;left:70%;bottom:11%;z-index:2;width:21px;height:16px;border-bottom:8px solid #617b77;border-radius:1px 1px 4px 4px;pointer-events:none}
+.water-bucket i,.dust-effect i,.location-detail i{position:absolute;width:4px;height:4px;background:#cde8df;left:20%;top:40%;pointer-events:none}
+.water-bucket i:nth-child(2),.dust-effect i:nth-child(2),.location-detail i:nth-child(2){left:46%;animation-delay:-.3s!important}
+.water-bucket i:nth-child(3),.dust-effect i:nth-child(3),.location-detail i:nth-child(3){left:75%;animation-delay:-.6s!important}
+.dust-effect{position:absolute;left:33%;bottom:11%;width:48px;height:20px;pointer-events:none}
+.dust-effect i{background:#d5bb81}
+.location-detail{position:absolute;inset:0;pointer-events:none}
+.location-detail i{top:36%;width:5px;height:3px;opacity:0;background:#fff1ad}
+[data-weather="water"] .location-detail i{top:70%;width:12px;background:#e5fbff}
+[data-weather="snow"] .location-detail i{background:#fffaf2;top:6%;width:3px}
+[data-weather="forest"] .location-detail i{top:42%;background:#c6b479}
+[data-weather="clouds"] .location-detail i{top:12%;width:32px;background:#fffce7}
+[data-weather="wind"] .location-detail i{top:35%;width:4px;background:#aac572}
+.shell-emblem{position:absolute;top:12%;left:40%;width:20%;height:13%;border:2px solid currentColor;box-sizing:border-box;border-radius:20%;opacity:.8}
+.shell-emblem[data-mark="blaze"]{transform:rotate(9deg);border-radius:5%;width:13%;left:44%}
+.shell-emblem[data-mark="waves"]{width:27%;left:36%;border-width:2px 0 2px 0;transform:rotate(-20deg)}
+.shell-emblem[data-mark="dapples"]{border-style:dotted;border-radius:50%}
+.shell-emblem[data-mark="patches"]{border-radius:60% 35% 40%;transform:rotate(-17deg)}
+.shell-emblem[data-mark="fringe"]{border-radius:60% 50% 0 0;border-bottom-style:dashed}
+.shell-emblem[data-mark="socks"]{border-style:solid solid double;border-radius:16%}
+.horse-portrait{display:block;position:relative;overflow:hidden;width:104px;aspect-ratio:1;flex:0 0 auto}
+.horse-portrait img{position:absolute;max-width:none}
+.original-portrait{aspect-ratio:250/331;width:94px;mix-blend-mode:multiply;border-radius:27%}
+.original-portrait img{width:614.4%;height:auto}
+.reward-name{font-weight:650;color:#33573d}
+.breed-description{color:#534733;font-size:13px}
+.reward-card[data-hatch="true"]{gap:6px}
+.reward-card[data-hatch="true"] .reward-emblem{width:36px;height:36px;font-size:21px}
+.reward-card[data-hatch="true"] .horse-portrait{width:86px}
+.breed-list{display:grid;max-height:350px;overflow:auto;border:1px solid #dfd0b3;border-radius:9px}
+.breed-row{display:flex;align-items:center;gap:7px;padding:8px;border-bottom:1px solid #e8ddc6}
+.breed-row:last-child{border-bottom:0}
+.breed-row .horse-portrait{width:40px}
+.breed-row p,.breed-row small{display:block;margin:2px 0 0;font-size:12px;color:#645a43}
+@media(prefers-reduced-motion:no-preference){
+  .location-detail i{animation:light-flicker 6s ease-in-out infinite;animation-delay:-2s}
+  [data-weather="stable"] .location-detail i{animation:insect-flight 4s ease-in-out infinite}
+  [data-weather="water"] .location-detail i{animation:water-band 3.2s ease-in-out infinite}
+  [data-weather="snow"] .location-detail i{animation:snow-fall 4.2s linear infinite}
+  [data-weather="forest"] .location-detail i{animation:forest-leaf 5s linear infinite}
+  [data-weather="clouds"] .location-detail i{animation:cloud-pass 8s ease-in-out infinite}
+  [data-weather="wind"] .location-detail i{animation:forest-leaf 3.6s ease-in-out infinite}
+  .horse-sprite[data-part="tail"]{transition:transform .35s ease}
+  [data-action="trot"] .horse-actor{animation:horse-trot 2.3s linear alternate infinite}
+  [data-action="gallop"] .horse-actor{animation:horse-gallop 1.8s ease-in-out alternate infinite}
+  [data-action="trot"] .horse-sprite[data-part="legs"]{animation:horse-step 270ms steps(2,end) infinite alternate}
+  [data-action="gallop"] .horse-sprite[data-part="legs"]{animation:leg-gallop 300ms steps(3,end) infinite}
+  [data-action="sniff"] .horse-sprite[data-part="head"]{animation:horse-sniff 700ms ease-in-out infinite}
+  [data-action="tail"] .horse-sprite[data-part="tail"]{animation:tail-swish 450ms ease-in-out alternate infinite}
+  [data-action="ears"] .horse-sprite[data-part="head"],[data-action="perk"] .horse-sprite[data-part="head"]{animation:ear-twitch 530ms steps(2,end) alternate infinite}
+  [data-action="shake"] .horse-sprite[data-part="head"]{animation:shake-mane 190ms ease-in-out alternate infinite}
+  [data-action="stretch"] .horse-actor{animation:horse-stretch 1.9s ease-in-out both}
+  [data-action="drink"] .horse-sprite[data-part="head"]{animation:horse-drink 650ms ease-out infinite alternate}
+  [data-action="groom"] .horse-sprite[data-part="head"]{animation:groom-lean 860ms ease-in-out infinite alternate}
+  [data-action="call"] .horse-actor{animation:horse-approach 2.4s ease-out both}
+  [data-action="prance"] .horse-actor{animation:horse-prance 540ms ease-in-out infinite}
+  [data-action="scratch"] .horse-sprite[data-part="head"]{animation:horse-scratch 540ms ease-in-out infinite}
+  [data-action="nap"] .horse-actor{animation:horse-nap 2.7s ease-in-out infinite alternate}
+  [data-action="roll"] .horse-actor{animation:horse-roll 2.1s ease-in-out both}
+  [data-action="blink"] .horse-sprite[data-part="head"]{animation:head-blink .42s steps(2,end) both}
+  [data-action="nod"] .horse-sprite[data-part="head"]{animation:horse-nod .72s ease-in-out both}
+  [data-action="nuzzle"] .horse-sprite[data-part="head"]{animation:horse-nuzzle .83s ease-out infinite alternate}
+  [data-action="sidestep"] .horse-actor{animation:horse-side .9s ease-out both}
+  [data-snack="carrot"] .horse-sprite[data-part="head"]{animation:bite-crunch .38s steps(2,end) infinite alternate}
+  [data-snack="apple"] .horse-sprite[data-part="head"]{animation:bite-apple .65s ease-out infinite alternate}
+  [data-snack="oats"] .horse-sprite[data-part="head"]{animation:bite-scoop .8s ease-in-out infinite alternate}
+  [data-snack="brezel"] .horse-sprite[data-part="head"]{animation:brezel-reach .84s ease-in-out infinite alternate}
+  .water-bucket i,.dust-effect i,.feed-tray i{animation:crumb-skip .9s ease-out infinite}
+  .feed-tray i:nth-child(2){animation-delay:-.3s}
+  .feed-tray i:nth-child(3){animation-delay:-.6s}
+  .reward-card[data-hatch="true"] .horse-portrait{animation:foal-reveal 650ms 75ms ease-out both}
+  @keyframes light-flicker{0%,100%{opacity:0}48%{opacity:.7}60%{opacity:.16}}
+  @keyframes insect-flight{0%,100%{opacity:0;transform:translate(0,13px)}25%,65%{opacity:.8}75%{transform:translate(29px,-8px)}}
+  @keyframes water-band{0%,100%{opacity:0;transform:translateX(-6px) scaleX(.3)}55%{opacity:.72;transform:translateX(11px) scaleX(1.6)}}
+  @keyframes forest-leaf{0%{opacity:0;transform:translate(0,-20px)}45%{opacity:.9}100%{opacity:0;transform:translate(49px,48px) rotate(115deg)}}
+  @keyframes cloud-pass{0%,100%{opacity:0;transform:translateX(-20px)}44%{opacity:.6}85%{transform:translateX(52px)}}
+  @keyframes horse-trot{0%{left:32%;transform:translateX(-50%)}32%,70%{transform:translateX(-50%) translateY(-3px)}100%{left:67%;transform:translateX(-50%)}}
+  @keyframes horse-gallop{0%{left:30%;transform:translateX(-50%)}24%,69%{transform:translateX(-50%) translateY(-12px) rotate(-3deg)}50%{transform:translateX(-50%) rotate(3deg)}100%{left:70%;transform:translateX(-50%)}}
+  @keyframes leg-gallop{0%,100%{transform:skewX(-13deg)}44%{transform:translateY(-3%) skewX(14deg)}}
+  @keyframes horse-sniff{50%{transform:rotate(14deg) translate(3%,10%)}}
+  @keyframes tail-swish{to{transform:rotate(27deg) translateX(-4%)}}
+  @keyframes ear-twitch{to{transform:rotate(-8deg) translateY(-3%)}}
+  @keyframes shake-mane{to{transform:translateX(4%) rotate(7deg)}}
+  @keyframes horse-stretch{45%,70%{transform:translateX(-50%) translateY(4px) scale(1.14,.94)}}
+  @keyframes horse-drink{from{transform:rotate(25deg) translateY(8%)}to{transform:rotate(33deg) translateY(13%)}}
+  @keyframes groom-lean{to{transform:rotate(-9deg) translate(-4%,0)}}
+  @keyframes horse-approach{from{left:30%;transform:translateX(-50%) scale(.87)}to{left:56%;transform:translateX(-50%) scale(1.05)}}
+  @keyframes horse-prance{50%{transform:translateX(-50%) translateY(-5px) rotate(-5deg)}}
+  @keyframes horse-scratch{40%,70%{transform:rotate(24deg) translate(-10%,9%)}}
+  @keyframes horse-nap{from{transform:translateX(-50%) translateY(13%) scaleY(.65)}to{transform:translateX(-50%) translateY(13%) scaleY(.69)}}
+  @keyframes horse-roll{0%,100%{transform:translateX(-50%)}40%,65%{transform:translateX(-50%) translateY(17px) rotate(-19deg) scaleY(.73)}}
+  @keyframes head-blink{45%,64%{transform:scaleY(.96)}}
+  @keyframes horse-nod{60%{transform:rotate(17deg) translateY(6%)}}
+  @keyframes horse-nuzzle{to{transform:translateX(9%) rotate(8deg)}}
+  @keyframes horse-side{to{left:56%}}
+  @keyframes bite-crunch{from{transform:rotate(21deg) translate(5%,4%)}to{transform:rotate(25deg) translate(6%,7%)}}
+  @keyframes bite-apple{from{transform:rotate(13deg) translate(4%,5%)}to{transform:rotate(19deg) translate(4%,8%)}}
+  @keyframes bite-scoop{from{transform:rotate(29deg) translateY(9%)}to{transform:rotate(35deg) translateY(12%)}}
+  @keyframes brezel-reach{from{transform:rotate(8deg) translateX(1%)}to{transform:rotate(16deg) translate(13%,3%)}}
+  @keyframes crumb-skip{from{opacity:.9;transform:translateY(2px)}to{opacity:0;transform:translate(5px,-10px)}}
+  @keyframes foal-reveal{from{opacity:0;transform:scale(.72) translateY(9px)}70%{opacity:1;transform:scale(1.08)}to{transform:none}}
+}
+.atlas-sprite[data-part="wings"]{clip-path:polygon(0 0,76% 0,76% 29%,65% 49%,44% 49%,0 32%);transform-origin:57% 45%}
+[data-special="pegasus"] .horse-actor{width:min(42%,145px)}
+.tiny-odor{position:absolute;z-index:2;left:34%;bottom:28%;width:33px;height:26px;pointer-events:none}
+.tiny-odor i{position:absolute;left:25%;bottom:17%;width:8px;height:7px;border:2px solid #b0a75199;border-radius:45%;opacity:.35}
+.tiny-odor i:nth-child(2){left:48%;bottom:31%;width:7px;height:9px}
+.tiny-odor i:nth-child(3){left:61%;bottom:15%;width:6px;height:6px}
+.mango-shine{position:absolute;top:33%;left:66%;z-index:2;color:#fff2a6;font-size:24px;pointer-events:none}
+.rare-list .breed-row strong{color:#825b29}
+@media(prefers-reduced-motion:no-preference){
+  [data-special="pegasus"] [data-part="wings"]{animation:wing-idle 2.9s ease-in-out infinite alternate}
+  [data-special="pegasus"][data-action="play"] [data-part="wings"],
+  [data-special="pegasus"][data-action="gallop"] [data-part="wings"]{animation:wing-beat .55s ease-in-out infinite alternate}
+  [data-special="donkey"][data-action="call"] [data-part="head"],
+  [data-special="donkey"][data-action="ears"] [data-part="head"]{animation:donkey-ear .7s steps(3,end) infinite alternate}
+  .tiny-odor i{animation:odor-mote 5.7s ease-out infinite}
+  .tiny-odor i:nth-child(2){animation-delay:-1.5s}
+  .tiny-odor i:nth-child(3){animation-delay:-3.9s}
+  .mango-shine{animation:float-up 1.2s ease-out infinite}
+  @keyframes wing-idle{to{transform:rotate(4deg) scaleY(.94)}}
+  @keyframes wing-beat{from{transform:rotate(-13deg)}to{transform:rotate(16deg) scaleY(.8)}}
+  @keyframes donkey-ear{to{transform:rotate(-9deg) translateY(-4%)}}
+  @keyframes odor-mote{0%,65%,100%{opacity:0}23%{opacity:.57}65%{transform:translate(-12px,-21px) scale(1.35)}}
+}
+
+.touch-hint{margin:0;font-size:11px;color:#596355}

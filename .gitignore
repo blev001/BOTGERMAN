@@ -7,3 +7,5 @@ data/audio/
 *.ogg
 *.mp3
 .DS_Store
+miniapp/node_modules/
+miniapp/dist/

@@ -1,13 +1,11 @@
 meta:
-  environment: python
+  environment: docker
   toolchain:
-    name: pip
-    version: "3.11"
+    name: docker
 
 build:
-  requirementsPath: requirements.txt
+  dockerfile: Dockerfile
 
 run:
-  command: python -m app
   persistenceMount: /data
   containerPort: 80
