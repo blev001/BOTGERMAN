@@ -6,6 +6,8 @@ from pathlib import Path
 
 import aiosqlite
 
+from app.course import expand_done
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
@@ -319,7 +321,7 @@ class Database:
             "SELECT lesson_id FROM lesson_results WHERE telegram_id = ? AND passed = 1",
             (telegram_id,),
         )
-        return {row["lesson_id"] for row in await cursor.fetchall()}
+        return expand_done({row["lesson_id"] for row in await cursor.fetchall()})
 
     async def lesson_rows(self, telegram_id: int) -> dict[str, dict]:
         cursor = await self.db.execute("SELECT * FROM lesson_results WHERE telegram_id = ?", (telegram_id,))
@@ -390,6 +392,7 @@ class Database:
         for row in await cursor.fetchall():
             done.setdefault(int(row["telegram_id"]), set()).add(row["lesson_id"])
         for telegram_id, lessons in done.items():
+            lessons = expand_done(lessons)
             for level, by_week in weeks.items():
                 for week, lesson_ids in by_week.items():
                     if all(lesson_id in lessons for lesson_id in lesson_ids):
@@ -662,13 +665,20 @@ class Database:
             return 0
         return int(user["voice_count"])
 
-    async def bump_ai(self, telegram_id: int, day: str) -> None:
-        current = await self.ai_count_today(telegram_id, day)
-        await self.db.execute(
-            "UPDATE users SET voice_count = ?, voice_count_on = ? WHERE telegram_id = ?",
-            (current + 1, day, telegram_id),
+    async def reserve_ai(self, telegram_id: int, day: str, limit: int) -> bool:
+        if limit <= 0:
+            return False
+        cursor = await self.db.execute(
+            """
+            UPDATE users
+            SET voice_count = CASE WHEN voice_count_on = ? THEN voice_count + 1 ELSE 1 END,
+                voice_count_on = ?
+            WHERE telegram_id = ? AND (voice_count_on IS NOT ? OR voice_count < ?)
+            """,
+            (day, day, telegram_id, day, limit),
         )
         await self.db.commit()
+        return cursor.rowcount == 1
 
     async def add_turn(self, telegram_id: int, role: str, content: str) -> None:
         await self.db.execute(

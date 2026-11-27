@@ -4,7 +4,9 @@ import random
 import re
 from difflib import SequenceMatcher
 
-from app.course import BY_ID, LESSONS
+from app.course import BY_ID, LESSONS, LEVELS
+from app.course.encounters import ALTERNATIVES
+from app.course.weekly_scenes import FOLLOWUPS, SCENES
 
 _ARTICLE = re.compile(r"^(der|die|das) ([A-ZÄÖÜ][\wäöüßÄÖÜ-]*)$")
 _ARTICLES = ("der", "die", "das")
@@ -35,6 +37,34 @@ def _build() -> dict[str, dict]:
                 "why_ru": question["why_ru"],
                 "why_de": question["why_de"],
             }
+        if lesson.get("parent_id"):
+            for index, example in enumerate(lesson["examples"], start=1):
+                cid = f"s.{lid}.{index}"
+                cards[cid] = {
+                    "id": cid,
+                    "kind": "type",
+                    "lesson_id": lid,
+                    "prompt": f"Передайте по-немецки фразой из урока:\n{example['ru']}",
+                    **example,
+                    "rule": lesson["grammar_ru"],
+                    "spoken": True,
+                }
+            setting, opening, reply = lesson["encounter"]
+            model = cards[f"s.{lid}.2"]
+            paths = [("play", model["de"], model["ru"], reply, lesson["recall"])]
+            if lid in ALTERNATIVES:
+                _, de, ru, reply, recall = ALTERNATIVES[lid]
+                paths.append(("alt", de, ru, reply, recall))
+            for path, de, ru, reply, recall in paths:
+                cid = f"{path}.{lid}"
+                recall_id = f"recall.{cid}"
+                cards[recall_id] = {**model, "id": recall_id, "de": de, "ru": ru, "prompt": recall}
+                cards[cid] = {
+                    **model,
+                    "id": cid, "de": de, "ru": ru,
+                    "prompt": f"{setting}\n\n— {opening}\n\nВаша реплика: {ru}",
+                    "listen": opening, "reply": reply, "recall_id": recall_id,
+                }
         for index, word in enumerate(lesson["vocab"]):
             de, ru = word["de"], word["ru"]
             match = _ARTICLE.match(de)
@@ -104,6 +134,22 @@ def _shuffle(seed: str, words: list[str]) -> list[str]:
 
 CARDS = _build()
 
+for _level, _weeks in SCENES.items():
+    if len(_weeks) != 12 or len(FOLLOWUPS[_level]) != len(_weeks):
+        raise ValueError(f"{_level}: нужна сценка и задание на повторение для каждой недели")
+    for _week, (_title, *_turns) in enumerate(_weeks, start=1):
+        _lessons = [item for item in LEVELS[_level] if item["week"] == _week]
+        _followup = FOLLOWUPS[_level][_week - 1]
+        for _index, (_step, _example, _line) in enumerate([*_turns, _followup], start=1):
+            _model = CARDS[f"s.{_lessons[_step - 1]['id']}.{_example}"]
+            _cid = f"scene.{_level}.{_week}.{_index}"
+            CARDS[_cid] = {
+                **_model,
+                "id": _cid,
+                "prompt": f"{_line}\n\nОтветьте фразой из урока: {_model['ru']}",
+                "listen": _line,
+            }
+
 
 def card(cid: str) -> dict | None:
     return CARDS.get(cid)
@@ -142,15 +188,37 @@ def of_kind(lesson_id: str, kind: str) -> list[str]:
 
 
 def lesson_quiz(lesson_id: str, rng: random.Random | None = None) -> list[str]:
+    lesson = BY_ID[lesson_id]
+    if lesson.get("parent_id"):
+        return [f"play.{lesson_id}"]
     rng = rng or random.Random()
-    ids = [question["id"] for question in BY_ID[lesson_id]["questions"]]
+    ids = [question["id"] for question in lesson["questions"]]
     extras = extras_for(lesson_id)
     if extras and rng.random() < 0.6:
         ids.append(rng.choice(extras))
     return ids
 
 
+def lesson_retry(card_id: str) -> str | None:
+    prefix, _, suffix = card_id.rpartition(".")
+    if prefix.startswith("m.") and suffix == "1":
+        return f"{prefix}.2"
+    if prefix.startswith("s.") and suffix == "2":
+        return f"{prefix}.1"
+    return None
+
+
+def _week_quiz(level: str, week: int, lesson_ids: list[str]) -> list[str]:
+    turns = [f"scene.{level}.{week}.{index}" for index in (1, 2)]
+    practiced = {CARDS[cid]["lesson_id"] for cid in turns}
+    other = [lid for lid in lesson_ids if lid not in practiced]
+    return turns + [f"m.{other[0]}.1", f"play.{other[-1]}"]
+
+
 def exam_quiz(lesson_ids: list[str], rng: random.Random | None = None) -> list[str]:
+    first = BY_ID[lesson_ids[0]] if lesson_ids else None
+    if first and first.get("parent_id"):
+        return _week_quiz(first["level"], first["week"], lesson_ids)
     rng = rng or random.Random()
     ids: list[str] = []
     extras: list[str] = []
@@ -198,6 +266,8 @@ def grade_text(found: dict, given: str) -> str:
         first = got.split()[0]
         if first in _ARTICLES and first != match.group(1):
             return "no"
+    if found.get("spoken"):
+        return "no"
     ratio = SequenceMatcher(None, got, want).ratio()
     threshold = 0.85 if found.get("lenient") else 0.9
     if len(want) >= 6 and ratio >= threshold:

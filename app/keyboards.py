@@ -37,14 +37,24 @@ def main_keyboard(talk_active: bool) -> ReplyKeyboardMarkup:
     )
 
 
-def lesson_keyboard(lesson_id: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [_button("Проверить себя", f"quiz:{lesson_id}")],
-            [_button("Послушать слова", f"words:{lesson_id}"), _button("Диктант", f"dict:{lesson_id}")],
-            [_button("Повторить за мной", f"sh:{lesson_id}:0"), _button("Послушать диалог", f"scene:{lesson_id}")],
+def lesson_keyboard(
+    lesson_id: str, parent_id: str | None = None, *, details: bool = False, gemini: bool = False,
+) -> InlineKeyboardMarkup:
+    if parent_id:
+        rows = [
+            [_button("Попробовать самому", f"quiz:{lesson_id}")],
+            [_button("Послушать примеры", f"audio:{lesson_id}"), _button("Разобрать тему подробнее", f"details:{parent_id}")],
         ]
-    )
+        if gemini:
+            rows.append([_button("Разобрать с Gemini", f"coach:{lesson_id}")])
+        return InlineKeyboardMarkup(inline_keyboard=rows)
+    rows = [
+        [_button("Послушать слова", f"words:{lesson_id}"), _button("Диктант", f"dict:{lesson_id}")],
+        [_button("Повторить за мной", f"sh:{lesson_id}:0"), _button("Послушать диалог", f"scene:{lesson_id}")],
+    ]
+    if not details:
+        rows.insert(0, [_button("Проверить себя", f"quiz:{lesson_id}")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def words_keyboard(lesson: dict) -> InlineKeyboardMarkup:
@@ -60,8 +70,17 @@ def slower_keyboard(lesson_id: str, key: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[_button("Медленнее", f"say:{lesson_id}:{key}:s")]])
 
 
-def idk_keyboard(card_id: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[[_button("Не знаю", f"qz:{card_id}:x")]])
+def idk_keyboard(card_id: str, listen: bool = False, alternative: str = "", exam: bool = False) -> InlineKeyboardMarkup:
+    if not exam and card_id.startswith(("play.", "alt.")):
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [_button("Послушать", f"hear:{card_id}"), _button("Как сказать?", f"hint:{card_id}")],
+            *([[_button(alternative, f"path:{card_id}")]] if alternative else []),
+            [_button("Пока пропустить", f"qz:{card_id}:x")],
+        ])
+    row = [_button("Не знаю", f"qz:{card_id}:x")]
+    if listen:
+        row.insert(0, _button("Послушать реплику", f"hear:{card_id}"))
+    return InlineKeyboardMarkup(inline_keyboard=[row])
 
 
 def dictation_keyboard(card_id: str) -> InlineKeyboardMarkup:
@@ -94,7 +113,7 @@ def order_keyboard(card: dict, picked: list[int]) -> InlineKeyboardMarkup:
 
 def after_lesson_keyboard(lesson_id: str, passed: bool) -> InlineKeyboardMarkup:
     if passed:
-        return InlineKeyboardMarkup(inline_keyboard=[[_button("Дальше", "today")]])
+        return InlineKeyboardMarkup(inline_keyboard=[[_button("Дальше", "next")]])
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [_button("Разобрать ошибки", f"retry:{lesson_id}")],
@@ -103,9 +122,12 @@ def after_lesson_keyboard(lesson_id: str, passed: bool) -> InlineKeyboardMarkup:
     )
 
 
-def after_exam_keyboard(week: int, passed: bool) -> InlineKeyboardMarkup:
+def after_exam_keyboard(week: int, passed: bool, *, gemini_level: str = "") -> InlineKeyboardMarkup:
     if passed:
-        return InlineKeyboardMarkup(inline_keyboard=[[_button("Дальше", "today")]])
+        rows = [[_button("Дальше", "today")]]
+        if gemini_level:
+            rows.append([_button("Сыграть новую сценку с Gemini", f"rp:{gemini_level}.{week}")])
+        return InlineKeyboardMarkup(inline_keyboard=rows)
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [_button("Разобрать ошибки", f"retry:w{week}")],
@@ -115,7 +137,7 @@ def after_exam_keyboard(week: int, passed: bool) -> InlineKeyboardMarkup:
 
 
 def exam_keyboard(week: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[[_button("Начать зачёт", f"exam:{week}")]])
+    return InlineKeyboardMarkup(inline_keyboard=[[_button("К сценке и зачёту", f"exam:{week}")]])
 
 
 def level_up_keyboard(level: str) -> InlineKeyboardMarkup:
@@ -197,6 +219,16 @@ def roleplay_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[_button("Закончить сценку", "rpstop")]])
 
 
+def coach_keyboard(lesson_id: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_button("К заданиям", f"quiz:{lesson_id}"), _button("Вернуться к уроку", f"open:{lesson_id}")],
+    ])
+
+
+def progress_coach_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[_button("Что лучше потренировать?", "ai:progress")]])
+
+
 def keep_keyboard(phrase_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[_button("Запомнить фразу", f"keep:{phrase_id}")]])
 
@@ -206,14 +238,6 @@ def shadow_keyboard(lesson_id: str, index: int, has_next: bool) -> InlineKeyboar
     if has_next:
         rows[0].append(_button("Следующая фраза", f"sh:{lesson_id}:{index + 1}"))
     rows.append([_button("Запомнить фразу", f"keepx:{lesson_id}:{index}")])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
-
-
-def choice_keyboard(reviews_waiting: bool, lesson_id: str) -> InlineKeyboardMarkup:
-    rows = []
-    if reviews_waiting:
-        rows.append([InlineKeyboardButton(text="Разобрать ошибки", callback_data="warm")])
-    rows.append([InlineKeyboardButton(text="К уроку", callback_data=f"open:{lesson_id}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

@@ -48,10 +48,17 @@ MISSING_KEY = (
 )
 
 
-def lesson_text(lesson: dict) -> str:
+def lesson_text(lesson: dict, *, details: bool = False) -> str:
     number = lesson_number(lesson["id"])
+    if lesson.get("parent_id"):
+        setting, opening, _ = lesson["encounter"]
+        return (
+            f"{lesson['level']} · неделя {lesson['week']} · {lesson['title_ru']}\n\n"
+            f"{setting}\n— {with_tr(opening)}\n\n"
+            f"Ваша задача: {lesson['examples'][1]['ru']}"
+        )
     lines = [
-        f"{lesson['level']} · неделя {lesson['week']}, урок {number} из {TOTAL}",
+        f"{lesson['level']} · неделя {lesson['week']} · полный разбор темы",
         f"{with_tr(lesson['title_de'])} — {lesson['title_ru']}",
         "",
         "Давайте разберёмся на примерах.",
@@ -74,7 +81,8 @@ def lesson_text(lesson: dict) -> str:
     if lesson.get("tip_ru"):
         lines.append("")
         lines.append(lesson["tip_ru"])
-    lines.extend(["", "Когда будете готовы, нажмите «Проверить себя». После каждого ответа я объясню, почему подходит именно этот вариант."])
+    if not details:
+        lines.extend(["", "Когда будете готовы, нажмите «Проверить себя». После каждого ответа я объясню, почему подходит именно этот вариант."])
     return "\n".join(lines)
 
 
@@ -178,7 +186,7 @@ def progress_text(
             f"Напоминание: {reminder}.",
             f"Ругань: {_scold_status(user)}.",
             "",
-            "На уровень 12 недель: три урока в неделю, зачёт в конце и повтор того, что забывается.",
+            "На каждом уровне 12 недель. В каждой неделе шесть коротких уроков, сценка и зачёт.",
         ]
     )
     return "\n".join(lines)
@@ -325,6 +333,11 @@ def settings_text(user: dict, goals: list[str]) -> str:
 
 
 def typed_result(verdict: str, card: dict, given: str) -> str:
+    if card.get("spoken"):
+        answer = de_block(card["de"])
+        if verdict == "ok":
+            return f"Да, верно.\n{answer}"
+        return f"Ваша фраза: {given[:300]}\nМодель из урока: {answer}\n{card['rule']}"
     answer = de_block(card["de"])
     tail = card.get("ru") or ""
     if verdict == "ok":
@@ -467,6 +480,34 @@ _SCOLD_COMEBACKS = {
     ),
 }
 
+_MARMALADE_SCOLD = {
+    "1": (
+        "Verdammt, {name}, du Stinkstiefel! Den Deutschunterricht geschwänzt? "
+        "Mach die Lektion sofort auf, sonst kassiere ich alle deine Fruchtgummis ein. Jedes einzelne!",
+        "Чёрт, {name}, вонючка! Прогуляла немецкий? Открывай урок немедленно, "
+        "иначе я отберу весь твой мармелад. До последней мармеладки!",
+    ),
+    "many": (
+        "{name}, du Stinkstiefel! Schon {n} Tage ohne Deutsch? Schluss mit den Ausreden! "
+        "Ab zur Lektion, sonst beschlagnahme ich deinen ganzen Fruchtgummi-Vorrat!",
+        "{name}, вонючка! Уже {n} {days_ru} без немецкого? Хватит отговорок! "
+        "Бегом на урок, иначе конфискую весь твой запас мармелада!",
+    ),
+}
+
+_MARMALADE_COMEBACKS = (
+    (
+        "Du Stinkstiefel, die Fruchtgummis retten sich nicht von allein! "
+        "Mach die Lektion auf, sonst kassiere ich sie alle ein!",
+        "Вонючка, мармеладки сами себя не спасут! Открывай урок, иначе отберу их все!",
+    ),
+    (
+        "Schluss mit den Ausreden, du Stinkstiefel! Sofort zum Deutschunterricht, "
+        "sonst wandern alle deine Fruchtgummis in meine Schublade!",
+        "Хватит отговорок, вонючка! Немедленно на немецкий, иначе весь твой мармелад окажется в моём ящике!",
+    ),
+)
+
 
 def scold_tone(value: str | None) -> str:
     if value in SCOLD_TONES:
@@ -484,11 +525,13 @@ def _scold_band(days: int) -> str:
     return "long"
 
 
-def scold_pack(name: str, days: int, tone: str, lesson_id: str | None) -> dict[str, str]:
-    picked = scold_tone(tone)
-    german, russian = _SCOLD_LINES[picked][_scold_band(days)]
+def scold_pack(name: str, days: int, tone: str, lesson_id: str | None, *, marmalade: bool = False) -> dict[str, str]:
+    if marmalade:
+        german, russian = _MARMALADE_SCOLD["1" if days <= 1 else "many"]
+    else:
+        german, russian = _SCOLD_LINES[scold_tone(tone)][_scold_band(days)]
     german = german.format(name=name, n=days)
-    russian = russian.format(name=name, n=days)
+    russian = russian.format(name=name, n=days, days_ru=ru_count(days, "день", "дня", "дней"))
     lines = [de_block(german), "", russian]
     if lesson_id and lesson_id in BY_ID:
         lesson = BY_ID[lesson_id]
@@ -499,8 +542,8 @@ def scold_pack(name: str, days: int, tone: str, lesson_id: str | None) -> dict[s
     return {"de": german, "ru": russian, "text": "\n".join(lines)}
 
 
-def scold_comeback(tone: str, salt: int = 0) -> tuple[str, str]:
-    pool = _SCOLD_COMEBACKS[scold_tone(tone)]
+def scold_comeback(tone: str, salt: int = 0, *, marmalade: bool = False) -> tuple[str, str]:
+    pool = _MARMALADE_COMEBACKS if marmalade else _SCOLD_COMEBACKS[scold_tone(tone)]
     return pool[salt % len(pool)]
 
 

@@ -1,21 +1,29 @@
 from __future__ import annotations
 
+import asyncio
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import aiosqlite
 
 from app import cards
-from app.course import BY_ID, LESSONS, LEVELS, QUESTIONS, TOTAL, lesson_number, next_lesson_id
+from app.config import Settings
+from app.course import BASE_LEVELS, BY_ID, LESSONS, LEVELS, QUESTIONS, TOTAL, lesson_number, next_lesson_id
 from app.db import Database
-from app.gemini import parse_json_object
-from app.handlers import text_or_command
+from app.extras import _roleplay_scenario
+from app.gemini import Gemini, GeminiError, parse_json_object
+from app.handlers import (
+    answer_cb, change_encounter_cb, encounter_hint_cb, coach_cb, exam_cb, fallback, finish_quiz, on_voice, quiz_start_cb, show_today, text_or_command,
+    progress_coach_cb,
+)
 from app.plan import WEEKS, next_step, pass_mark
 from app.progress import advance_streak, missed_days, next_streak, schedule, should_scold, visible_streak
 from app.render import BTN_TODAY, lesson_text, scold_comeback, scold_pack, spoken_reply
-from app.scold import replies_to_scold
+from app.scold import answer_scold, marmalade_scold, replies_to_scold
 from app.translit import tr_line, transcribe, with_tr
 from app import speech
 from app.speech import script_mix
@@ -23,17 +31,18 @@ from app.speech import script_mix
 
 class CourseTest(unittest.TestCase):
     def test_size(self) -> None:
-        self.assertEqual(TOTAL, 36)
-        self.assertEqual({level: len(items) for level, items in LEVELS.items()}, {"A1": 36, "A2": 36, "B1": 36})
-        self.assertEqual(len(QUESTIONS), 432)
+        self.assertEqual(TOTAL, 72)
+        self.assertEqual({level: len(items) for level, items in LEVELS.items()}, {"A1": 72, "A2": 72, "B1": 72})
+        self.assertEqual(len(QUESTIONS), 864)
         self.assertEqual(lesson_number("l01"), 1)
         self.assertEqual(lesson_number("l36"), 36)
         self.assertEqual(lesson_number("a2l01"), 1)
         self.assertEqual(lesson_number("b1l36"), 36)
+        self.assertEqual(lesson_number("b1l36b"), 72)
 
     def test_levels_start_fresh(self) -> None:
-        self.assertEqual(next_lesson_id(set(), "A2"), "a2l01")
-        self.assertEqual(next_lesson_id({"l01"}, "B1"), "b1l01")
+        self.assertEqual(next_lesson_id(set(), "A2"), "a2l01a")
+        self.assertEqual(next_lesson_id({"l01"}, "B1"), "b1l01a")
 
     def test_lessons_fit_telegram_message(self) -> None:
         for lesson in LESSONS:
@@ -42,15 +51,16 @@ class CourseTest(unittest.TestCase):
                 self.assertLessEqual(units, 4096)
 
     def test_next_lesson(self) -> None:
-        self.assertEqual(next_lesson_id(set()), "l01")
-        self.assertEqual(next_lesson_id({"l01"}), "l02")
+        self.assertEqual(next_lesson_id(set()), "l01a")
+        self.assertEqual(next_lesson_id({"l01a"}), "l01b")
+        self.assertEqual(next_lesson_id({"l01"}), "l02a")
         self.assertIsNone(next_lesson_id({lesson["id"] for lesson in LESSONS}))
 
     def test_steps_need_weekly_exam(self) -> None:
         week_one = set(WEEKS["A1"][1])
-        self.assertEqual(next_step("A1", set(), set()), ("lesson", "l01"))
+        self.assertEqual(next_step("A1", set(), set()), ("lesson", "l01a"))
         self.assertEqual(next_step("A1", week_one, set()), ("exam", 1))
-        self.assertEqual(next_step("A1", week_one, {1}), ("lesson", "l04"))
+        self.assertEqual(next_step("A1", {"l01", "l02", "l03"}, {1}), ("lesson", "l04a"))
         everything = {lesson["id"] for lesson in LEVELS["A1"]}
         self.assertEqual(next_step("A1", everything, set(range(1, 12))), ("exam", 12))
         self.assertIsNone(next_step("A1", everything, set(range(1, 13))))
@@ -74,7 +84,7 @@ class CardsTest(unittest.TestCase):
     def test_every_lesson_has_extra_cards(self) -> None:
         for lesson in LESSONS:
             self.assertTrue(cards.extras_for(lesson["id"]), lesson["id"])
-            self.assertEqual(len(cards.of_kind(lesson["id"], "d")), 3)
+            self.assertEqual(len(cards.of_kind(lesson["id"], "d")), len(lesson["examples"]))
 
     def test_typed_answers(self) -> None:
         word = {"de": "der Vorname", "ru": "имя", "lenient": False}
@@ -102,11 +112,59 @@ class CardsTest(unittest.TestCase):
     def test_quiz_builders(self) -> None:
         quiz = cards.lesson_quiz("l05")
         self.assertIn(len(quiz), (4, 5))
-        exam = cards.exam_quiz(WEEKS["A2"][3])
+        exam = cards.exam_quiz([item["id"] for item in BASE_LEVELS["A2"] if item["week"] == 3])
         self.assertEqual(len(exam), 8)
         self.assertTrue(all(cards.known(cid) for cid in exam))
         self.assertTrue(cards.known("p.12"))
         self.assertFalse(cards.known("p.x"))
+
+    def test_short_lesson_questions_and_retries_stay_on_topic(self) -> None:
+        for lessons in LEVELS.values():
+            for lesson in lessons:
+                lid = lesson["id"]
+                with self.subTest(lesson=lid):
+                    scene_id, = cards.lesson_quiz(lid)
+                    scene = cards.card(scene_id)
+                    self.assertTrue(scene["listen"] and scene["reply"])
+                    self.assertEqual(scene["de"], cards.card(f"recall.play.{lid}")["de"])
+                    recognize, produce = f"m.{lid}.1", f"s.{lid}.2"
+                    retry_choice = cards.card(cards.lesson_retry(recognize))
+                    retry_produce = cards.card(cards.lesson_retry(produce))
+                    choice = cards.card(recognize)
+                    response = cards.card(produce)
+                    first, second = lesson["examples"]
+                    self.assertEqual(choice["options"][choice["answer"]], first["ru"])
+                    self.assertEqual(retry_choice["options"][retry_choice["answer"]], second["ru"])
+                    self.assertEqual(response["de"], second["de"])
+                    self.assertEqual(retry_produce["de"], first["de"])
+                    self.assertIsNone(cards.lesson_retry(retry_choice["id"]))
+                    self.assertIsNone(cards.lesson_retry(retry_produce["id"]))
+                    self.assertEqual(cards.grade_text(response, first["de"]), "no")
+                    self.assertEqual(cards.grade_text(response, second["de"]), "ok")
+
+    def test_each_week_has_a_scene_and_compact_exam(self) -> None:
+        for level, weeks in WEEKS.items():
+            self.assertEqual(set(weeks), set(range(1, 13)))
+            for week, lessons in weeks.items():
+                with self.subTest(level=level, week=week):
+                    ids = cards.exam_quiz(lessons)
+                    self.assertEqual(len(ids), 4)
+                    self.assertEqual(len(set(ids)), 4)
+                    self.assertTrue(all(cards.lesson_of(cid) in lessons for cid in ids))
+                    self.assertEqual(sum(cards.known(f"alt.{lid}") for lid in lessons), 1)
+                    for cid in ids[:2]:
+                        reply = cards.card(cid)
+                        self.assertIn(reply["lesson_id"], lessons)
+                        self.assertIn(reply["de"], [item["de"] for item in BY_ID[reply["lesson_id"]]["examples"]])
+                        self.assertTrue(reply["listen"])
+                    recall = cards.card(f"scene.{level}.{week}.3")
+                    self.assertIn(recall["lesson_id"], lessons)
+                    self.assertNotIn(recall["listen"], [cards.card(cid)["listen"] for cid in ids[:2]])
+                    scenario = _roleplay_scenario(f"{level}.{week}")
+                    self.assertEqual(scenario["level"], level)
+                    self.assertEqual(scenario["week"], week)
+                    for lid in lessons:
+                        self.assertIn(BY_ID[lid]["examples"][0]["de"], scenario["course_context"])
 
     def test_known_facts(self) -> None:
         half = QUESTIONS["q2301"]
@@ -227,6 +285,22 @@ class ProgressTest(unittest.TestCase):
         self.assertTrue(russian)
         self.assertNotEqual(german, russian)
 
+    def test_marmalade_scold_is_bound_to_account_and_harsh_mode(self) -> None:
+        settings = Settings("", "", "", 10, frozenset(), Path("test.db"), marmalade_user_id=21)
+        darya = {"telegram_id": 21, "name": "Дарья", "scold_enabled": 1, "scold_tone": "harsh"}
+        self.assertTrue(marmalade_scold(settings, darya))
+        self.assertTrue(marmalade_scold(settings, {**darya, "name": "Даша"}))
+        self.assertFalse(marmalade_scold(settings, {**darya, "telegram_id": 22}))
+        self.assertFalse(marmalade_scold(settings, {**darya, "scold_enabled": 0}))
+        self.assertFalse(marmalade_scold(settings, {**darya, "scold_tone": "mild"}))
+        for days in (1, 2, 9):
+            pack = scold_pack("Дарья", days, "harsh", "l01a", marmalade=True)
+            self.assertIn("Stinkstiefel", pack["de"])
+            self.assertIn("Fruchtgummi", pack["de"])
+            self.assertIn("вонючка", pack["ru"])
+            self.assertIn("мармелад", pack["ru"])
+        self.assertIn("2 дня", scold_pack("Дарья", 2, "harsh", None, marmalade=True)["ru"])
+
     def test_spoken_reply(self) -> None:
         text = spoken_reply(
             {
@@ -240,10 +314,18 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual(text.count("Ich heiße Anna."), 1)
 
 
-class GeminiParseTest(unittest.TestCase):
+class GeminiTest(unittest.IsolatedAsyncioTestCase):
     def test_fenced_json(self) -> None:
         data = parse_json_object('```json\n{"reply_de": "Hallo."}\n```')
         self.assertEqual(data["reply_de"], "Hallo.")
+
+    async def test_api_failure_does_not_repeat_the_request(self) -> None:
+        settings = Settings("", "test-key", "test-model", 10, frozenset(), Path("test.db"))
+        gemini = Gemini(settings)
+        with patch.object(gemini, "_request", side_effect=GeminiError("Gemini ответил 429")) as request:
+            with self.assertRaises(GeminiError):
+                await gemini.study_advice({"level": "A1"})
+        self.assertEqual(request.await_count, 1)
 
 
 class DatabaseTest(unittest.IsolatedAsyncioTestCase):
@@ -255,6 +337,182 @@ class DatabaseTest(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self) -> None:
         await self.db.close()
         self.tmp.cleanup()
+
+    async def test_personal_scold_reply_keeps_the_requested_joke(self) -> None:
+        user = await self.db.create_user(21, "Дарья")
+        await self.db.set_scold_enabled(21, True)
+        user = await self.db.get_user(21)
+        settings = Settings("", "test-key", "test-model", 10, frozenset(), self.db.path, marmalade_user_id=21)
+        with patch("app.scold.send_bilingual") as send, patch.object(Gemini, "scold") as gemini:
+            await answer_scold(None, self.db, settings, user, "Иду!", None, "2026-11-06")
+        self.assertEqual(send.await_args.args[2], 21)
+        self.assertIn("Stinkstiefel", send.await_args.args[3])
+        self.assertIn("мармелад", send.await_args.args[4])
+        gemini.assert_not_awaited()
+
+    async def test_today_recovers_from_error_and_revisits_the_phrase_tomorrow(self) -> None:
+        user = await self.db.create_user(12, "Оля")
+        message = SimpleNamespace(
+            answer=AsyncMock(), edit_text=AsyncMock(), reply_to_message=None,
+            from_user=SimpleNamespace(id=12), text="Guten Morgen!",
+        )
+        callback = SimpleNamespace(message=message, answer=AsyncMock(), from_user=message.from_user, data="quiz:l01a")
+        settings = Settings("", "", "", 10, frozenset(), self.db.path)
+        with patch("app.handlers._today", return_value=date(2026, 11, 6)):
+            await show_today(message, self.db, user, settings)
+            self.assertIn("Утро в пекарне", message.answer.call_args.args[0])
+            await quiz_start_cb(callback, self.db, settings)
+            callback.data = "hint:play.l01a"
+            await encounter_hint_cb(callback, self.db)
+            self.assertIn("Guten Morgen", message.answer.call_args.args[0])
+            message.text = "Tschüss!"
+            await fallback(message, self.db, settings)
+            await show_today(message, self.db, user, settings)
+            self.assertEqual((await self.db.get_quiz(12))["question_ids"], ["play.l01a"])
+            message.text = "Guten Morgen!"
+            await fallback(message, self.db, settings)
+            self.assertEqual(await self.db.done_lesson_ids(12), {"l01a"})
+            self.assertEqual(await self.db.review_ids(12, 5, "2026-11-06"), [])
+        with patch("app.handlers._today", return_value=date(2026, 11, 7)):
+            await show_today(message, self.db, user, settings)
+            quiz = await self.db.get_quiz(12)
+            self.assertEqual(quiz["kind"], "warmup")
+            self.assertIn("recall.play.l01a", quiz["question_ids"])
+            for _ in quiz["question_ids"]:
+                await fallback(message, self.db, settings)
+            self.assertEqual((await self.db.get_quiz(12))["question_ids"], ["play.l01b"])
+
+    async def test_chosen_path_resumes_and_counts_towards_original_lesson(self) -> None:
+        user = await self.db.create_user(22, "Оля")
+        message = SimpleNamespace(answer=AsyncMock(), reply_to_message=None, from_user=SimpleNamespace(id=22))
+        callback = SimpleNamespace(message=message, answer=AsyncMock(), from_user=message.from_user, data="quiz:l22a")
+        settings = Settings("", "", "", 10, frozenset(), self.db.path)
+        await quiz_start_cb(callback, self.db, settings)
+        callback.data = "path:play.l22a"
+        await change_encounter_cb(callback, self.db, settings)
+        await show_today(message, self.db, user, settings)
+        self.assertIn("кофе", message.answer.call_args.args[0])
+        message.text = "Ich möchte einen Kaffee, bitte."
+        await fallback(message, self.db, settings)
+        self.assertEqual(await self.db.done_lesson_ids(22), {"l22a"})
+        self.assertIn("Mit Milch", message.answer.await_args_list[-2].args[0])
+
+    async def test_off_menu_branch_and_resume_older_exam(self) -> None:
+        await self.db.create_user(23, "Лена")
+        message = SimpleNamespace(answer=AsyncMock(), reply_to_message=None, from_user=SimpleNamespace(id=23))
+        callback = SimpleNamespace(message=message, answer=AsyncMock(), from_user=message.from_user, data="quiz:a2l36b")
+        settings = Settings("", "", "", 10, frozenset(), self.db.path)
+        await quiz_start_cb(callback, self.db, settings)
+        message.text = "Danke, ich komme gern!"
+        await fallback(message, self.db, settings)
+        self.assertIn("bis Samstag", message.answer.await_args_list[-2].args[0])
+        self.assertEqual(await self.db.review_ids(23, 2), ["recall.alt.a2l36b"])
+        older = ["scene.A1.1.1", "scene.A1.1.2", "m.l01a.1", "m.l01b.1",
+                 "s.l02a.2", "m.l02b.1", "m.l03a.1", "s.l03b.1"]
+        await self.db.save_quiz(23, "exam", None, older, 7, 5, exam_week=1)
+        await show_today(message, self.db, await self.db.get_user(23), settings)
+        self.assertEqual((await self.db.get_quiz(23))["question_ids"], older)
+        message.text = cards.card(older[-1])["de"]
+        await fallback(message, self.db, settings)
+        self.assertEqual(await self.db.passed_weeks(23, "A1"), {1})
+
+    async def test_short_lesson_accepts_a_transcribed_voice_answer(self) -> None:
+        user = await self.db.create_user(13, "Аня")
+        message = SimpleNamespace(
+            answer=AsyncMock(), reply_to_message=None, voice=object(),
+            from_user=SimpleNamespace(id=13),
+        )
+        settings = Settings("", "test-key", "test-model", 10, frozenset(), self.db.path)
+        await self.db.save_quiz(13, "lesson", "l02a", ["m.l02a.1", "s.l02a.2"], 1, 1)
+        response = {"accepted": True, "transcript": "Ich heiße Lena.", "feedback_ru": "", "pronunciation_ru": "Гласная в heiße хорошо различима."}
+        with patch("app.handlers._read_voice", return_value=b"test audio"), patch(
+            "app.handlers.Gemini.assess_answer", return_value=response,
+        ) as assess:
+            await on_voice(message, self.db, settings)
+        assess.assert_awaited_once_with(BY_ID["l02a"], cards.card("s.l02a.2"), "", b"test audio")
+        self.assertIn("Гласная в heiße", message.answer.await_args_list[0].args[0])
+        self.assertEqual(await self.db.done_lesson_ids(user["telegram_id"]), {"l02a"})
+
+    async def test_gemini_accepts_a_natural_written_answer_with_local_fallback(self) -> None:
+        await self.db.create_user(15, "Лена")
+        message = SimpleNamespace(
+            answer=AsyncMock(), reply_to_message=None, from_user=SimpleNamespace(id=15), text="Mein Name ist Lena.",
+        )
+        settings = Settings("", "test-key", "test-model", 10, frozenset(), self.db.path)
+        await self.db.save_quiz(15, "lesson", "l02a", ["m.l02a.1", "s.l02a.2"], 1, 1)
+        response = {"accepted": True, "feedback_ru": "Так тоже представляются.", "pronunciation_ru": ""}
+        with patch.object(Gemini, "assess_answer", return_value=response):
+            await fallback(message, self.db, settings)
+        self.assertEqual(await self.db.done_lesson_ids(15), {"l02a"})
+        self.assertIn("Подходит", message.answer.await_args_list[0].args[0])
+        await self.db.save_quiz(15, "lesson", "l01a", ["m.l01a.1", "s.l01a.2"], 1, 1)
+        message.text = "Auf Wiedersehen."
+        with patch.object(Gemini, "assess_answer", side_effect=GeminiError("test outage")) as model:
+            await fallback(message, self.db, settings)
+            self.assertEqual((await self.db.get_quiz(15))["question_ids"][1], "s.l01a.1")
+            message.text = "Guten Tag!"
+            await fallback(message, self.db, settings)
+        self.assertEqual(model.await_count, 1)
+        self.assertEqual(await self.db.done_lesson_ids(15), {"l01a", "l02a"})
+
+    async def test_lesson_coach_preserves_the_active_quiz(self) -> None:
+        await self.db.create_user(16, "Оля")
+        await self.db.save_quiz(16, "lesson", "l01a", ["m.l01a.1", "s.l01a.2"], 1, 1)
+        message = SimpleNamespace(answer=AsyncMock())
+        callback = SimpleNamespace(data="coach:l01a", from_user=SimpleNamespace(id=16), answer=AsyncMock(), message=message)
+        state = SimpleNamespace(get_data=AsyncMock(return_value={}), set_state=AsyncMock(), update_data=AsyncMock())
+        settings = Settings("", "test-key", "test-model", 10, frozenset(), self.db.path)
+        response = {"reply_ru": "Днём можно так.", "example_de": "Guten Tag, Frau Weber!", "example_ru": "Добрый день.", "question": ""}
+        with patch.object(Gemini, "coach", return_value=response) as coach:
+            await coach_cb(callback, self.db, settings, state)
+        self.assertEqual(coach.await_args.args[0]["id"], "l01a")
+        self.assertIn("Guten Tag, Frau Weber!", message.answer.await_args.args[0])
+        self.assertEqual((await self.db.get_quiz(16))["q_index"], 1)
+
+    async def test_gemini_quota_is_shared_across_concurrent_requests(self) -> None:
+        await self.db.create_user(17, "Оля")
+        reserved = await asyncio.gather(*(self.db.reserve_ai(17, "2026-11-06", 3) for _ in range(8)))
+        self.assertEqual(sum(reserved), 3)
+        self.assertEqual(await self.db.ai_count_today(17, "2026-11-06"), 3)
+        self.assertTrue(await self.db.reserve_ai(17, "2026-11-07", 3))
+        self.assertEqual(await self.db.ai_count_today(17, "2026-11-07"), 1)
+
+    async def test_study_advice_uses_recent_attempts_and_the_current_lesson(self) -> None:
+        await self.db.create_user(18, "Оля")
+        await self.db.record_answer(18, "s.l01a.2", False)
+        await self.db.record_answer(18, "m.l01a.1", True)
+        message = SimpleNamespace(answer=AsyncMock())
+        callback = SimpleNamespace(from_user=SimpleNamespace(id=18), answer=AsyncMock(), message=message)
+        settings = Settings("", "test-key", "test-model", 10, frozenset(), self.db.path)
+        with patch.object(Gemini, "study_advice", return_value="Потренируйте приветствие.") as advice:
+            await progress_coach_cb(callback, self.db, settings)
+        facts = advice.await_args.args[0]
+        self.assertEqual((facts["correct_in_7_days"], facts["answers_in_7_days"]), (1, 2))
+        self.assertEqual(facts["next_lesson"], BY_ID["l01a"]["title_ru"])
+        self.assertEqual([item["title"] for item in facts["recent_error_topics"]], ["Поздороваться"])
+        self.assertEqual(message.answer.await_args.args[0], "Потренируйте приветствие.")
+
+    async def test_weekly_scene_opens_after_legacy_lessons_and_schedules_recall(self) -> None:
+        user = await self.db.create_user(14, "Лена")
+        for lesson_id in ("l01", "l02", "l03"):
+            await self.db.save_lesson_result(14, lesson_id, 4, 4)
+        message = SimpleNamespace(answer=AsyncMock(), from_user=SimpleNamespace(id=14))
+        callback = SimpleNamespace(message=message, answer=AsyncMock(), from_user=message.from_user, data="exam:1")
+        settings = Settings("", "", "", 10, frozenset(), self.db.path)
+        with patch("app.handlers._today", return_value=date(2026, 11, 6)):
+            await show_today(message, self.db, user, settings)
+            self.assertIn("Первая встреча", message.answer.call_args.args[0])
+            await exam_cb(callback, self.db, settings)
+            quiz = await self.db.get_quiz(14)
+            self.assertEqual(quiz["question_ids"][:2], ["scene.A1.1.1", "scene.A1.1.2"])
+            quiz.update(q_index=4, correct_count=3)
+            await finish_quiz(message, self.db, user, quiz, settings)
+        self.assertEqual(await self.db.passed_weeks(14, "A1"), {1})
+        self.assertEqual(await self.db.review_ids(14, 2, "2026-11-06"), [])
+        self.assertEqual(await self.db.review_ids(14, 2, "2026-11-07"), ["scene.A1.1.3"])
+        with patch("app.handlers._today", return_value=date(2026, 11, 7)):
+            await show_today(message, self.db, user, settings)
+            self.assertIn("Willkommen im Deutschkurs!", message.answer.call_args.args[0])
 
     async def test_answer_and_review(self) -> None:
         user = await self.db.create_user(1, "Тимур")
@@ -274,7 +532,7 @@ class DatabaseTest(unittest.IsolatedAsyncioTestCase):
             await self.db.record_answer(1, "q0101", True, day)
         self.assertEqual(await self.db.review_ids(1, 5), [])
         await self.db.save_lesson_result(1, "l01", 3, 4)
-        self.assertEqual(await self.db.done_lesson_ids(1), {"l01"})
+        self.assertEqual(await self.db.done_lesson_ids(1), {"l01", "l01a", "l01b"})
         await self.db.save_quiz(1, "lesson", None, ["q0101", "q0102"], 1, 1)
         quiz = await self.db.get_quiz(1)
         self.assertIsNotNone(quiz)
@@ -286,7 +544,7 @@ class DatabaseTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(fresh["reminder_time"], "09:30")
         self.assertEqual(fresh["timezone"], "Europe/Berlin")
         self.assertEqual(await self.db.ai_count_today(1, "2026-10-04"), 0)
-        await self.db.bump_ai(1, "2026-10-04")
+        self.assertTrue(await self.db.reserve_ai(1, "2026-10-04", 40))
         self.assertEqual(await self.db.ai_count_today(1, "2026-10-04"), 1)
         self.assertEqual(await self.db.ai_count_today(1, "2026-10-05"), 0)
 
@@ -368,11 +626,11 @@ class DatabaseTest(unittest.IsolatedAsyncioTestCase):
         rows = await self.db.lesson_rows(3)
         self.assertEqual((rows["l01"]["score"], rows["l01"]["passed"]), (4, 1))
         await self.db.save_lesson_result(3, "l02", 0, 0, passed=True, skipped=True)
-        self.assertEqual(await self.db.done_lesson_ids(3), {"l01", "l02"})
+        self.assertEqual(await self.db.done_lesson_ids(3), {"l01", "l01a", "l01b", "l02", "l02a", "l02b"})
 
     async def test_exams_and_backfill(self) -> None:
         await self.db.create_user(4, "Макс")
-        for lesson_id in WEEKS["A1"][1]:
+        for lesson_id in ("l01", "l02", "l03"):
             await self.db.save_lesson_result(4, lesson_id, 4, 4)
         await self.db.backfill_exams(WEEKS)
         self.assertEqual(await self.db.passed_weeks(4, "A1"), {1})

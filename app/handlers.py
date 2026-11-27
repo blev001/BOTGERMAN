@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from zoneinfo import ZoneInfo
 
@@ -25,12 +25,14 @@ from aiogram.types import (
 from app import cards
 from app.config import Settings
 from app.course import BY_ID, LEVELS
+from app.course.encounters import ALTERNATIVES
+from app.course.weekly_scenes import SCENES
 from app.db import Database
 from app.gemini import Gemini, GeminiError
 from app.keyboards import (
     after_exam_keyboard,
     after_lesson_keyboard,
-    choice_keyboard,
+    coach_keyboard,
     dictation_keyboard,
     exam_keyboard,
     explain_keyboard,
@@ -41,6 +43,7 @@ from app.keyboards import (
     level_up_keyboard,
     main_keyboard,
     order_keyboard,
+    progress_coach_keyboard,
     quiz_keyboard,
     remind_keyboard,
     scold_keyboard,
@@ -75,6 +78,7 @@ from app.render import (
     typed_result,
 )
 from app.speech import card_audio, lesson_audio, synthesize
+from app.translit import de_block
 
 log = logging.getLogger(__name__)
 router = Router()
@@ -91,6 +95,7 @@ class Stage(StatesGroup):
     phrasebook = State()
     shadow = State()
     roleplay = State()
+    lesson_coach = State()
 
 
 _MENU = MENU_ALL
@@ -128,8 +133,13 @@ async def _require_user(message: Message, db: Database) -> dict | None:
     return user
 
 
-async def send_lesson(message: Message, lesson_id: str) -> None:
+async def send_lesson(message: Message, lesson_id: str, settings: Settings) -> None:
     lesson = BY_ID[lesson_id]
+    if parent_id := lesson.get("parent_id"):
+        await message.answer(
+            lesson_text(lesson), reply_markup=lesson_keyboard(lesson_id, parent_id, gemini=settings.has_gemini),
+        )
+        return
     await message.answer(lesson_text(lesson))
     await message.bot.send_chat_action(message.chat.id, "record_voice")
     try:
@@ -173,15 +183,15 @@ async def load_card(db: Database, user: dict, card_id: str) -> dict | None:
     return cards.card(card_id)
 
 
-async def ai_allowed(message: Message, db: Database, settings: Settings, user: dict) -> bool:
+async def ai_allowed(message: Message, db: Database, settings: Settings, user: dict, *, quiet: bool = False) -> bool:
     if not settings.has_gemini:
-        await message.answer(MISSING_KEY)
+        if not quiet:
+            await message.answer(MISSING_KEY)
         return False
-    used = await db.ai_count_today(user["telegram_id"], _today(user).isoformat())
-    if used >= settings.voice_daily_limit:
-        await message.answer("На сегодня разговоров хватит — завтра снова отвечу. Урок и тест на месте.")
-        return False
-    return True
+    reserved = await db.reserve_ai(user["telegram_id"], _today(user).isoformat(), settings.gemini_daily_limit)
+    if not reserved and not quiet:
+        await message.answer("На сегодня лимит запросов к Gemini исчерпан. Можно продолжить уроки и повторение.")
+    return reserved
 
 
 async def begin_quiz(
@@ -223,9 +233,17 @@ async def _show_card(message: Message, quiz: dict, found: dict, settings: Settin
     if kind == "choice":
         await message.answer(question_text(index, total, found["prompt"]), reply_markup=quiz_keyboard(found))
     elif kind == "type":
+        instruction = "Ответьте сообщением или голосом." if found.get("spoken") and settings.has_gemini else "Ответ напишите сообщением."
+        alternative = ""
+        if quiz["kind"] == "lesson" and found["id"].startswith("play.") and found["lesson_id"] in ALTERNATIVES:
+            alternative = ALTERNATIVES[found["lesson_id"]][0]
+        prompt = f"{found['prompt']}\n\n{instruction}"
+        if not found.get("reply") or quiz["kind"] == "exam":
+            prompt = question_text(index, total, prompt)
         await message.answer(
-            question_text(index, total, found["prompt"] + "\n\nОтвет напишите сообщением."),
-            reply_markup=idk_keyboard(found["id"]),
+            prompt,
+            reply_markup=idk_keyboard(found["id"], listen=bool(found.get("listen")),
+                                      alternative=alternative, exam=quiz["kind"] == "exam"),
         )
     elif kind == "order":
         await message.answer(
@@ -276,11 +294,16 @@ async def grade(
     markup=None,
 ) -> None:
     await db.record_answer(user["telegram_id"], found["id"], correct, _today(user).isoformat())
+    retry = cards.lesson_retry(found["id"]) if not correct and quiz["kind"] == "lesson" else None
     if correct:
         quiz["correct_count"] += 1
     else:
         quiz["missed"].append(found["id"])
-    quiz["q_index"] += 1
+    if retry:
+        quiz["question_ids"][quiz["q_index"]] = retry
+        feedback += "\n\nПопробуйте ещё раз на другом примере."
+    else:
+        quiz["q_index"] += 1
     quiz["picked"] = []
     await _store_quiz(db, user, quiz)
     sent = False
@@ -308,27 +331,87 @@ async def current_card(db: Database, user: dict, card_id: str | None = None) -> 
     return quiz, await load_card(db, user, current)
 
 
-async def show_today(message: Message, db: Database, user: dict, settings: Settings) -> None:
+async def check_reply(
+    message: Message, db: Database, user: dict, settings: Settings, quiz: dict, found: dict,
+    given: str = "", audio: bytes | None = None,
+) -> None:
+    other = None
+    if quiz["kind"] == "lesson" and found.get("reply") and found["lesson_id"] in ALTERNATIVES:
+        path = "play" if found["id"].startswith("alt.") else "alt"
+        other = cards.card(f"{path}.{found['lesson_id']}")
+        if other and given and cards.grade_text(other, given) == "ok":
+            found = other
+            quiz["question_ids"][quiz["q_index"]] = found["id"]
+    verdict = cards.grade_text(found, given)
+    assessment = None
+    if found.get("spoken") and (audio or (given and verdict != "ok")):
+        if await ai_allowed(message, db, settings, user, quiet=True):
+            try:
+                assessment = await Gemini(settings, timeout=12).assess_answer(
+                    BY_ID[found["lesson_id"]], found, given, audio,
+                )
+            except GeminiError:
+                log.info("Gemini could not check a lesson reply")
+    if audio:
+        if not assessment or not assessment["transcript"]:
+            await message.answer("Не удалось проверить запись. Можно отправить её ещё раз или написать ответ текстом.")
+            return
+        given = assessment["transcript"]
+        if other and cards.grade_text(other, given) == "ok":
+            found = other
+            quiz["question_ids"][quiz["q_index"]] = found["id"]
+            assessment["feedback_ru"] = ""
+        verdict = cards.grade_text(found, given)
+    correct = verdict in ("ok", "close") or bool(assessment and assessment["accepted"])
+    if correct and found.get("reply"):
+        feedback = f"— {de_block(found['reply'])}"
+    elif assessment and correct and verdict != "ok":
+        feedback = f"Подходит.\n{de_block(given[:300])}"
+    else:
+        feedback = typed_result(verdict, found, given)
+    if assessment:
+        explanation = assessment["feedback_ru"] if verdict != "ok" or assessment["accepted"] else ""
+        for note in (explanation, assessment["pronunciation_ru"]):
+            if note:
+                feedback += f"\n\n{note}"
+    if audio:
+        feedback = f"Слышу: {given}\n\n{feedback}"
+    if not correct and found.get("reply") and quiz["kind"] == "lesson":
+        await db.record_answer(user["telegram_id"], found["id"], False, _today(user).isoformat())
+        if found["id"] not in quiz["missed"]:
+            quiz["missed"].append(found["id"])
+            await _store_quiz(db, user, quiz)
+        await message.answer(
+            feedback + "\n\nМожно ответить ещё раз или вернуться к этой сцене позже.",
+            reply_markup=idk_keyboard(found["id"], listen=True),
+        )
+        return
+    await grade(message, db, user, settings, quiz, found, correct, feedback)
+
+
+async def show_today(message: Message, db: Database, user: dict, settings: Settings, *, warmup: bool = True) -> None:
     await db.set_scold_waiting(user["telegram_id"], False)
+    active = await db.get_quiz(user["telegram_id"])
+    if active:
+        await send_question(message, db, user, active, settings)
+        return
     level, done, exams = await course_state(db, user)
     step = next_step(level, done, exams)
-    reviews = await due_cards(db, user, 3)
+    reviews = await due_cards(db, user, 2) if warmup else []
+    if reviews:
+        await message.answer("Начнём с короткого повторения. Попробуйте вспомнить знакомые фразы.")
+        await begin_quiz(message, db, user, "warmup", reviews, None, settings)
+        return
     if step and step[0] == "lesson":
-        upcoming = str(step[1])
-        if reviews:
-            await message.answer(
-                "Перед новой темой предлагаю небольшую разминку: вспомним три карточки. Если хотите сразу к уроку, его тоже можно открыть.",
-                reply_markup=choice_keyboard(True, upcoming),
-            )
-            return
-        await send_lesson(message, upcoming)
+        lesson_id = str(step[1])
+        await begin_quiz(message, db, user, "lesson", cards.lesson_quiz(lesson_id), lesson_id, settings)
         return
     if step and step[0] == "exam":
         week = int(step[1])
-        need = pass_mark(8)
+        title = SCENES[level][week - 1][0]
         await message.answer(
-            f"Неделя {week} позади. Перед следующей — короткий зачёт по трём урокам: "
-            f"8 вопросов. Чтобы пройти дальше, нужно правильно ответить хотя бы на {need}.",
+            f"Сценка недели {week} · {title}\n\n"
+            "Две реплики в диалоге, один вопрос на понимание и короткая ситуация. Достаточно трёх верных ответов.",
             reply_markup=exam_keyboard(week),
         )
         return
@@ -339,10 +422,6 @@ async def show_today(message: Message, db: Database, user: dict, settings: Setti
             "Повторять и говорить можно и дальше.",
             reply_markup=level_up_keyboard(upper),
         )
-        return
-    if reviews:
-        await message.answer("Новых уроков уже нет. Давайте пройдёмся по тому, что пора повторить.")
-        await begin_quiz(message, db, user, "review", reviews, None, settings)
         return
     await message.answer(
         f"Все уроки {level} позади. В «Повторении» можно перемешать старые вопросы — или просто нажмите «Поговорить»."
@@ -384,7 +463,7 @@ def _weak_spots(rows: list[tuple[str, int]], level: str) -> list[tuple[str, int]
     return [(BY_ID[lesson_id]["title_de"], percent) for percent, lesson_id in weak[:3]]
 
 
-async def show_progress(message: Message, db: Database, user: dict) -> None:
+async def show_progress(message: Message, db: Database, user: dict, settings: Settings) -> None:
     level, done, exams = await course_state(db, user)
     in_level = len([lesson for lesson in LEVELS[level] if lesson["id"] in done])
     correct, attempts = await db.attempt_stats(user["telegram_id"])
@@ -392,7 +471,8 @@ async def show_progress(message: Message, db: Database, user: dict) -> None:
     due = await db.review_count(user["telegram_id"], _today(user).isoformat())
     weak = _weak_spots(await db.attempt_rows(user["telegram_id"]), level)
     await message.answer(
-        progress_text(user, in_level, correct, attempts, reviews, _today(user), due, len(exams), weak)
+        progress_text(user, in_level, correct, attempts, reviews, _today(user), due, len(exams), weak),
+        reply_markup=progress_coach_keyboard() if settings.has_gemini else None,
     )
 
 
@@ -402,13 +482,29 @@ async def finish_quiz(message: Message, db: Database, user: dict, quiz: dict, se
     kind = quiz["kind"]
     then_lesson = quiz["then_lesson_id"]
     exam_week = quiz.get("exam_week")
-    await db.clear_quiz(user["telegram_id"])
     await db.set_last_missed(user["telegram_id"], quiz["missed"])
     fresh = await db.get_user(user["telegram_id"]) or user
     today = _today(fresh)
     streak, freeze = advance_streak(fresh["streak"], fresh["last_study_on"], today, fresh.get("freeze_used_on"))
     await db.mark_study(user["telegram_id"], today.isoformat(), streak, freeze)
     await db.set_scold_waiting(user["telegram_id"], False)
+    need = pass_mark(total)
+    passed = total > 0 and score >= need
+    short_lesson = kind == "lesson" and then_lesson and BY_ID[then_lesson].get("parent_id")
+    if total and kind == "lesson" and then_lesson:
+        await db.save_lesson_result(user["telegram_id"], then_lesson, score, total, passed)
+        if passed and short_lesson:
+            last_card = cards.card(quiz["question_ids"][-1]) or {}
+            recall = last_card.get("recall_id", f"s.{then_lesson}.1")
+            await db.enqueue(user["telegram_id"], recall, today.isoformat())
+    if total and kind == "exam" and exam_week:
+        first_card = quiz["question_ids"][0]
+        first_lesson = cards.lesson_of(first_card)
+        level = BY_ID[first_lesson]["level"] if first_lesson else _level(fresh)
+        await db.save_exam(user["telegram_id"], level, exam_week, score, total, passed)
+        if passed and first_card.startswith("scene."):
+            await db.enqueue(user["telegram_id"], f"scene.{level}.{exam_week}.3", today.isoformat())
+    await db.clear_quiz(user["telegram_id"])
     if freeze and freeze != fresh.get("freeze_used_on"):
         await message.answer(
             f"Вчера был пропуск, но серия не сгорела: один такой день в неделю я прощаю. "
@@ -416,10 +512,13 @@ async def finish_quiz(message: Message, db: Database, user: dict, quiz: dict, se
         )
     if total == 0:
         return
-    need = pass_mark(total)
     if kind == "lesson" and then_lesson:
-        passed = score >= need
-        await db.save_lesson_result(user["telegram_id"], then_lesson, score, total, passed)
+        if passed and short_lesson:
+            await message.answer(
+                "Урок пройден. Завтра снова попробуем вспомнить фразу.",
+                reply_markup=after_lesson_keyboard(then_lesson, True),
+            )
+            return
         if passed:
             tail = "Задания, в которых были ошибки, я добавила в «Повторение» — мы к ним ещё вернёмся." if score < total else "Вы справились со всеми заданиями без ошибок."
             await message.answer(
@@ -434,13 +533,10 @@ async def finish_quiz(message: Message, db: Database, user: dict, quiz: dict, se
             )
         return
     if kind == "exam" and exam_week:
-        level = _level(fresh)
-        passed = score >= need
-        await db.save_exam(user["telegram_id"], level, exam_week, score, total, passed)
         if passed:
             await message.answer(
                 f"Зачёт недели {exam_week} сдан: {score} из {total}. Теперь можно переходить к следующей неделе.",
-                reply_markup=after_exam_keyboard(exam_week, True),
+                reply_markup=after_exam_keyboard(exam_week, True, gemini_level=level if settings.has_gemini else ""),
             )
         else:
             await message.answer(
@@ -461,8 +557,8 @@ async def finish_quiz(message: Message, db: Database, user: dict, quiz: dict, se
         await message.answer(f"Мы вернулись к ошибкам: сейчас получилось {score} из {total}. Когда будете готовы, пройдите тест целиком ещё раз.", reply_markup=markup)
         return
     await message.answer(f"Повторение закончено: верных ответов {score} из {total}. К тому, что пока не запомнилось, мы ещё вернёмся.")
-    if kind == "warmup" and then_lesson:
-        await send_lesson(message, then_lesson)
+    if kind == "warmup":
+        await show_today(message, db, fresh, settings, warmup=False)
 
 
 async def converse(
@@ -475,7 +571,6 @@ async def converse(
 ) -> None:
     if not await ai_allowed(message, db, settings, user):
         return
-    today = _today(user).isoformat()
     history = await db.recent_turns(user["telegram_id"])
     level, done, exams = await course_state(db, user)
     context = talk_context(level, done, exams, parse_goals(user.get("goals")))
@@ -493,7 +588,6 @@ async def converse(
     if transcript:
         await db.add_turn(user["telegram_id"], "user", transcript)
     await db.add_turn(user["telegram_id"], "tutor", data["reply_de"])
-    await db.bump_ai(user["telegram_id"], today)
     saved = await save_correction(db, user, transcript, data["correction_de"], data["correction_ru"], "talk")
     markup = None
     if data["model_de"]:
@@ -555,7 +649,7 @@ async def save_name(message: Message, db: Database, state: FSMContext) -> None:
         (
             f"{user['name']}, запомнила. Это только ваш прогресс, никому его не показываю.\n\n"
             "Начнём с A1. В каждом уроке я объясню тему на примерах, предложу полезные слова и дам задания для практики. "
-            "Ошибки будем разбирать вместе, а сложные слова и фразы повторять с перерывами. После трёх уроков — небольшой зачёт. "
+            "Ошибки будем разбирать вместе, а знакомые фразы повторять с перерывами. В конце каждой недели разыграем короткую сценку и закрепим темы. "
             "Дальше есть A2 и B1.\n\n"
             "«Поговорить» — просто разговор по теме урока. «Сценки» — как в жизни: Bürgeramt, врач, квартира. "
             "«Разговорник» — напишите по-русски, что хотите сказать, и я дам немецкую фразу.\n\n"
@@ -604,10 +698,12 @@ async def save_scold_time(message: Message, db: Database, state: FSMContext) -> 
 
 
 @router.message(text_or_command("today", BTN_TODAY))
-async def today_cmd(message: Message, db: Database, settings: Settings) -> None:
+async def today_cmd(message: Message, db: Database, settings: Settings, state: FSMContext) -> None:
     user = await _require_user(message, db)
     if user:
-        await show_today(message, db, user, settings)
+        await state.clear()
+        async with _lock(user["telegram_id"]):
+            await show_today(message, db, user, settings)
 
 
 @router.message(text_or_command("review", BTN_REVIEW))
@@ -618,10 +714,41 @@ async def review_cmd(message: Message, db: Database, settings: Settings) -> None
 
 
 @router.message(text_or_command("progress", BTN_PROGRESS))
-async def progress_cmd(message: Message, db: Database) -> None:
+async def progress_cmd(message: Message, db: Database, settings: Settings) -> None:
     user = await _require_user(message, db)
     if user:
-        await show_progress(message, db, user)
+        await show_progress(message, db, user, settings)
+
+
+@router.callback_query(F.data == "ai:progress")
+async def progress_coach_cb(callback: CallbackQuery, db: Database, settings: Settings) -> None:
+    await callback.answer()
+    user = await db.get_user(callback.from_user.id)
+    if callback.message is None or user is None:
+        return
+    if not await ai_allowed(callback.message, db, settings, user):
+        return
+    level, done, exams = await course_state(db, user)
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).replace(microsecond=0).isoformat()
+    correct, total = await db.attempt_stats(user["telegram_id"], since)
+    lesson_ids = dict.fromkeys(cards.lesson_of(cid) for cid in await db.top_mistakes(user["telegram_id"], since, 8))
+    topics = [
+        {"title": BY_ID[lid]["title_ru"], "rule": BY_ID[lid]["grammar_ru"]}
+        for lid in [item for item in lesson_ids if item and BY_ID[item]["level"] == level][:4]
+    ]
+    step = next_step(level, done, exams)
+    facts = {
+        "level": level, "correct_in_7_days": correct, "answers_in_7_days": total,
+        "due": await db.review_count(user["telegram_id"], _today(user).isoformat()),
+        "recent_error_topics": topics,
+        "next_lesson": BY_ID[str(step[1])]["title_ru"] if step and step[0] == "lesson" else None,
+    }
+    try:
+        advice = await Gemini(settings).study_advice(facts)
+    except GeminiError:
+        await callback.message.answer("План сейчас не загрузился. Можно продолжить по кнопке «Сегодня».")
+        return
+    await callback.message.answer(advice)
 
 
 @router.message(text_or_command("talk", BTN_TALK))
@@ -696,6 +823,53 @@ async def _read_voice(message: Message) -> bytes | None:
     return audio
 
 
+async def coach_turn(
+    message: Message, db: Database, settings: Settings, state: FSMContext, user: dict, lesson: dict,
+    text: str = "", audio: bytes | None = None,
+) -> None:
+    if not await ai_allowed(message, db, settings, user):
+        return
+    data = await state.get_data()
+    history = data.get("coach_history", []) if data.get("coach_lesson") == lesson["id"] else []
+    try:
+        result = await Gemini(settings).coach(lesson, history, text, audio)
+    except GeminiError:
+        await message.answer("Разбор сейчас не загрузился. Можно вернуться к уроку.", reply_markup=coach_keyboard(lesson["id"]))
+        return
+    body = result["reply_ru"]
+    if result["example_de"]:
+        body += f"\n\n{de_block(result['example_de'])}\n{result['example_ru']}"
+    history.append({"question": text[:500] or result["question"], "reply": body})
+    await state.set_state(Stage.lesson_coach)
+    await state.update_data(coach_lesson=lesson["id"], coach_history=history[-6:])
+    await message.answer(body + "\n\nМожно задать вопрос текстом или голосом.", reply_markup=coach_keyboard(lesson["id"]))
+
+
+@router.callback_query(F.data.startswith("coach:"))
+async def coach_cb(callback: CallbackQuery, db: Database, settings: Settings, state: FSMContext) -> None:
+    await callback.answer()
+    user = await db.get_user(callback.from_user.id)
+    lesson = BY_ID.get((callback.data or "").partition(":")[2])
+    if callback.message is not None and user and lesson and lesson.get("parent_id"):
+        async with _lock(user["telegram_id"]):
+            await coach_turn(callback.message, db, settings, state, user, lesson)
+
+
+@router.message(Stage.lesson_coach, F.voice | (F.text & ~F.text.startswith("/") & ~F.text.in_(MENU_ALL)))
+async def coach_message(message: Message, db: Database, settings: Settings, state: FSMContext) -> None:
+    user = await _require_user(message, db)
+    data = await state.get_data()
+    lesson = BY_ID.get(data.get("coach_lesson", ""))
+    if not user or not lesson:
+        await state.clear()
+        return
+    audio = await _read_voice(message) if message.voice else None
+    if message.voice and audio is None:
+        return
+    async with _lock(user["telegram_id"]):
+        await coach_turn(message, db, settings, state, user, lesson, message.text or "", audio)
+
+
 async def _answer_scold(message: Message, db: Database, settings: Settings, user: dict, text: str | None, audio: bytes | None) -> None:
     async with _lock(user["telegram_id"]):
         fresh = await db.get_user(user["telegram_id"])
@@ -718,7 +892,18 @@ async def on_voice(message: Message, db: Database, settings: Settings) -> None:
         await _answer_scold(message, db, settings, user, message.caption, audio)
         return
     if quiz is not None:
-        await message.answer("Сейчас открыто задание: выберите ответ кнопкой или напишите его, если это просит условие. После сможем поговорить.")
+        async with _lock(user["telegram_id"]):
+            quiz, found = await current_card(db, user)
+            if quiz is None or found is None or not found.get("spoken"):
+                await message.answer("В этом задании выберите вариант или напишите ответ по условию.")
+                return
+            if not settings.has_gemini:
+                await message.answer("Сейчас можно ответить текстом.")
+                return
+            audio = await _read_voice(message)
+            if audio is None:
+                return
+            await check_reply(message, db, user, settings, quiz, found, audio=audio)
         return
     if not user["talk_active"]:
         await db.set_talk(user["telegram_id"], True)
@@ -748,9 +933,7 @@ async def fallback(message: Message, db: Database, settings: Settings) -> None:
                 pass
             elif found is not None and found["kind"] in ("type", "dictation"):
                 given = (message.text or "").strip()
-                verdict = cards.grade_text(found, given)
-                correct = verdict in ("ok", "close")
-                await grade(message, db, user, settings, quiz, found, correct, typed_result(verdict, found, given))
+                await check_reply(message, db, user, settings, quiz, found, given)
                 return
             elif found is not None and found["kind"] == "order":
                 await message.answer("Соберите фразу кнопками со словами под вопросом.")
@@ -771,8 +954,8 @@ async def fallback(message: Message, db: Database, settings: Settings) -> None:
     )
 
 
-@router.callback_query(F.data == "today")
-async def today_cb(callback: CallbackQuery, db: Database, settings: Settings) -> None:
+@router.callback_query(F.data.in_({"today", "next"}))
+async def today_cb(callback: CallbackQuery, db: Database, settings: Settings, state: FSMContext) -> None:
     if callback.message is None:
         await callback.answer()
         return
@@ -781,7 +964,10 @@ async def today_cb(callback: CallbackQuery, db: Database, settings: Settings) ->
         await callback.answer("Сначала напишите /start", show_alert=True)
         return
     await callback.answer()
-    await show_today(callback.message, db, user, settings)
+    await state.clear()
+    warmup = callback.data == "today" or user["last_study_on"] != _today(user).isoformat()
+    async with _lock(user["telegram_id"]):
+        await show_today(callback.message, db, user, settings, warmup=warmup)
 
 
 @router.callback_query(F.data == "warm")
@@ -804,8 +990,79 @@ async def warm_cb(callback: CallbackQuery, db: Database, settings: Settings) -> 
     await begin_quiz(callback.message, db, user, "warmup", reviews, upcoming, settings)
 
 
+@router.callback_query(F.data.startswith("details:"))
+async def details_cb(callback: CallbackQuery, db: Database) -> None:
+    lesson = BY_ID.get((callback.data or "").partition(":")[2])
+    await callback.answer()
+    if callback.message is not None and lesson is not None and not lesson.get("parent_id"):
+        if await db.get_user(callback.from_user.id) is not None:
+            await callback.message.answer(
+                lesson_text(lesson, details=True), reply_markup=lesson_keyboard(lesson["id"], details=True)
+            )
+
+
+@router.callback_query(F.data.startswith("path:"))
+async def change_encounter_cb(callback: CallbackQuery, db: Database, settings: Settings) -> None:
+    user = await db.get_user(callback.from_user.id)
+    if not user or callback.message is None:
+        await callback.answer()
+        return
+    async with _lock(user["telegram_id"]):
+        quiz, found = await current_card(db, user, (callback.data or "").partition(":")[2])
+        if not found or quiz["kind"] != "lesson" or found["lesson_id"] not in ALTERNATIVES or not found["id"].startswith("play."):
+            await callback.answer("Эта развилка уже пройдена")
+            return
+        await callback.answer()
+        quiz["question_ids"][quiz["q_index"]] = f"alt.{found['lesson_id']}"
+        await _store_quiz(db, user, quiz)
+        await send_question(callback.message, db, user, quiz, settings)
+
+
+@router.callback_query(F.data.startswith("hint:"))
+async def encounter_hint_cb(callback: CallbackQuery, db: Database) -> None:
+    user = await db.get_user(callback.from_user.id)
+    if callback.message is None or user is None:
+        await callback.answer()
+        return
+    quiz, found = await current_card(db, user, (callback.data or "").partition(":")[2])
+    if not found or not found.get("reply") or quiz["kind"] == "exam":
+        await callback.answer("Эта сцена уже закончилась")
+        return
+    await callback.answer()
+    lesson = BY_ID[found["lesson_id"]]
+    await callback.message.answer(
+        f"{found['rule']}\n\nМожно сказать так:\n{de_block(found['de'])}\n{found['ru']}",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="Послушать образец", callback_data=f"model:{found['id']}"),
+            InlineKeyboardButton(text="Разбор темы", callback_data=f"details:{lesson['parent_id']}"),
+        ]]),
+    )
+
+
+@router.callback_query(F.data.startswith("audio:") | F.data.startswith("hear:") | F.data.startswith("model:"))
+async def course_audio_cb(callback: CallbackQuery, db: Database) -> None:
+    action, _, target = (callback.data or "").partition(":")
+    if callback.message is None or await db.get_user(callback.from_user.id) is None:
+        await callback.answer()
+        return
+    await callback.answer()
+    try:
+        if action == "audio" and target in BY_ID:
+            audio = await lesson_audio(target)
+        elif action in ("hear", "model") and (card := cards.card(target)) and card.get("listen"):
+            line = card["de"] if action == "model" else card["listen"]
+            audio = await synthesize(line, "de", slow=True)
+        else:
+            return
+    except Exception:
+        log.exception("course audio failed")
+        await callback.message.answer("Запись сейчас не загрузилась. Фраза есть в тексте.")
+        return
+    await callback.message.answer_voice(BufferedInputFile(audio, filename="german.ogg"))
+
+
 @router.callback_query(F.data.startswith("open:"))
-async def open_cb(callback: CallbackQuery, db: Database, settings: Settings) -> None:
+async def open_cb(callback: CallbackQuery, db: Database, settings: Settings, state: FSMContext) -> None:
     if callback.message is None or callback.data is None:
         await callback.answer()
         return
@@ -818,12 +1075,16 @@ async def open_cb(callback: CallbackQuery, db: Database, settings: Settings) -> 
         await callback.answer("Сначала напишите /start", show_alert=True)
         return
     await callback.answer()
+    if await state.get_state() == Stage.lesson_coach.state:
+        await state.clear()
     await db.set_scold_waiting(user["telegram_id"], False)
-    await send_lesson(callback.message, lesson_id)
+    await send_lesson(callback.message, lesson_id, settings)
 
 
 @router.callback_query(F.data.startswith("quiz:"))
-async def quiz_start_cb(callback: CallbackQuery, db: Database, settings: Settings) -> None:
+async def quiz_start_cb(
+    callback: CallbackQuery, db: Database, settings: Settings, state: FSMContext | None = None,
+) -> None:
     if callback.message is None or callback.data is None:
         await callback.answer()
         return
@@ -836,13 +1097,18 @@ async def quiz_start_cb(callback: CallbackQuery, db: Database, settings: Setting
         await callback.answer("Сначала напишите /start", show_alert=True)
         return
     await callback.answer()
-    ids = cards.lesson_quiz(lesson_id)
-    need = pass_mark(len(ids))
-    await callback.message.answer(
-        f"Теперь попробуем применить тему: впереди {ru_count(len(ids), 'вопрос', 'вопроса', 'вопросов')}. "
-        f"Для прохождения нужно хотя бы {need} верных ответов. Не торопитесь: после каждого задания будет объяснение."
-    )
-    await begin_quiz(callback.message, db, user, "lesson", ids, lesson_id, settings)
+    if state is not None:
+        await state.clear()
+    async with _lock(user["telegram_id"]):
+        active = await db.get_quiz(user["telegram_id"])
+        if active and active["kind"] == "lesson" and active["then_lesson_id"] == lesson_id:
+            await send_question(callback.message, db, user, active, settings)
+            return
+        ids = cards.lesson_quiz(lesson_id)
+        if not BY_ID[lesson_id].get("parent_id"):
+            need = pass_mark(len(ids))
+            await callback.message.answer(f"Для прохождения нужно хотя бы {need} верных ответов из {len(ids)}.")
+        await begin_quiz(callback.message, db, user, "lesson", ids, lesson_id, settings)
 
 
 @router.callback_query(F.data.startswith("dict:"))
@@ -859,7 +1125,7 @@ async def dictation_cb(callback: CallbackQuery, db: Database, settings: Settings
         await callback.answer("Сначала напишите /start", show_alert=True)
         return
     await callback.answer()
-    await callback.message.answer("Потренируем слух на трёх фразах из урока. Послушайте каждую запись и напишите, что услышали. Если темп быстрый, нажмите «Ещё раз, медленно».")
+    await callback.message.answer("Послушайте фразы из урока и напишите, что услышали. Можно включить запись медленнее.")
     await begin_quiz(callback.message, db, user, "practice", cards.of_kind(lesson_id, "d"), None, settings)
 
 
@@ -880,15 +1146,20 @@ async def exam_cb(callback: CallbackQuery, db: Database, settings: Settings) -> 
     week = int(raw)
     done = await db.done_lesson_ids(user["telegram_id"])
     if not all(lesson_id in done for lesson_id in WEEKS[level][week]):
-        await callback.answer("Сначала три урока этой недели, потом зачёт", show_alert=True)
+        await callback.answer("Сначала закончите уроки этой недели", show_alert=True)
         return
     await callback.answer()
-    ids = cards.exam_quiz(WEEKS[level][week])
-    await callback.message.answer(
-        f"Зачёт недели {week}, {ru_count(len(ids), 'вопрос', 'вопроса', 'вопросов')}. "
-        f"Для прохождения нужно хотя бы {pass_mark(len(ids))} верных ответов. Здесь собраны знакомые темы трёх уроков — попробуйте вспомнить их без подсказок."
-    )
-    await begin_quiz(callback.message, db, user, "exam", ids, None, settings, exam_week=week)
+    async with _lock(user["telegram_id"]):
+        active = await db.get_quiz(user["telegram_id"])
+        if active and active["kind"] == "exam" and active["exam_week"] == week:
+            await send_question(callback.message, db, user, active, settings)
+            return
+        ids = cards.exam_quiz(WEEKS[level][week])
+        title = SCENES[level][week - 1][0]
+        await callback.message.answer(
+            f"Сценка «{title}» и зачёт. Для перехода дальше нужно {pass_mark(len(ids))} верных ответов из {len(ids)}."
+        )
+        await begin_quiz(callback.message, db, user, "exam", ids, None, settings, exam_week=week)
 
 
 @router.callback_query(F.data.startswith("retry:"))
@@ -936,6 +1207,12 @@ async def answer_cb(callback: CallbackQuery, db: Database, settings: Settings) -
             await callback.answer("На этот вопрос уже ответили", show_alert=True)
             return
         edit = callback.message if found["kind"] in ("choice", "order") else None
+        if raw_index == "x" and found.get("reply") and quiz["kind"] == "lesson":
+            await callback.answer()
+            await db.record_answer(user["telegram_id"], card_id, False, _today(user).isoformat())
+            await db.clear_quiz(user["telegram_id"])
+            await callback.message.answer(f"Вернёмся к сцене в «Сегодня». Вариант ответа:\n{de_block(found['de'])}")
+            return
         if raw_index == "x":
             await callback.answer("Запомним")
             await grade(callback.message, db, user, settings, quiz, found, False, idk_result(found), edit)
@@ -1018,14 +1295,18 @@ async def dictation_replay_cb(callback: CallbackQuery, db: Database, settings: S
 
 
 @router.callback_query(F.data.startswith("ex:"))
-async def explain_cb(callback: CallbackQuery, settings: Settings) -> None:
+async def explain_cb(callback: CallbackQuery, settings: Settings, db: Database) -> None:
     if callback.data is None:
         await callback.answer()
         return
     if not settings.has_gemini:
         await callback.answer("Чтобы объяснить подробнее, нужен ключ Gemini", show_alert=True)
         return
-    _, question_id, raw_index = callback.data.split(":")
+    parts = callback.data.split(":")
+    if len(parts) != 3 or not parts[2].isdigit():
+        await callback.answer()
+        return
+    _, question_id, raw_index = parts
     question = cards.card(question_id)
     if question is None or question["kind"] != "choice":
         await callback.answer("Этого вопроса в курсе уже нет", show_alert=True)
@@ -1035,6 +1316,9 @@ async def explain_cb(callback: CallbackQuery, settings: Settings) -> None:
     correct = question["options"][question["answer"]]
     await callback.answer()
     if callback.message is None:
+        return
+    user = await db.get_user(callback.from_user.id)
+    if user is None or not await ai_allowed(callback.message, db, settings, user):
         return
     try:
         text = await Gemini(settings).explain(question["prompt"], chosen, correct, question["why_ru"])

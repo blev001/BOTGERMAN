@@ -20,6 +20,15 @@ from app.speech import synthesize_pairs
 log = logging.getLogger(__name__)
 
 
+def marmalade_scold(settings: Settings, user: dict) -> bool:
+    return (
+        settings.marmalade_user_id is not None
+        and user["telegram_id"] == settings.marmalade_user_id
+        and bool(user.get("scold_enabled"))
+        and scold_tone(user.get("scold_tone")) == "harsh"
+    )
+
+
 def scold_message_ids(user: dict) -> set[int]:
     raw = user.get("scold_message_ids")
     if not raw:
@@ -73,9 +82,12 @@ async def answer_scold(
     today_iso: str,
 ) -> None:
     tone = scold_tone(user.get("scold_tone"))
-    german, russian = scold_comeback(tone, random.randrange(2))
+    marmalade = marmalade_scold(settings, user)
+    german, russian = scold_comeback(tone, random.randrange(2), marmalade=marmalade)
     missed = missed_days(user.get("last_study_on"), user.get("created_at"), date.fromisoformat(today_iso))
-    if settings.has_gemini and (text or audio):
+    if not marmalade and settings.has_gemini and (text or audio) and await db.reserve_ai(
+        user["telegram_id"], today_iso, settings.gemini_daily_limit,
+    ):
         try:
             data = await Gemini(settings).scold(user["name"], tone, missed, text, audio)
         except GeminiError:

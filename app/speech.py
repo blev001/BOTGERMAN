@@ -20,6 +20,8 @@ NORMAL = "-6%"
 
 
 def script_mix(lesson: dict) -> list[tuple[str, str]]:
+    if lesson.get("parent_id"):
+        return [(item["de"], item["ru"]) for item in lesson["examples"]]
     pairs = [(lesson["title_de"] + ".", lesson["title_ru"] + "."), (lesson["grammar_de"], lesson["grammar_ru"])]
     pairs.extend((item["de"] + ".", item["ru"] + ".") for item in lesson["vocab"])
     pairs.extend((item["de"], item["ru"]) for item in lesson["examples"])

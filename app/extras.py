@@ -10,6 +10,7 @@ from aiogram.types import BufferedInputFile, CallbackQuery, Message
 
 from app.config import Settings
 from app.course import BY_ID, LEVEL_ORDER, LEVELS
+from app.course.weekly_scenes import SCENES as WEEKLY_SCENES
 from app.db import Database
 from app.gemini import Gemini, GeminiError
 from app.handlers import (
@@ -94,7 +95,7 @@ async def _map_view(db: Database, user: dict, level: str) -> tuple[str, object]:
         ):
             marks[week] = "•"
         tail = ", зачёт сдан" if week in exams else ""
-        lines.append(f"Неделя {week}: {count} из 3 уроков{tail}")
+        lines.append(f"Неделя {week}: {count} из {len(lesson_ids)} уроков{tail}")
     lines.extend(["", "Нажмите неделю — покажу её уроки."])
     return "\n".join(lines), map_keyboard(level, marks, LEVEL_ORDER)
 
@@ -114,6 +115,8 @@ async def _week_view(db: Database, user: dict, level: str, week: int) -> tuple[s
             status = "✓ отметили как знакомый"
         elif row and row["passed"]:
             status = f"✓ сдан, {row['score']} из {row['total']}"
+        elif lesson_id in done:
+            status = "✓ зачтено по пройденной теме"
         elif row:
             status = f"пока не сдан, {row['score']} из {row['total']} — можно пересдать"
         elif lesson_open(lesson_id, done, tried, exams):
@@ -122,7 +125,7 @@ async def _week_view(db: Database, user: dict, level: str, week: int) -> tuple[s
             status = "ещё закрыт, откроется по порядку"
         rows.append((lesson, status))
         if lesson_open(lesson_id, done, tried, exams):
-            buttons.append((f"К уроку: {lesson['title_de']}", f"open:{lesson_id}"))
+            buttons.append((f"К уроку: {lesson['title_ru']}", f"open:{lesson_id}"))
     exam_row = exam_results.get(week)
     if week in exams:
         exam = "сдан" if not exam_row or not exam_row["total"] else f"сдан, {exam_row['score']} из {exam_row['total']}"
@@ -131,9 +134,9 @@ async def _week_view(db: Database, user: dict, level: str, week: int) -> tuple[s
     elif exam_open(level, week, done):
         exam = "можно сдавать"
     else:
-        exam = "после трёх уроков"
-    if exam_open(level, week, done):
-        buttons.append(("Зачёт недели" if week not in exams else "Зачёт ещё раз, для тренировки", f"exam:{week}"))
+        exam = "после уроков недели"
+    if exam_open(level, week, done) and level == level_name(user.get("level")):
+        buttons.append(("Сценка и зачёт недели" if week not in exams else "Повторить сценку и зачёт", f"exam:{week}"))
     return week_text(level, week, rows, exam), week_keyboard(level, buttons)
 
 
@@ -273,21 +276,20 @@ async def shadow_voice(message: Message, db: Database, settings: Settings, state
     if lesson is None or index >= len(lesson["examples"]):
         await state.clear()
         return
-    if not await ai_allowed(message, db, settings, user):
-        return
     audio = await _read_voice(message)
     if audio is None:
         return
     target = lesson["examples"][index]["de"]
     await message.bot.send_chat_action(message.chat.id, "typing")
     async with _lock(user["telegram_id"]):
+        if not await ai_allowed(message, db, settings, user):
+            return
         try:
             result = await Gemini(settings).judge_repeat(target, audio)
         except GeminiError:
             log.exception("judge failed")
             await message.answer("Не получилось послушать. Пришлите голосовое ещё раз.")
             return
-        await db.bump_ai(user["telegram_id"], _today(user).isoformat())
     head = {"ok": "Звучит хорошо.", "close": "Почти.", "retry": "Давайте ещё раз."}[result["verdict"]]
     lines = [head]
     if result["transcript"]:
@@ -365,8 +367,8 @@ async def scene_cb(callback: CallbackQuery, db: Database, settings: Settings) ->
         except (OSError, json.JSONDecodeError):
             lines = None
     if lines is None:
-        if not settings.has_gemini:
-            await callback.message.answer("Сценку собирает Gemini, а ключа нет. Как его добавить — в «Поговорить».")
+        user = await db.get_user(callback.from_user.id)
+        if not user or not await ai_allowed(callback.message, db, settings, user):
             return
         await callback.message.bot.send_chat_action(callback.message.chat.id, "typing")
         try:
@@ -420,6 +422,25 @@ async def scenes_cmd(message: Message, db: Database) -> None:
     )
 
 
+def _roleplay_scenario(key: str) -> dict | None:
+    if key in SCENARIOS:
+        return SCENARIOS[key]
+    level, _, raw_week = key.partition(".")
+    if level not in WEEKLY_SCENES or not raw_week.isdigit() or not 1 <= int(raw_week) <= 12:
+        return None
+    week = int(raw_week)
+    title, *_ = WEEKLY_SCENES[level][week - 1]
+    lessons = [BY_ID[lid] for lid in WEEKS[level][week]]
+    return {
+        "title": title, "role": f"Собеседник в ситуации «{title}»",
+        "task_ru": f"Разыграйте ситуацию «{title}» и попробуйте применить знакомые фразы.",
+        "register": "выбирай du или Sie по ситуации", "voice": "female", "level": level, "week": week,
+        "course_context": "\n".join(
+            f"{item['title_ru']} — {item['examples'][0]['de']}" for item in lessons
+        ),
+    }
+
+
 async def _roleplay_turn(
     message: Message,
     db: Database,
@@ -430,12 +451,12 @@ async def _roleplay_turn(
     audio: bytes | None,
 ) -> None:
     data = await state.get_data()
-    scenario = SCENARIOS.get(data.get("scenario", ""))
+    scenario = _roleplay_scenario(data.get("scenario", ""))
     if scenario is None:
         await state.clear()
         return
     history: list[dict] = list(data.get("history") or [])
-    level, _, _ = await course_state(db, user)
+    level = scenario.get("level") or level_name(user.get("level"))
     await message.bot.send_chat_action(message.chat.id, "record_voice")
     try:
         reply = await Gemini(settings).roleplay(user["name"], scenario, level, history, text, audio)
@@ -443,7 +464,6 @@ async def _roleplay_turn(
         log.exception("roleplay failed")
         await message.answer("Сейчас не удалось подготовить ответ. Попробуйте отправить одну короткую фразу — продолжим с неё.")
         return
-    await db.bump_ai(user["telegram_id"], _today(user).isoformat())
     if not reply["reply_de"]:
         await message.answer("Не смогла расслышать фразу целиком. Повторите, пожалуйста, чуть медленнее.")
         return
@@ -466,7 +486,8 @@ async def _roleplay_turn(
     )
     if saved:
         lines.append("Исправление положила в «Повторение».")
-    done = reply["done"] or len([turn for turn in history if turn["role"] == "user"]) >= 8
+    turn_limit = 4 if scenario.get("course_context") else 8
+    done = reply["done"] or sum(turn["role"] == "user" for turn in history) >= turn_limit
     if not done and reply["hint_de"]:
         lines.extend(["", f"Можно ответить: {de_block(reply['hint_de'])}"])
         if reply["hint_ru"]:
@@ -492,22 +513,31 @@ async def roleplay_start_cb(callback: CallbackQuery, db: Database, settings: Set
         await callback.answer()
         return
     key = callback.data.split(":", 1)[1]
-    scenario = SCENARIOS.get(key)
+    scenario = _roleplay_scenario(key)
     user = await _user_for(callback, db)
-    if user is None or scenario is None:
+    if user is None:
+        return
+    if scenario is None:
+        await callback.answer("Такой сценки нет.", show_alert=True)
+        return
+    if "week" in scenario and scenario["week"] not in await db.passed_weeks(user["telegram_id"], scenario["level"]):
+        await callback.answer("Сценка откроется после зачёта этой недели.", show_alert=True)
         return
     await callback.answer()
-    if not await ai_allowed(callback.message, db, settings, user):
-        return
-    await db.clear_quiz(user["telegram_id"])
-    await db.set_talk(user["telegram_id"], False)
-    await state.set_state(Stage.roleplay)
-    await state.update_data(scenario=key, history=[])
-    await callback.message.answer(
-        f"{scenario['title']}\nВам нужно: {scenario['task_ru']}\n\nНачинаю. Закончить можно кнопкой «Закончить сценку».",
-        reply_markup=main_keyboard(False),
-    )
     async with _lock(user["telegram_id"]):
+        if "week" in scenario and await db.get_quiz(user["telegram_id"]):
+            await callback.message.answer("Сначала закончите начатое задание через «Сегодня».")
+            return
+        if not await ai_allowed(callback.message, db, settings, user):
+            return
+        await db.clear_quiz(user["telegram_id"])
+        await db.set_talk(user["telegram_id"], False)
+        await state.set_state(Stage.roleplay)
+        await state.update_data(scenario=key, history=[])
+        await callback.message.answer(
+            f"{scenario['title']}\n{scenario['task_ru']}\n\nНачинаю. Закончить можно кнопкой «Закончить сценку».",
+            reply_markup=main_keyboard(False),
+        )
         await _roleplay_turn(callback.message, db, settings, state, user, None, None)
 
 
@@ -522,16 +552,17 @@ async def roleplay_stop_cb(callback: CallbackQuery, state: FSMContext) -> None:
 @router.message(Stage.roleplay, F.voice)
 async def roleplay_voice(message: Message, db: Database, settings: Settings, state: FSMContext) -> None:
     user = await _require_user(message, db)
-    if user is None or not await ai_allowed(message, db, settings, user):
+    if user is None:
         return
     audio = await _read_voice(message)
     if audio is None:
         return
     async with _lock(user["telegram_id"]):
-        await _roleplay_turn(message, db, settings, state, user, None, audio)
+        if await ai_allowed(message, db, settings, user):
+            await _roleplay_turn(message, db, settings, state, user, None, audio)
 
 
-@router.message(Stage.roleplay, F.text, _NOT_MENU)
+@router.message(Stage.roleplay, F.text, _NOT_MENU, ~F.text.startswith("/"))
 async def roleplay_text(message: Message, db: Database, settings: Settings, state: FSMContext) -> None:
     user = await _require_user(message, db)
     if user is None or not await ai_allowed(message, db, settings, user):
@@ -550,7 +581,7 @@ async def phrases_cmd(message: Message, db: Database, state: FSMContext) -> None
         return
     await state.set_state(Stage.phrasebook)
     saved = await db.saved_phrases(user["telegram_id"], 8)
-    lines = ["Представьте, что вы хотите обратиться к человеку, но не знаете немецких слов. Напишите по-русски свою мысль и кому её говорите — я предложу естественную фразу и озвучу её."]
+    lines = ["Напишите или скажите по-русски, что хотите сказать и кому. Я подберу естественную фразу по-немецки и озвучу её."]
     if saved:
         lines.extend(["", "Последние сохранённые:"])
         lines.extend(f"• {with_tr(row['de'])} — {row['ru']}" for row in saved)
@@ -558,21 +589,23 @@ async def phrases_cmd(message: Message, db: Database, state: FSMContext) -> None
     await message.answer("\n".join(lines))
 
 
-@router.message(Stage.phrasebook, F.text, _NOT_MENU)
+@router.message(Stage.phrasebook, F.voice | (F.text & _NOT_MENU & ~F.text.startswith("/")))
 async def phrasebook_text(message: Message, db: Database, settings: Settings) -> None:
     user = await _require_user(message, db)
     if user is None:
         return
-    if not settings.has_gemini:
-        await message.answer("Для разговорника нужен ключ Gemini. Как его добавить — в «Поговорить».")
+    audio = await _read_voice(message) if message.voice else None
+    if message.voice and audio is None:
         return
     query = (message.text or "").strip()[:300]
-    if not query:
+    if not query and not audio:
+        return
+    if not await ai_allowed(message, db, settings, user):
         return
     await message.bot.send_chat_action(message.chat.id, "typing")
     level, _, _ = await course_state(db, user)
     try:
-        result = await Gemini(settings).phrase(level, query)
+        result = await Gemini(settings).phrase(level, query, audio)
     except GeminiError:
         log.exception("phrase failed")
         await message.answer("Сейчас не удалось подобрать фразу. Попробуйте описать одну конкретную мысль и ситуацию, в которой хотите её сказать.")
@@ -588,11 +621,6 @@ async def phrasebook_text(message: Message, db: Database, settings: Settings) ->
         log.exception("phrase audio failed")
         return
     await message.answer_voice(BufferedInputFile(audio, filename="phrase.ogg"))
-
-
-@router.message(Stage.phrasebook, F.voice)
-async def phrasebook_voice(message: Message) -> None:
-    await message.answer("В разговорнике пока только текст. Напишите по-русски, что хотите сказать.")
 
 
 # Настройки
@@ -680,13 +708,16 @@ async def level_cb(callback: CallbackQuery, db: Database) -> None:
     if level not in LEVELS:
         await callback.answer("Такого уровня нет", show_alert=True)
         return
-    await db.set_level(user["telegram_id"], level)
+    async with _lock(user["telegram_id"]):
+        if level != level_name(user.get("level")):
+            await db.clear_quiz(user["telegram_id"])
+        await db.set_level(user["telegram_id"], level)
     await callback.answer(f"Уровень {level}")
     done = await db.done_lesson_ids(user["telegram_id"])
     count = len([lesson for lesson in LEVELS[level] if lesson["id"] in done])
     await _edit_or_send(
         callback,
-        f"Теперь {level}. Пройдено {count} из 36. Когда будете готовы — «Сегодня».\n"
+        f"Теперь {level}. Пройдено {count} из {len(LEVELS[level])}. Когда будете готовы — «Сегодня».\n"
         "Если начало уже знакомо, в «Настройках» есть «Начать с недели».",
         None,
     )
@@ -735,5 +766,6 @@ async def place_ok_cb(callback: CallbackQuery, db: Database) -> None:
                 await db.save_lesson_result(user["telegram_id"], lesson_id, 0, 0, passed=True, skipped=True)
         if earlier not in exams:
             await db.save_exam(user["telegram_id"], level, earlier, 0, 0, True)
+    await db.clear_quiz(user["telegram_id"])
     await callback.answer("Готово")
     await _edit_or_send(callback, f"Готово: начинаем {level} с недели {week}. Нажмите «Сегодня».", None)

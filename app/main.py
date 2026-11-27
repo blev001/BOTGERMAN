@@ -24,7 +24,7 @@ from app.plan import WEEKS, level_name, next_step
 from app.progress import missed_days, should_scold
 from app.render import MENU_ALL, reminder_body, scold_pack, streak_for_reminder, weekly_summary_text
 from app.scenes import goal_phrase, parse_goals
-from app.scold import send_bilingual
+from app.scold import marmalade_scold, send_bilingual
 
 log = logging.getLogger(__name__)
 
@@ -125,7 +125,7 @@ async def remind_all(bot: Bot, db: Database) -> None:
                 await db.mark_summary(user["telegram_id"], today_iso)
 
 
-async def scold_all(bot: Bot, db: Database) -> None:
+async def scold_all(bot: Bot, db: Database, settings: Settings) -> None:
     for user in await db.users_to_scold():
         try:
             zone = ZoneInfo(user["timezone"])
@@ -139,7 +139,10 @@ async def scold_all(bot: Bot, db: Database) -> None:
         done = await db.done_lesson_ids(user["telegram_id"])
         upcoming = next_lesson_id(done, level_name(user.get("level")))
         missed = missed_days(user.get("last_study_on"), user.get("created_at"), today)
-        pack = scold_pack(user["name"], missed, user.get("scold_tone") or "harsh", upcoming)
+        pack = scold_pack(
+            user["name"], missed, user.get("scold_tone") or "harsh", upcoming,
+            marmalade=marmalade_scold(settings, user),
+        )
         try:
             sent = await send_bilingual(bot, db, user["telegram_id"], pack["de"], pack["ru"], pack["text"])
         except Exception:
@@ -170,7 +173,7 @@ async def main() -> None:
     dispatcher.include_router(router)
     scheduler = AsyncIOScheduler()
     scheduler.add_job(remind_all, CronTrigger(second=10), args=[bot, db])
-    scheduler.add_job(scold_all, CronTrigger(second=25), args=[bot, db])
+    scheduler.add_job(scold_all, CronTrigger(second=25), args=[bot, db, settings])
     scheduler.start()
     log.info("bot started, gemini=%s", "on" if settings.has_gemini else "off")
     try:
