@@ -23,20 +23,21 @@ function portraitSource(index:number,growth:number):Source {
 
 type RegisteredFrame = {
   texture: HTMLCanvasElement;
+  detail?: ImageData;
   originX: number;
   originY: number;
   rig: Rig;
 };
 const registered = new WeakMap<HTMLImageElement, Map<string, RegisteredFrame>>();
 
-function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,growth:number,rigStyle?:string, preserveAlpha=false,matte=false) {
+function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,growth:number,rigStyle?:string,preserveAlpha=false,matte=false,pixelRatio=1) {
   const [x,y,w,h]=cell;
   let frames=registered.get(image);
   if(!frames){
     frames=new Map();
     registered.set(image,frames);
   }
-  const key=[...cell,scale,growth,rigStyle,preserveAlpha,matte].join(":");
+  const key=[...cell,scale,growth,rigStyle,preserveAlpha,matte,pixelRatio].join(":");
   const cached=frames.get(key);
   if(cached)return cached;
   const width=Math.round(w*scale),height=Math.round(h*scale);
@@ -45,7 +46,7 @@ function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,growth:numb
   texture.height=height;
   const ctx=texture.getContext("2d",{willReadFrequently:true});
   if(!ctx)throw new Error("Canvas 2D unavailable");
-  ctx.imageSmoothingEnabled=false;
+  ctx.imageSmoothingQuality="high";
   ctx.drawImage(image,x,y,w,h,0,0,width,height);
   const pixels=ctx.getImageData(0,0,width,height);
   if(matte)clearMatte(pixels,true);
@@ -67,25 +68,41 @@ function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,growth:numb
   // The right-facing muzzle needs extra room when the neck reaches forward.
   const originX=Math.round(clamp((size-width)/2,7,size-width-22));
   const originY=ground-bottom;
-  const frame={texture,originX,originY,rig:buildRig(pixels,{left,top,right,bottom},rigStyle,growth)};
+  let detail:ImageData|undefined;
+  if(pixelRatio>1){
+    const high=document.createElement("canvas");
+    high.width=Math.round(width*pixelRatio);
+    high.height=Math.round(height*pixelRatio);
+    const hi=high.getContext("2d",{willReadFrequently:true});
+    if(hi){
+      hi.imageSmoothingQuality="high";
+      hi.drawImage(image,x,y,w,h,0,0,high.width,high.height);
+      detail=hi.getImageData(0,0,high.width,high.height);
+      if(matte)clearMatte(detail,true);
+    }
+  }
+  const frame={texture,detail,originX,originY,rig:buildRig(pixels,{left,top,right,bottom},rigStyle,growth)};
   frames.set(key,frame);
   return frame;
 }
 
-function paint(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,dx=0,dy=0){
+function paint(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,scale:number){
   ctx.clearRect(0,0,size,size);
-  ctx.drawImage(frame.texture,frame.originX+dx,frame.originY+dy);
+  if(frame.detail)ctx.putImageData(frame.detail,Math.round(frame.originX*scale),Math.round(frame.originY*scale));
+  else ctx.drawImage(frame.texture,frame.originX,frame.originY);
 }
 
 export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1,showJoints=false,frameInterval=30}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean;playback?:number;showJoints?:boolean;frameInterval?:number}) {
   const canvas=useRef<HTMLCanvasElement>(null);
+  const pixelRatio=Math.min(1.5,Math.max(1,window.devicePixelRatio||1));
+  const resolution=Math.round(size*pixelRatio);
   const inputs=useRef({action,snack,skin,sleepingTouch,playback,showJoints});
   inputs.current={action,snack,skin,sleepingTouch,playback,showJoints};
   useEffect(()=>{
     const element=canvas.current;
     const ctx=element?.getContext("2d");
     if(!element||!ctx)return;
-    ctx.imageSmoothingEnabled=false;
+    ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
     let disposed=false,raf=0,visible=true;
     const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;});
     observer.observe(element);
@@ -96,7 +113,8 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
       if(disposed)return;
       const [, ,width,height]=source.cell;
       const scale=(ageScale[growth]??1)*(special==="wendy"?.71:special==="casper"?.82:1);
-      const still=registerFrame(portrait,source.cell,scale*Math.min(nominalWidth/width,nominalHeight/height),growth,special??"horse",special==="ghost",source.matte);
+      const still=registerFrame(portrait,source.cell,scale*Math.min(nominalWidth/width,nominalHeight/height),growth,special??"horse",special==="ghost",source.matte,pixelRatio);
+      const output=still.detail?{scale:pixelRatio,frame:ctx.createImageData(resolution,resolution),detail:still.detail}:undefined;
       element.dataset.stage=String(growth);
       element.dataset.art=ages[index]?"age-sheet":"portrait";
       let previousAction="",elapsed=0,previousRender=-40,lastPose="",phase=0;
@@ -119,7 +137,7 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
           settings=motion.settings;
           phase=motion.phase;
           sleepPose+=((action==="nap"?1:0)-sleepPose)*(1-Math.exp(-dt*playback/235));
-          const head=paintRig(ctx,still.rig,rigState,action,motion,still.originX,still.originY,skin,growth,sleepPose,sleepingTouch,elapsed,dt*playback,showJoints);
+          const head=paintRig(ctx,still.rig,rigState,action,motion,still.originX,still.originY,skin,growth,sleepPose,sleepingTouch,elapsed,dt*playback,showJoints,output);
           element.dataset.pose=action;
           element.dataset.motion="mesh";
           element.dataset.head=head.toFixed(1);
@@ -130,7 +148,7 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
         }
         const stamp=action;
         if(stamp!==lastPose){
-          paint(ctx,still);
+          paint(ctx,still,pixelRatio);
           element.dataset.pose=action;
           element.dataset.motion="still";
           lastPose=stamp;
@@ -139,6 +157,6 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
       raf=window.requestAnimationFrame(render);
     }).catch(()=>{if(element)element.dataset.pose="image-unavailable";});
     return ()=>{disposed=true;observer.disconnect();window.cancelAnimationFrame(raf);};
-  },[index,growth,frameInterval]);
-  return <canvas className="animated-foal" ref={canvas} width={size} height={size} aria-hidden="true"/>;
+  },[index,growth,frameInterval,pixelRatio,resolution]);
+  return <canvas className="animated-foal" ref={canvas} width={resolution} height={resolution} aria-hidden="true"/>;
 }

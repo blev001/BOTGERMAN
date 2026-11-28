@@ -238,6 +238,35 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
             else:
                 self.assertNotIn("wordBank", card)
 
+    async def test_study_answer_can_retry_after_database_failure(self):
+        from unittest.mock import patch
+
+        import aiosqlite
+
+        from app.db import Database
+
+        path = "/api/study"
+        state = await self.api("/api/game")
+        pet, = state["game"]["eggs"]
+        await self.api("/api/game", {"op": "hatch", "pet": pet})
+        quiz = (await self.api(path, {"op": "start", "mode": "course"}))["study"]
+        for position, answer in ((0, 0), (1, 1)):
+            await self.api(path, {"op": "answer", "id": quiz["id"], "position": position, "answer": answer})
+        final_answer = {"op": "answer", "id": quiz["id"], "position": 2, "answer": "Guten Morgen!"}
+        with (patch("app.miniapp.save_study", side_effect=aiosqlite.OperationalError("simulated write failure")),
+              self.assertLogs("app.miniapp", "ERROR")):
+            await self.api(path, final_answer, expected=503)
+        self.assertEqual((await self.api(path))["study"]["position"], 2)
+        self.assertEqual((await self.api("/api/game"))["study"]["completed"], 0)
+        result = await self.api(path, final_answer)
+        self.assertTrue(result["study"]["passed"])
+        self.assertEqual((await self.api("/api/game"))["game"]["growth"][str(pet)], 1)
+        database = Database(self.settings.db_path)
+        await database.connect()
+        self.addAsyncCleanup(database.close)
+        cursor = await database.db.execute("SELECT count(*) FROM attempts WHERE telegram_id = 101")
+        self.assertEqual((await cursor.fetchone())[0], 3)
+
     async def test_berghain_and_lesson_reward_gates(self):
         from app.course import LEVELS
         from app.db import Database
@@ -289,7 +318,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         from datetime import datetime, timedelta, timezone
 
         from app.db import Database
-        from app.miniapp_game import claim_notification, pending_notifications
+        from app.miniapp_game import claim_notification, pending_notifications, read_game, save_game
 
         state = await self.api("/api/game")
         await self.api("/api/game", {"op": "hatch", "pet": state["game"]["eggs"][0]})
@@ -302,10 +331,19 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await pending_notifications(database, midday + 12 * 3600), [])
         reminders = await pending_notifications(database, midday)
         self.assertEqual(len(reminders), 1)
-        self.assertIn("проголодался", reminders[0][1])
+        self.assertIn("хочет пить", reminders[0][1])
         self.assertTrue(await claim_notification(database, 101, midday))
         self.assertFalse(await claim_notification(database, 101, midday + 60))
         self.assertEqual(await pending_notifications(database, midday + 60), [])
+        tomorrow = midday + 24 * 3600
+        game, notifications = await read_game(database, 101)
+        needs = game["care"][str(game["active"])]
+        needs.update(at=tomorrow, energy=30)
+        await save_game(database, 101, game, notifications)
+        self.assertIn("устал", (await pending_notifications(database, tomorrow))[0][1])
+        needs["sleepUntil"] = tomorrow + 1800
+        await save_game(database, 101, game, notifications)
+        self.assertEqual(await pending_notifications(database, tomorrow), [])
 
 
     async def test_textbook_selects_any_level_and_keeps_exam_requirements(self):

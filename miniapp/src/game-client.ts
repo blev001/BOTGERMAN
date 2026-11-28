@@ -34,8 +34,10 @@ export async function request<T>(path:string,body?:object):Promise<T> {
     headers:{"X-Telegram-Init-Data":telegram()?.initData??"","Content-Type":"application/json"},
     body:body===undefined?undefined:JSON.stringify(body),
   });
-  const output=await response.json();
-  if(!response.ok) throw Error(output.error||"Не удалось загрузить данные.");
+  const output=await response.json().catch(()=>null);
+  if(!response.ok||output===null) {
+    throw Error(output?.error||(response.status>=500?"Brezel временно недоступен. Попробуй ещё раз через минуту.":"Не удалось загрузить данные."));
+  }
   return output;
 }
 

@@ -34,7 +34,9 @@
 .pet-id small{color:var(--muted);font-size:11px;font-weight:700;text-transform:capitalize}
 .phone-preview .care-summary>span{font:770 10px/1.15 var(--ui);padding:6px 9px;background:#dce9d4}
 .phone-preview .care-meters{border:0;gap:12px;padding:0}
-.phone-preview .care-meters label{gap:5px;display:grid;flex-basis:0;font-weight:770;font-size:11px}
+.phone-preview .care-meters label{gap:5px;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;font-weight:770;font-size:11px}
+.care-meter-title{display:flex;justify-content:space-between;gap:3px}
+.care-meter-title small{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
 .phone-preview .care-meters meter{--meter-fill:#54a56c;--meter-track:#d9e7df;width:100%;height:8px;display:block;appearance:none;background:var(--meter-track);border-radius:12px}
 .phone-preview .care-meters meter[data-severity="low"]{--meter-fill:#d68824;--meter-track:#fae6c2}
 .phone-preview .care-meters meter[data-severity="critical"]{--meter-fill:#df4b63;--meter-track:#f8cad2}

@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -10,7 +10,7 @@ await mkdir(dist, { recursive: true });
 const result = await build({
   absWorkingDir: root,
   entryPoints: ["src/entry.tsx"],
-  outfile: "dist/app.js",
+  ...(offline ? { outfile: "dist/app.js" } : { outdir: "dist", entryNames: "app-[hash]", metafile: true }),
   assetNames: "art/[name]-[hash]",
   publicPath: offline ? "" : "/assets",
   bundle: true,
@@ -30,5 +30,8 @@ if (offline) {
   await writeFile(join(dist, "brezel-preview.html"), preview);
   await writeFile(join(dist, "brezel-growth-preview.html"), preview.replace('<html lang="ru">', '<html lang="ru" data-review="ages">'));
 } else {
-  await writeFile(join(dist, "index.html"), head + '<link rel="stylesheet" href="/assets/app.css"></head><body><div id="root"></div><script src="/assets/app.js" defer></script></body></html>');
+  const outputs = Object.keys(result.metafile.outputs);
+  const script = basename(outputs.find(file => file.endsWith(".js")));
+  const styles = basename(outputs.find(file => file.endsWith(".css")));
+  await writeFile(join(dist, "index.html"), head + `<link rel="stylesheet" href="/assets/${styles}"></head><body><div id="root"></div><script src="/assets/${script}" defer></script></body></html>`);
 }

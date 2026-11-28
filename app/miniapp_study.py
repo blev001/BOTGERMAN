@@ -237,7 +237,7 @@ async def submit_study(
                     comment = verdict["feedback_ru"]
                 except GeminiError:
                     comment = ""
-    await database.record_answer(user["telegram_id"], uid, correct, today)
+    await database.record_answer(user["telegram_id"], uid, correct, today, commit=False)
     quiz["position"] = position + 1
     quiz["score"] += int(correct)
     if not comment:
@@ -262,17 +262,17 @@ async def submit_study(
         telegram_id = user["telegram_id"]
         passed = passed_study(quiz)
         if quiz["kind"] == "lesson":
-            await database.save_lesson_result(telegram_id, quiz["lesson"], quiz["score"], len(ids), passed=passed)
+            await database.save_lesson_result(telegram_id, quiz["lesson"], quiz["score"], len(ids), passed=passed, commit=False)
             if passed:
                 recall = item.get("recall_id")
                 if recall:
-                    await database.enqueue(telegram_id, recall, today)
+                    await database.enqueue(telegram_id, recall, today, commit=False)
         if quiz["kind"] == "exam":
-            await database.save_exam(telegram_id, quiz["level"], quiz["week"], quiz["score"], len(ids), passed)
+            await database.save_exam(telegram_id, quiz["level"], quiz["week"], quiz["score"], len(ids), passed, commit=False)
         if passed:
             streak, freeze = advance_streak(
                 user.get("streak", 0), user.get("last_study_on"), date.fromisoformat(today), user.get("freeze_used_on"),
             )
-            await database.mark_study(telegram_id, today, streak, freeze)
+            await database.mark_study(telegram_id, today, streak, freeze, commit=False)
             if quiz.get("change_level", quiz["kind"] != "review") and quiz["level"] != level_name(user.get("level")):
-                await database.set_level(telegram_id, quiz["level"])
+                await database.set_level(telegram_id, quiz["level"], commit=False)

@@ -83,34 +83,41 @@ export function segmentTransform(from:Point,to:Point,newFrom:Point,newTo:Point):
 }
 
 type Mesh=ReturnType<typeof spriteMesh>;
-export function drawMesh(ctx:CanvasRenderingContext2D,mesh:Mesh,points:readonly Vertex[],sprite:ImageData,overlay:ImageData,frame:ImageData) {
+export function drawMesh(ctx:CanvasRenderingContext2D,mesh:Mesh,points:readonly Vertex[],sprite:ImageData,overlay:ImageData,frame:ImageData,scale=1,detail?:ImageData) {
   const {width,height,data:target}=frame;
   target.fill(0);
-  const texture=sprite.data, decoration=overlay.data;
+  const source=detail??sprite;
+  const texture=source.data, decoration=overlay.data;
+  const detailX=source.width/sprite.width,detailY=source.height/sprite.height;
   for(const [i,j,k] of mesh.triangles){
     const a=points[i],b=points[j],c=points[k];
     const base=mesh.points[i],right=mesh.points[j],left=mesh.points[k];
-    const bx=b.x-a.x,by=b.y-a.y,cx=c.x-a.x,cy=c.y-a.y;
+    const bx=(b.x-a.x)*scale,by=(b.y-a.y)*scale,cx=(c.x-a.x)*scale,cy=(c.y-a.y)*scale;
+    const ax=a.x*scale,ay=a.y*scale;
     const determinant=bx*cy-by*cx;
     if(Math.abs(determinant)<.00001)continue;
-    const top=Math.max(0,Math.ceil(Math.min(a.y,b.y,c.y)));
-    const bottom=Math.min(height-1,Math.floor(Math.max(a.y,b.y,c.y)));
-    const start=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)));
-    const end=Math.min(width-1,Math.floor(Math.max(a.x,b.x,c.x)));
+    const top=Math.max(0,Math.ceil(Math.min(ay,ay+by,ay+cy)));
+    const bottom=Math.min(height-1,Math.floor(Math.max(ay,ay+by,ay+cy)));
+    const start=Math.max(0,Math.ceil(Math.min(ax,ax+bx,ax+cx)));
+    const end=Math.min(width-1,Math.floor(Math.max(ax,ax+bx,ax+cx)));
     for(let y=top;y<=bottom;y++){
       for(let x=start;x<=end;x++){
-        const u=((x-a.x)*cy-(y-a.y)*cx)/determinant;
-        const v=((y-a.y)*bx-(x-a.x)*by)/determinant;
+        const u=((x-ax)*cy-(y-ay)*cx)/determinant;
+        const v=((y-ay)*bx-(x-ax)*by)/determinant;
         if(u<-.00001||v<-.00001||u+v>1.00001)continue;
-        const sx=Math.round(base.x+u*(right.x-base.x)+v*(left.x-base.x));
-        const sy=Math.round(base.y+u*(right.y-base.y)+v*(left.y-base.y));
+        const sourceX=base.x+u*(right.x-base.x)+v*(left.x-base.x);
+        const sourceY=base.y+u*(right.y-base.y)+v*(left.y-base.y);
+        const sx=Math.round(sourceX),sy=Math.round(sourceY);
         if(sx<0||sy<0||sx>=sprite.width||sy>=sprite.height)continue;
-        const src=(sy*sprite.width+sx)*4,dest=(y*width+x)*4;
+        const tx=Math.min(source.width-1,Math.floor((sourceX+.5)*detailX));
+        const ty=Math.min(source.height-1,Math.floor((sourceY+.5)*detailY));
+        const src=(ty*source.width+tx)*4,dest=(y*width+x)*4;
+        const color=(sy*sprite.width+sx)*4;
         if(!texture[src+3])continue;
-        const amount=decoration[src+3]/255;
-        target[dest]=texture[src]*(1-amount)+decoration[src]*amount;
-        target[dest+1]=texture[src+1]*(1-amount)+decoration[src+1]*amount;
-        target[dest+2]=texture[src+2]*(1-amount)+decoration[src+2]*amount;
+        const amount=decoration[color+3]/255;
+        target[dest]=texture[src]*(1-amount)+decoration[color]*amount;
+        target[dest+1]=texture[src+1]*(1-amount)+decoration[color+1]*amount;
+        target[dest+2]=texture[src+2]*(1-amount)+decoration[color+2]*amount;
         target[dest+3]=texture[src+3];
       }
     }

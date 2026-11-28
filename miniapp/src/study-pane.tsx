@@ -16,7 +16,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
   const initial=levels.find(candidate=>candidate===progress.level)??"A1";
   const [level,setLevel]=useState<Level>(initial);
   const [difficulty,setDifficulty]=useState<Difficulty>("guided");
-  const [week,setWeek]=useState<number|null>(1);
+  const [week,setWeek]=useState<number|null>();
   const [loading,setLoading]=useState(live);
   const [error,setError]=useState("");
   const [chosen,setChosen]=useState<number[]>([]);
@@ -93,6 +93,9 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
   const feedback=showFeedback?lesson?.feedback:null;
   const group=catalog.levels.find(item=>item.level===level);
   const completed=new Set(catalog.completed);
+  const currentWeek=week===undefined
+    ?group?.weeks.find(unit=>unit.lessons.some(item=>!completed.has(item.id))||!catalog.exams[level]?.includes(unit.number))?.number
+    :week;
   if(!lesson)return <section className="page-panel study-page" ref={section}>
     <div className="textbook-hero">
       <div><span className="textbook-tag">DEUTSCH</span><h2>Учебник</h2><p>{progress.completed} из {progress.total} уроков</p></div>
@@ -100,7 +103,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
       <progress value={progress.completed} max={progress.total} aria-label="Прогресс учебника"/>
     </div>
     {error&&<p role="alert">{error}</p>}
-    <div className="study-levels" aria-label="Уровень немецкого">{levels.map(key=><button className="soft-action" key={key} aria-pressed={level===key} onClick={()=>{setLevel(key);setWeek(1);}}>
+    <div className="study-levels" aria-label="Уровень немецкого">{levels.map(key=><button className="soft-action" key={key} aria-pressed={level===key} onClick={()=>{setLevel(key);setWeek(undefined);}}>
       <strong>{key}</strong><small>{levelLabels[key]}</small><small>{group?.level===key?group.weeks.flatMap(item=>item.lessons).filter(item=>completed.has(item.id)).length:progress.levels[key]??0}/72</small>
     </button>)}</div>
     <div className="study-mode"><strong>Режим занятия</strong>
@@ -119,10 +122,10 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
         const done=unit.lessons.filter(item=>completed.has(item.id)).length;
         const examDone=catalog.exams[level]?.includes(unit.number);
         return <section className="textbook-week" key={unit.number}>
-          <button className="week-title" aria-expanded={week===unit.number} onClick={()=>setWeek(week===unit.number?null:unit.number)}>
-            <span><small>Неделя {unit.number}</small><strong>{unit.lessons[0].scene}</strong></span><b>{done}/{unit.lessons.length} {week===unit.number?"↑":"↓"}</b>
+          <button className="week-title" aria-expanded={currentWeek===unit.number} onClick={()=>setWeek(currentWeek===unit.number?null:unit.number)}>
+            <span><small>Неделя {unit.number}</small><strong>{unit.lessons[0].scene}</strong></span><b>{done}/{unit.lessons.length} {currentWeek===unit.number?"↑":"↓"}</b>
           </button>
-          {week===unit.number&&<ol>{unit.lessons.map((item,index)=><li key={item.id}>
+          {currentWeek===unit.number&&<ol>{unit.lessons.map((item,index)=><li key={item.id}>
             <button type="button" className="lesson-entry" disabled={loading} onClick={()=>void start("lesson",item.id)}>
               <span className="lesson-number">{completed.has(item.id)?"✓":index+1}</span><span><strong>{item.title}</strong><small>{item.scene}</small></span><span aria-hidden="true">›</span>
             </button>

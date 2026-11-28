@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass
@@ -32,6 +33,7 @@ MAX_AGE_SECONDS = 3600
 MAX_TURNS = 8
 MAX_MESSAGE_LENGTH = 500
 MAX_VOICE_BYTES = 2_000_000
+log = logging.getLogger(__name__)
 
 
 def voice_mime(audio: bytes) -> str | None:
@@ -326,7 +328,6 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                 return reply_error(400, "Не удалось прочитать ответ.")
             profile = await get_profile(user)
             today = user_day(profile)
-            met_growth = False
             try:
                 if body.get("op") == "start":
                     mode = body.get("mode", "course")
@@ -340,25 +341,32 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                         raise StudyError("Выбери занятие.")
                     quiz = await start_study(database, profile, mode, today, requested_lesson=requested_lesson,
                                              requested_level=requested_level, requested_week=requested_week, difficulty=difficulty)
+                    await save_study(database, telegram_id, quiz)
                 elif body.get("op") == "answer":
                     if not quiz or body.get("id") != quiz["id"] or type(body.get("position")) is not int or body["position"] != quiz["position"]:
                         return reply_error(409, "Задание уже изменилось. Открой урок снова.")
-                    await submit_study(database, settings, provider, profile, quiz, body.get("answer"), today)
-                    result = study_view(quiz)
-                    met_growth = bool(result and result["passed"])
+                    answers = Database(settings.db_path)
+                    try:
+                        await answers.connect(initialize=False)
+                        await submit_study(answers, settings, provider, profile, quiz, body.get("answer"), today)
+                        result = study_view(quiz)
+                        if result and result["passed"]:
+                            game, notifications = await read_game(answers, telegram_id)
+                            credit = (quiz["lesson"] or f"{quiz['level']}:{quiz['week']}"
+                                      if quiz["kind"] != "review" else f"review:{quiz['cards'][0]}")
+                            if credit_activity(game, quiz["kind"], credit, today):
+                                await save_game(answers, telegram_id, game, notifications, commit=False)
+                        await save_study(answers, telegram_id, quiz, commit=False)
+                        await answers.db.commit()
+                    finally:
+                        await answers.close()
                 else:
                     raise StudyError("Выбери занятие.")
             except StudyError as error:
                 return reply_error(409, str(error))
-            game, notifications = await read_game(database, telegram_id) if met_growth else (None, False)
-            credit = (quiz["lesson"] or f"{quiz['level']}:{quiz['week']}"
-                      if quiz["kind"] != "review" else f"review:{quiz['cards'][0]}")
-            if game is not None and credit_activity(game, quiz["kind"], credit, today):
-                await save_game(database, telegram_id, game, notifications, commit=False)
-                await save_study(database, telegram_id, quiz, commit=False)
-                await database.db.commit()
-            else:
-                await save_study(database, telegram_id, quiz)
+            except aiosqlite.Error:
+                log.exception("Could not save a Mini App study attempt")
+                return reply_error(503, "Ответ пока не сохранился. Попробуй отправить ещё раз.")
             return web.json_response({"study": study_view(quiz)}, headers={"Cache-Control": "no-store"})
 
     async def horse_talk(request: web.Request) -> web.Response:
@@ -450,14 +458,22 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     async def home(_: web.Request) -> web.Response:
         if html is None:
             return web.json_response({"service": "Brezel Horse Talk"})
-        response = web.Response(text=html, content_type="text/html")
+        response = web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-cache"})
         response.enable_compression()
         return response
 
     async def health(_: web.Request) -> web.Response:
         return web.json_response({"service": "brezel-miniapp", "frontend": html is not None}, status=200 if html is not None else 503)
 
-    app = web.Application(client_max_size=24 * 1024)
+    @web.middleware
+    async def response_headers(request: web.Request, handler):
+        response = await handler(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.path.startswith("/assets/") and re.search(r"-[A-Z0-9]{8}\.[a-z0-9]+$", request.path):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+    app = web.Application(client_max_size=24 * 1024, middlewares=[response_headers])
     app.cleanup_ctx.append(storage)
     app.router.add_get("/", home)
     app.router.add_get("/healthz", health)

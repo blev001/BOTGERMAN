@@ -25,6 +25,7 @@ export default function Brezel() {
   const [talkOpen,setTalkOpen]=useState(false);
   const [petPreview,setPetPreview]=useState<number|null>(null);
   const [soundOn,setSoundOn]=useState(soundPreference);
+  const modalOpen=petPreview!==null||newPet!==null;
   const memory=useRef<Record<string,Care>>({});
   const scroll=useRef<HTMLDivElement>(null);
   const unlocks=useRef<{eggs:number[];lessons:number}|null>(null);
@@ -35,6 +36,8 @@ export default function Brezel() {
   const location=destinations[data?.game.location??0]??destinations[0];
   const growthPoints=current!==null?(data?.game.growth?.[current]??0):0;
   const growth=lifeIndex(growthPoints);
+  const nextLocation=data?destinations.filter(place=>place[1]>data.study.completed)
+    .reduce<(typeof destinations)[number]|undefined>((next,place)=>!next||place[1]<next[1]?place:next,undefined):undefined;
 
   function change(next:View) {
     if(next===view)return;
@@ -58,19 +61,19 @@ export default function Brezel() {
     const control=telegram()?.BackButton;
     if(!control)return;
     const back=()=>talkOpen?setTalkOpen(false):petPreview!==null?setPetPreview(null):newPet!==null?setNewPet(null):setView("Домик");
-    if(view==="Домик"&&newPet===null&&!talkOpen){control.hide();return;}
+    if(view==="Домик"&&!modalOpen&&!talkOpen){control.hide();return;}
     control.onClick(back);control.show();
     return()=>{control.offClick(back);control.hide();};
-  },[view,newPet,talkOpen,petPreview]);
+  },[view,newPet,talkOpen,petPreview,modalOpen]);
   useEffect(()=>{
     const control=telegram()?.MainButton;
-    if(!control||!data||view!=="Домик"||newPet!==null||talkOpen)return;
+    if(!control||!data||view!=="Домик"||modalOpen||talkOpen)return;
     const click=()=>current===null&&egg!==undefined?void hatch(egg):setView("Учебник");
     control.setText(current===null?"Открыть яйцо":"Учебник");
     if(opening===null)control.show();
     control.onClick(click);
     return()=>{control.offClick(click);control.hide();};
-  },[view,current,egg,opening,newPet,talkOpen,Boolean(data)]);
+  },[view,current,egg,opening,modalOpen,talkOpen,Boolean(data)]);
   useEffect(()=>{
     if(!data)return;
     const before=unlocks.current;
@@ -93,7 +96,7 @@ export default function Brezel() {
   return <main className="brezel-preview phone-preview" onPointerDownCapture={primeAudio}>
     <div className="preview-layout"><section className="app-screen" aria-label="Brezel">
       <header className="app-header"><strong className="wordmark">brezel<span>.</span></strong><span className="screen-title">{tabs.find(([name])=>name===view)?.[1]}</span>{!session.live&&<span className="preview-indicator">Демо</span>}</header>
-      <div className="phone-scroll" ref={scroll}>
+      <div className="phone-scroll" ref={scroll} inert={modalOpen}>
         <div className="app-content" data-screen={view} data-brezel-transition key={view}>
           {session.error&&<div className="app-error" role="alert">{session.error}{!data&&<button className="soft-action" onClick={()=>void session.refresh()}>Повторить</button>}</div>}
           {!data&&!session.error&&<p className="connection-status" role="status">Открываем конюшню…</p>}
@@ -104,7 +107,8 @@ export default function Brezel() {
               onDrop={(x,y)=>session.apply({op:"drop",x,y})}
               onCare={async(action,food)=>{telegram()?.HapticFeedback?.impactOccurred("light");return Boolean(await session.apply({op:"care",action,food}));}}/>
             {growth===6&&<button className="soft-action" onClick={()=>setPetPreview(current)}>Цели взрослого питомца ↗</button>}
-            <button className="primary-action" onClick={()=>change("Учебник")}>Продолжить курс <small>{data.study.completed}/{data.study.total}</small></button>
+            <button className="primary-action" onClick={()=>change("Учебник")}>К урокам <small>{data.study.completed}/{data.study.total}</small></button>
+            {nextLocation&&<p className="next-reward"><strong>Ближайшая локация</strong><span>{nextLocation[0]} · {data.study.completed}/{nextLocation[1]} уроков</span></p>}
           </>:egg!==undefined&&<>
             <figure className="pet-figure">
               <div className="art-scene egg-scene" data-cracking={opening===egg}>
@@ -189,7 +193,7 @@ export default function Brezel() {
               return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":`${Math.min(count,goal.target)} из ${goal.target}${required?" · "+Math.min(data.study.completed,required)+"/"+required+" уроков":""}`}</small><small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
             })}</ol>
             <label className="notify-setting"><span>Звуки игры</span><input type="checkbox" checked={soundOn} onChange={event=>{setSoundOn(soundPreference(event.currentTarget.checked));playCue("tap");}}/></label>
-            <label className="notify-setting"><span>Напоминания об уходе</span><input type="checkbox" checked={data.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>
+            <label className="notify-setting"><span>Критические состояния в Telegram</span><input type="checkbox" checked={data.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>
           </section>}
         </div>
       </div>
@@ -203,8 +207,9 @@ export default function Brezel() {
         <HorseArt index={newPet} stage={0}/><p className="reward-name">{collection[newPet].name}</p>
         <p className="breed-description">{collection[newPet].description}</p>
         <button className="primary-action" onClick={()=>setNewPet(null)}>Познакомиться</button>
+        {data&&!data.notifications&&data.game.owned.length===1&&<button className="soft-action" onClick={()=>notify(true)}>Сообщать, если нужен уход</button>}
       </section></div>}
-      <nav className="app-nav" aria-label="Разделы Brezel">{tabs.map(([item,label,icon])=><button key={item} aria-current={view===item?"page":undefined} onClick={()=>change(item)}>
+      <nav className="app-nav" aria-label="Разделы Brezel" inert={modalOpen}>{tabs.map(([item,label,icon])=><button key={item} aria-current={view===item?"page":undefined} onClick={()=>change(item)}>
         <span className="tab-icon" aria-hidden="true">{icon}</span><span>{label}</span>
       </button>)}</nav>
     </section></div>

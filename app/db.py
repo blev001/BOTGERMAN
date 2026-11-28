@@ -18,12 +18,13 @@ class Database:
         self.path = path
         self._db: aiosqlite.Connection | None = None
 
-    async def connect(self) -> None:
+    async def connect(self, *, initialize: bool = True) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._db = await aiosqlite.connect(self.path)
         self._db.row_factory = aiosqlite.Row
         await self._db.execute("PRAGMA foreign_keys = ON")
-        await self._init()
+        if initialize:
+            await self._init()
 
     async def close(self) -> None:
         if self._db is not None:
@@ -335,6 +336,8 @@ class Database:
         total: int,
         passed: bool = True,
         skipped: bool = False,
+        *,
+        commit: bool = True,
     ) -> None:
         await self.db.execute(
             """
@@ -352,7 +355,8 @@ class Database:
             """,
             (telegram_id, lesson_id, score, total, utc_now(), 1 if passed else 0, 1 if skipped else 0),
         )
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
 
     async def passed_weeks(self, telegram_id: int, level: str) -> set[int]:
         cursor = await self.db.execute(
@@ -368,7 +372,7 @@ class Database:
         )
         return {int(row["week"]): dict(row) for row in await cursor.fetchall()}
 
-    async def save_exam(self, telegram_id: int, level: str, week: int, score: int, total: int, passed: bool) -> None:
+    async def save_exam(self, telegram_id: int, level: str, week: int, score: int, total: int, passed: bool, *, commit: bool = True) -> None:
         await self.db.execute(
             """
             INSERT INTO week_exams (telegram_id, level, week, score, total, passed, finished_at)
@@ -384,7 +388,8 @@ class Database:
             """,
             (telegram_id, level, week, score, total, 1 if passed else 0, utc_now()),
         )
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
 
     async def backfill_exams(self, weeks: dict[str, dict[int, list[str]]]) -> None:
         cursor = await self.db.execute("SELECT telegram_id, lesson_id FROM lesson_results WHERE passed = 1")
@@ -407,7 +412,7 @@ class Database:
         await self.db.commit()
 
     async def record_answer(
-        self, telegram_id: int, question_id: str, correct: bool, today: str | None = None
+        self, telegram_id: int, question_id: str, correct: bool, today: str | None = None, *, commit: bool = True,
     ) -> None:
         from app.progress import schedule
 
@@ -446,9 +451,10 @@ class Database:
                     "UPDATE review_queue SET step = ?, due_on = ? WHERE telegram_id = ? AND question_id = ?",
                     (step, due, telegram_id, question_id),
                 )
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
 
-    async def enqueue(self, telegram_id: int, card_id: str, today: str) -> None:
+    async def enqueue(self, telegram_id: int, card_id: str, today: str, *, commit: bool = True) -> None:
         due = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
         await self.db.execute(
             """
@@ -457,7 +463,8 @@ class Database:
             """,
             (telegram_id, card_id, due),
         )
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
 
     async def review_ids(self, telegram_id: int, limit: int, today: str | None = None) -> list[str]:
         if today is None:
@@ -538,16 +545,18 @@ class Database:
         )
         return [row["lesson_id"] for row in await cursor.fetchall()]
 
-    async def mark_study(self, telegram_id: int, day: str, streak: int, freeze_used_on: str | None = None) -> None:
+    async def mark_study(self, telegram_id: int, day: str, streak: int, freeze_used_on: str | None = None, *, commit: bool = True) -> None:
         await self.db.execute(
             "UPDATE users SET last_study_on = ?, streak = ?, freeze_used_on = COALESCE(?, freeze_used_on) WHERE telegram_id = ?",
             (day, streak, freeze_used_on, telegram_id),
         )
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
 
-    async def set_level(self, telegram_id: int, level: str) -> None:
+    async def set_level(self, telegram_id: int, level: str, *, commit: bool = True) -> None:
         await self.db.execute("UPDATE users SET level = ? WHERE telegram_id = ?", (level, telegram_id))
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
 
     async def set_name(self, telegram_id: int, name: str) -> None:
         await self.db.execute("UPDATE users SET name = ? WHERE telegram_id = ?", (name, telegram_id))

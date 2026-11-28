@@ -31,6 +31,9 @@ html,body{background:#463077;color:var(--ink)}
   border-radius:16px;box-shadow:0 2px 0 #3b24612e;
 }
 .primary-action small{color:inherit;opacity:.86}
+.next-reward{display:grid;gap:3px;margin:0;padding:9px 12px;background:var(--tile);border-radius:12px;color:var(--muted);font-size:12px;line-height:1.4}
+.next-reward strong{color:var(--ink);font-size:13px}
+.app-screen :is(button,summary,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .soft-action,.segmented button{border-radius:14px}
 .soft-action[aria-pressed=true],.segmented button[aria-pressed=true]{box-shadow:inset 0 -2px #43267891}
 .segmented{border:1px solid var(--stroke)}

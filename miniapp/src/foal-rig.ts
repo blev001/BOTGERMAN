@@ -233,7 +233,7 @@ function paintSparks(ctx:CanvasRenderingContext2D,origin:Point,phase:number,char
   ctx.restore();
 }
 
-export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,action:string,motion:ReturnType<typeof channelValues>,dx:number,dy:number,skin:string,growth:number,sleepPose:number,sleepingTouch:boolean,elapsed:number,dt:number,showJoints:boolean) {
+export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,action:string,motion:ReturnType<typeof channelValues>,dx:number,dy:number,skin:string,growth:number,sleepPose:number,sleepingTouch:boolean,elapsed:number,dt:number,showJoints:boolean,output?:{scale:number;frame:ImageData;detail:ImageData}) {
   const {phase}=motion;
   const pose=articulation(rig,state,action,motion,growth,sleepPose,sleepingTouch,elapsed,dt);
   const aroundBody=rotator(rig.pelvis,radians(pose.body));
@@ -308,7 +308,7 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
       };
     });
   });
-  drawMesh(ctx,rig.mesh,safePoints,rig.texture,overlay,rig.frame);
+  drawMesh(ctx,rig.mesh,safePoints,rig.texture,overlay,output?.frame??rig.frame,output?.scale,output?.detail);
   const fire=rig.special==="fire-steed";
   if(sleepPose<.2&&(fire||rig.special==="sivka"&&(action==="happy"||action==="victory"))){
     const [x,y]=fire?aroundBody(aroundTail([rig.tail[0]-rig.height*.13,rig.tail[1]])):aroundBody(aroundNeck(rig.poll));

@@ -50,7 +50,7 @@ body>.concept{display:none}
 .phone-preview .stable-scene .scenery>.portrait-art:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#20352128,transparent 29%);pointer-events:none}
 .phone-preview .horse-actor,.phone-preview [data-art=atlas] .horse-actor{width:min(47%,190px);aspect-ratio:1;bottom:8.5%;background:none;mix-blend-mode:normal}
 .phone-preview .horse-actor::before{left:17%;right:19%;bottom:8%;height:5%;opacity:.52}
-.animated-foal{position:absolute;width:100%;height:100%;display:block;inset:0;image-rendering:pixelated;pointer-events:none;z-index:1;opacity:1;mix-blend-mode:normal;filter:drop-shadow(0 1px 0 #583f2455)}
+.animated-foal{position:absolute;width:100%;height:100%;display:block;inset:0;pointer-events:none;z-index:1;opacity:1;mix-blend-mode:normal;filter:drop-shadow(0 1px 0 #583f2455)}
 .animated-foal[data-facing=left]{transform:scaleX(-1)}
 .horse-actor:has(.animated-foal[data-facing=left]) .touch-zone[data-zone="muzzle"]{left:0}
 .horse-actor:has(.animated-foal[data-facing=left]) .touch-zone[data-zone="mane"]{left:27%}

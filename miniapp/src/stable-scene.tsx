@@ -297,8 +297,8 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
         const value=needs[key];
         const severity=value<=30?"critical":value<=60?"low":"good";
         const status=severity==="critical"?"Критично":severity==="low"?"Низкий уровень":"В норме";
-        return <label key={key}>{label} <meter min="0" max="100" value={value}
-          data-severity={severity} aria-valuetext={`${value}% · ${status}`}/></label>;
+        return <label key={key}><span className="care-meter-title">{label}<small aria-hidden="true">{value}%</small></span>
+          <meter min="0" max="100" value={value} data-severity={severity} aria-valuetext={`${value}% · ${status}`}/></label>;
       })}
       <div className="growth-chip">{growthLabel}</div>
     </div>

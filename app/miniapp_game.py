@@ -21,6 +21,7 @@ FOODS = {
 }
 CARE_ACTIONS = {"feed", "play", "pet", "drink", "clean", "wash", "groom", "sleep", "wake", "walk", "checkup"}
 MAX_MSG_GAP = 8 * 60 * 60
+CRITICAL_NEED = 30
 
 
 class GameError(ValueError):
@@ -389,17 +390,17 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
         needs = effective_needs(game["care"].get(str(game["active"]), initial_needs(now)), now)
         if needs["sleepUntil"] > now:
             continue
-        if needs["satiety"] <= 30:
-            reason = "Твой питомец проголодался. Загляни во двор покормить его."
-        elif needs["hydration"] <= 26:
-            reason = "Во дворе ждут глоток воды. Загляни напоить питомца."
-        elif needs["mood"] <= 30:
-            reason = "Твой питомец соскучился. Зайдёшь поиграть?"
-        elif needs["hygiene"] <= 24:
-            reason = "Питомцу пора умыться. Загляни во двор на минутку."
-        else:
+        alerts = [(value, message) for value, message in (
+            (needs["hydration"], "Твой питомец хочет пить. Налей ему воды во дворе."),
+            (needs["satiety"], "Твой питомец проголодался. Загляни во двор покормить его."),
+            (needs["energy"], "Твой питомец устал. Уложи его поспать во дворе."),
+            (needs["mood"], "Твой питомец соскучился. Зайдёшь поиграть?"),
+            (needs["hygiene"], "Питомцу пора умыться. Загляни во двор на минутку."),
+        ) if value <= CRITICAL_NEED]
+        if not alerts:
             continue
-        result.append((row["telegram_id"], reason))
+        _, message = min(alerts, key=lambda alert: alert[0])
+        result.append((row["telegram_id"], message))
     return result
 
 
