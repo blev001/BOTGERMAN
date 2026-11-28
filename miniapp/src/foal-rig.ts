@@ -1,15 +1,17 @@
 import {petTake} from "./pet-choreography";
-import {hoofRig,solveLeg,type Leg,type Point} from "./hoof-rig";
+import {clamp,ease,hoofRig,mix,solveLeg,type Leg,type LegPose,type Point} from "./hoof-rig";
 import {locateFace,paintFace,type PetFace} from "./pet-face";
-import {drawMesh,rotateAround,segmentPoint,spriteMesh} from "./sprite-mesh";
+import {drawMesh,rotateAround,rotator,segmentTransform,spriteMesh} from "./sprite-mesh";
 
 type Bounds={left:number;top:number;right:number;bottom:number};
 type Motion=readonly [number,number,number,number,number,number];
 type JointWeight={index:number;amount:number};
-type Skin={head:number;ears:number;tail:number;wing:number;legs:number;influences:JointWeight[]};
+type Skin={neck:number;head:number;ears:number;mane:number;tail:number;wing:number;legs:number;influences:JointWeight[]};
+type Articulation={rootY:number;flight:number;body:number;neck:number;head:number;ear:number;tail:number;wing:number;mane:number;legs:LegPose[]};
+export type MotionState={pose?:Articulation};
 export type Rig={
-  height:number;texture:ImageData;face:PetFace;legs:Leg[];mesh:ReturnType<typeof spriteMesh>;
-  skin:Skin[];head:Point;ears:Point;tail:Point;wing:Point;blanket:readonly [number,number,number,number];
+  height:number;bottom:number;texture:ImageData;face:PetFace;legs:Leg[];mesh:ReturnType<typeof spriteMesh>;
+  skin:Skin[];pelvis:Point;chest:Point;poll:Point;ears:Point;tail:Point;wing:Point;special?:string;blanket:readonly [number,number,number,number];
   overlay:CanvasRenderingContext2D;frame:ImageData;
 };
 
@@ -33,42 +35,46 @@ const snacks:Record<string,Motion> = {
   oats:[15,3,4,3,0,2.1],brezel:[7,5,7,4,0,1.2],
 };
 const radians = (degrees:number) => degrees*Math.PI/180;
-const blend = (from:number,to:number,step:number) => from+(to-from)*step;
-
-const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
-const smooth=(start:number,end:number,value:number)=>{
-  const t=clamp((value-start)/(end-start),0,1);
-  return t*t*(3-2*t);
-};
+const blendPoint=(start:Point,end:Point,weight:number):Point=>[mix(start[0],end[0],weight),mix(start[1],end[1],weight)];
+function distanceToBone(x:number,y:number,a:Point,b:Point){
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const t=clamp(((x-a[0])*dx+(y-a[1])*dy)/Math.max(1,dx*dx+dy*dy),0,1);
+  return (x-a[0]-dx*t)**2+(y-a[1]-dy*t)**2;
+}
 
 export function buildRig(source:ImageData,bounds:Bounds,special?:string):Rig {
   const {left,top,right,bottom}=bounds;
   const width=right-left+1,height=bottom-top+1;
   const at=(x:number,y:number):Point=>[left+x*width,top+y*height];
   const face=locateFace(source,bounds,special);
-  const {legs,joint}=hoofRig(source,bounds);
+  const {legs,joint}=hoofRig(source,bounds,special);
   const mesh=spriteMesh(source.width,source.height);
-  const jawBottom=clamp(((face.mouth?.y??top+height*.44)-top)/height+.11,.39,.57);
-  const faceStart=clamp(((face.eye?.x??left+width*.77)-left)/width-.17,.51,.65);
+  const headX=clamp(((face.eye?.x??left+width*.79)-left)/width,.68,.88);
+  const eyeY=clamp(((face.eye?.y??top+height*.27)-top)/height,.16,.38);
+  const jawY=clamp(((face.mouth?.y??top+height*.37)-top)/height+.09,.36,.55);
+  const longNeck=special==="camel"||special==="secret";
+  const chest=at(longNeck?.62:.64,longNeck?.56:.52);
+  const poll=at(headX-.085,eyeY+.015);
+  const ears=at(headX-.07,eyeY-(special==="donkey"||special==="mule"?.072:.095));
   const hasWings=special==="pegasus";
   const skin=mesh.points.map(({x,y}):Skin=>{
     const u=(x-left)/width,v=(y-top)/height;
-    // One continuous neck envelope covers the eye, muzzle and lower jaw.
-    const chin=jawBottom+.06*smooth(.69,.91,u);
-    const head=smooth(faceStart-.13,faceStart+.04,u)*(1-smooth(chin,chin+.16,v));
-    const ears=head*(1-smooth(.12,special==="donkey"?.34:.25,v));
-    const tail=(1-smooth(.15,.31,u))*smooth(.29,.44,v)*(1-smooth(.61,.75,v));
-    const wing=hasWings?smooth(.09,.26,u)*(1-smooth(.45,.65,u))*(1-smooth(.32,.57,v)):0;
-    const distances=legs.map(leg=>{
-      const fraction=clamp((y-leg.hip[1])/Math.max(1,leg.hoof[1]-leg.hip[1]),0,1);
-      const center=fraction<.5?blend(leg.hip[0],leg.knee[0],fraction*2):blend(leg.knee[0],leg.hoof[0],fraction*2-1);
-      return Math.pow((x-center)/Math.max(2,width*.075),2)*2.4;
-    });
-    const nearest=Math.min(...distances);
-    const weights=distances.map(distance=>Math.exp(nearest-distance));
+    const jaw=jawY+.055*ease(headX-.02,.92,u);
+    const head=ease(headX-.24,headX-.08,u)*(1-ease(jaw,jaw+.082,v));
+    const neck=Math.max(head,ease(.42,.70,u)*(1-ease(.46,.66,v)));
+    const earMask=head*(1-ease(eyeY-.095,eyeY-.03,v))*(1-ease(headX+.08,headX+.16,u));
+    const mane=neck*(1-ease(headX-.14,headX-.015,u))*ease(.10,.24,v);
+    const tail=(1-ease(.15,.31,u))*ease(.25,.43,v)*(1-ease(.66,.82,v));
+    const wing=hasWings?ease(.09,.25,u)*(1-ease(.40,.62,u))*(1-ease(.36,.57,v)):0;
+    const legStretch=ease(joint-height*.06,joint+height*.12,y);
+    if(!legStretch||!legs.length)return {head,neck,ears:earMask,mane,tail,wing,legs:0,influences:[]};
+    const distances=legs.map(leg=>Math.min(distanceToBone(x,y,leg.hip,leg.knee),distanceToBone(x,y,leg.knee,leg.ankle),distanceToBone(x,y,leg.ankle,leg.hoof)));
+    const best=Math.min(...distances);
+    const softness=mix(2.6,1.5,ease(joint,joint+height*.22,y));
+    const weights=distances.map(distance=>Math.exp((best-distance)/(softness*softness)));
     const total=weights.reduce((sum,value)=>sum+value,0);
     const influences=weights.map((weight,index)=>({index,amount:weight/total})).filter(item=>item.amount>.002);
-    return {head,ears,tail,wing,legs:smooth(joint-height*.07,joint+height*.105,y),influences};
+    return {head,neck,ears:earMask,mane,tail,wing,legs:legStretch,influences};
   });
   const canvas=document.createElement("canvas");
   canvas.width=source.width;canvas.height=source.height;
@@ -76,29 +82,90 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string):Rig {
   if(!overlay)throw new Error("Canvas unavailable");
   const [x,y]=at(.35,.445);
   return {
-    height,texture:source,face,legs,mesh,skin,head:at(hasWings?.755:.64,.505),
-    ears:at(.76,special==="donkey"?.25:.17),tail:at(.216,.465),wing:at(.49,.37),
+    height,bottom,texture:source,face,legs,mesh,skin,pelvis:at(.39,.53),chest,poll,ears,special,tail:at(.216,.465),wing:at(.49,.37),
     blanket:[x,y,width*.27,height*.19],overlay,frame:new ImageData(144,144),
   };
 }
 
 export function channelValues(action:string,snack:string|undefined,millis:number,previousPhase:number,previous:Motion,progress:number) {
   const target=snack?snacks[snack]??channels.eat:channels[action]??channels.look;
-  const [pitch,headMovement,tail,mane,stride,tempo]=target.map((n,i)=>blend(previous[i],n,progress)) as unknown as Motion;
+  const [pitch,headMovement,tail,mane,stride,tempo]=target.map((n,i)=>mix(previous[i],n,progress)) as unknown as Motion;
   const phase=(previousPhase+millis/1000*Math.PI*2*tempo)%(Math.PI*2000);
   return {phase,pitch,headMovement,tail,mane,stride,tempo,settings:[pitch,headMovement,tail,mane,stride,tempo] as Motion};
 }
 export const idleMotion=channels.look;
 
-export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,action:string,motion:ReturnType<typeof channelValues>,dx:number,dy:number,skin="classic",growth=0,sleepPose=0,sleepingTouch=false,elapsed=0) {
+function articulation(rig:Rig,state:MotionState,action:string,motion:ReturnType<typeof channelValues>,growth:number,sleep:number,sleepingTouch:boolean,elapsed:number,dt:number) {
   const {phase,pitch,headMovement,tail,mane,stride}=motion;
   const take=petTake(action,growth,elapsed,phase,stride);
-  const bob=take.body*(1-sleepPose);
-  const head=clamp((pitch+Math.sin(phase)*headMovement+take.head)*(growth<2?.58:growth===6?.81:1)+sleepPose*6,-18,21);
-  const ear=Math.sin(phase*(sleepingTouch?9:1.71)-1.26)*(sleepingTouch||action==="ears"||action==="perk"?6:2.5);
+  const young=growth<2;
+  const longNeck=rig.special==="camel";
+  const body=take.lean*(1-sleep)+sleep*2.6;
+  const rootY=(take.body+take.drop)*(1-sleep)+sleep*rig.height*.057;
+  const neck=clamp(pitch*.49+take.head*.61+take.reach,-15,21)*(longNeck?1.13:1)+sleep*7;
+  const head=clamp(pitch*.51+Math.sin(phase-.48)*headMovement+take.head*.61,-17,22)*(young?.84:1);
+  const earGain=rig.special==="donkey"?1.65:rig.special==="mule"?1.23:1;
+  const ear=earGain*(take.ear+Math.sin(phase*(sleepingTouch?6:1.71)-1.26)*(sleepingTouch||action==="ears"||action==="perk"?6:2.5));
   const tailAngle=Math.sin(phase*.82-1.1)*tail+take.tail;
-  const wingAngle=Math.sin(phase*.72)*(action==="gallop"||action==="play"?9:3);
-  const legs=rig.legs.map(leg=>solveLeg(leg,action,phase,stride,rig.height,sleepPose,growth,bob));
+  const wing=Math.sin(phase*.72-.45)*(action==="gallop"||action==="play"?12:4)+take.wing;
+  const pose={rootY,flight:take.flight*(1-sleep),body,neck,head,ear,tail:tailAngle,wing,mane:Math.sin(phase*.76-1.44)*mane,legs:[] as LegPose[]};
+  const previous=state.pose;
+  if(previous){
+    const mixAngles=1-Math.exp(-dt/46);
+    for(const part of ["rootY","body","neck","head","ear","tail","wing","mane"] as const){
+      pose[part]=mix(previous[part],pose[part],mixAngles);
+    }
+    pose.flight=mix(previous.flight,pose.flight,1-Math.exp(-dt/22));
+  }
+  pose.legs=rig.legs.map((leg,i)=>{
+    const hip=rotateAround(...leg.hip,rig.pelvis,radians(pose.body));
+    const next=solveLeg(leg,hip,action,phase,stride,rig.height,sleep,growth,elapsed,pose.rootY,rig.special);
+    const old=previous?.legs[i];
+    if(!old)return next;
+    const weight=1-Math.exp(-dt/25);
+    return {hip,knee:blendPoint(old.knee,next.knee,weight),ankle:blendPoint(old.ankle,next.ankle,weight),hoof:blendPoint(old.hoof,next.hoof,weight)};
+  });
+  state.pose=pose;
+  return pose;
+}
+
+function drawJoints(ctx:CanvasRenderingContext2D,groups:readonly {color:string;points:readonly Point[]}[],dx:number,dy:number){
+  ctx.save();
+  ctx.translate(dx,dy);
+  ctx.lineCap="round";ctx.lineJoin="round";
+  for(const {color,points} of groups){
+    ctx.beginPath();
+    points.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y));
+    ctx.lineWidth=2.6;ctx.strokeStyle="#241b30";
+    ctx.stroke();
+    ctx.lineWidth=1;ctx.strokeStyle=color;
+    ctx.stroke();
+    ctx.fillStyle=color;
+    for(const [x,y] of points){
+      ctx.beginPath();ctx.arc(x,y,1.65,0,Math.PI*2);
+      ctx.strokeStyle="#241b30";ctx.stroke();ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,action:string,motion:ReturnType<typeof channelValues>,dx:number,dy:number,skin:string,growth:number,sleepPose:number,sleepingTouch:boolean,elapsed:number,dt:number,showJoints:boolean) {
+  const {phase}=motion;
+  const pose=articulation(rig,state,action,motion,growth,sleepPose,sleepingTouch,elapsed,dt);
+  const aroundBody=rotator(rig.pelvis,radians(pose.body));
+  const aroundNeck=rotator(rig.chest,radians(pose.neck));
+  const aroundPoll=rotator(rig.poll,radians(pose.head));
+  const aroundEar=rotator(rig.ears,radians(pose.ear));
+  const aroundTail=rotator(rig.tail,radians(pose.tail));
+  const aroundWing=rotator(rig.wing,radians(pose.wing));
+  const legs=rig.legs.map((old,i)=>{
+    const next=pose.legs[i];
+    return {
+      upper:segmentTransform(old.hip,old.knee,next.hip,next.knee),
+      lower:segmentTransform(old.knee,old.ankle,next.knee,next.ankle),
+      toe:segmentTransform(old.ankle,old.hoof,next.ankle,next.hoof),
+    };
+  });
   const decoration=rig.overlay;
   decoration.clearRect(0,0,rig.texture.width,rig.texture.height);
   if(skin!=="classic"){
@@ -114,30 +181,41 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,action:string,moti
   const overlay=decoration.getImageData(0,0,rig.texture.width,rig.texture.height);
   const points=rig.mesh.points.map(({x,y},i)=>{
     const weights=rig.skin[i];
-    const [earX,earY]=weights.ears?rotateAround(x,y,rig.ears,radians(ear*weights.ears)):[x,y];
-    const [headX,headY]=rotateAround(earX,earY,rig.head,radians(head*weights.head));
-    let X=headX,Y=headY;
-    if(weights.tail){
-      const [tX,tY]=rotateAround(x,y,rig.tail,radians(tailAngle*weights.tail));
-      X+=tX-x;Y+=tY-y;
-    }
-    if(weights.wing){
-      const [wX,wY]=rotateAround(x,y,rig.wing,radians(wingAngle*weights.wing));
-      X+=wX-x;Y+=wY-y;
-    }
-    Y+=Math.sin(phase*.76)*mane*.115*weights.head*(1-weights.ears);
+    const original:Point=[x,y];
+    const fromEar=weights.ears?blendPoint(original,aroundEar(original),weights.ears):original;
+    const fromHead=blendPoint(fromEar,aroundPoll(fromEar),weights.head);
+    const fromNeck=blendPoint(fromHead,aroundNeck(fromHead),weights.neck);
+    const [tx,ty]=weights.tail?aroundTail(original):original;
+    const [wx,wy]=weights.wing?aroundWing(original):original;
+    const base=aroundBody([fromNeck[0]+(tx-x)*weights.tail+(wx-x)*weights.wing-pose.mane*.18*weights.mane,
+      fromNeck[1]+(ty-y)*weights.tail+(wy-y)*weights.wing+pose.mane*.24*weights.mane]);
+    let X=base[0],Y=base[1];
     for(const {index,amount} of weights.influences){
-      if(weights.legs===0)break;
-      const old=rig.legs[index],next=legs[index];
-      const [aX,aY]=segmentPoint(x,y,old.hip,old.knee,next.hip,next.knee);
-      const [bX,bY]=segmentPoint(x,y,old.knee,old.hoof,next.knee,next.hoof);
-      const bend=smooth(old.knee[1]-3,old.knee[1]+3,y);
+      const old=rig.legs[index],leg=legs[index];
+      const bend=ease(old.knee[1]-2,old.knee[1]+2,y);
+      const hoof=ease(old.ankle[1]-1.6,old.ankle[1]+.65,y);
+      const [aX,aY]=blendPoint(blendPoint(leg.upper(x,y),leg.lower(x,y),bend),leg.toe(x,y),hoof);
       const weight=weights.legs*amount;
-      X+=(blend(aX,bX,bend)-x)*weight;
-      Y+=(blend(aY,bY,bend)-y)*weight;
+      X+=(aX-base[0])*weight;
+      Y+=(aY-base[1])*weight;
     }
-    return {x:X+dx,y:Y+dy+bob+sleepPose*rig.height*.063};
+    const worldY=Y+pose.rootY+pose.flight;
+    // A deep bow or folded sleep pose can move decorative fringe past the support plane.
+    const floor=rig.bottom+6;
+    return {x:X+dx,y:dy+(worldY>floor-2?floor-2*Math.exp((floor-2-worldY)/2):worldY)};
   });
   drawMesh(ctx,rig.mesh,points,rig.texture,overlay,rig.frame);
-  return head;
+  if(showJoints){
+    const muzzle:Point=rig.face.mouth?[rig.face.mouth.x,rig.face.mouth.y]:[rig.poll[0]+rig.height*.18,rig.poll[1]+rig.height*.09];
+    const headPoint=(point:Point)=>aroundBody(aroundNeck(aroundPoll(point)));
+    drawJoints(ctx,[
+      {color:"#ffe097",points:[rig.pelvis,aroundBody(rig.chest),headPoint(rig.poll),headPoint(muzzle)]},
+      {color:"#ffbce0",points:[headPoint(rig.poll),headPoint(rotateAround(rig.ears[0],rig.ears[1]-rig.height*.09,rig.ears,radians(pose.ear)))]},
+      ...rig.legs.map((leg,i)=>{
+        const {hip,knee,ankle,hoof}=pose.legs[i];
+        return {color:leg.front?"#97ebff":"#aaff9c",points:[hip,knee,ankle,hoof]};
+      }),
+    ],dx,dy+pose.rootY+pose.flight);
+  }
+  return pose.head+pose.neck;
 }

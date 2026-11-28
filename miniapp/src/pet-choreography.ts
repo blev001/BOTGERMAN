@@ -12,6 +12,20 @@ const takes:Record<string,readonly Beat[]> = {
   eat:[[0,0,0,0],[125,-3,0,-1],[370,11,1,3],[730,2,.4,1],[1110,0,0,0]],
   groom:[[0,0,0,0],[185,-2,-.3,-2],[420,-7,.9,4],[790,-3,.3,2],[1210,0,0,0]],
 };
+type Posture=readonly [at:number,lean:number,reach:number,drop:number,ear:number,wing:number];
+const poses:Record<string,readonly Posture[]> = {
+  sniff:[[0,0,0,0,0,0],[110,-2,-1,-.5,-4,0],[390,3,7,1.2,6,0],[735,1,3,.4,2,0],[1150,0,0,0,0,0]],
+  nuzzle:[[0,0,0,0,0,0],[115,-1,-2,0,-3,0],[400,2,5,1.2,-4,0],[920,0,1,.3,1,0],[1250,0,0,0,0,0]],
+  paw:[[0,0,0,0,0,0],[130,-3,-1,1,6,0],[290,-2,1,.5,2,0],[630,0,0,0,0,0]],
+  stretch:[[0,0,0,0,0,0],[260,2,8,1,-3,0],[700,5,10,3,-5,0],[1450,0,0,0,0,0]],
+  startle:[[0,0,0,0,0,0],[75,-4,-6,-1,9,4],[235,-2,-4,1,5,-3],[730,0,0,0,0,0]],
+  victory:[[0,0,0,0,0,0],[140,2,3,2,-3,-2],[340,-4,-5,-3,7,9],[560,-1,-2,2,3,-2],[1120,0,0,0,0,0]],
+  shake:[[0,0,0,0,0,0],[120,-1,0,0,-3,0],[280,1,-2,1,6,-3],[490,-1,2,0,-6,6],[760,0,0,0,0,0]],
+  perk:[[0,0,0,0,0,0],[135,-1,-3,0,8,1],[520,0,-2,0,4,0],[990,0,0,0,0,0]],
+  graze:[[0,0,0,0,0,0],[320,2,9,1,-4,0],[930,2,9,1,-2,0],[1650,0,0,0,0,0]],
+  drink:[[0,0,0,0,0,0],[345,2,10,2,-4,0],[1100,2,8,1,-3,0],[1700,0,0,0,0,0]],
+  yawn:[[0,0,0,0,0,0],[275,-1,-1,0,-3,0],[710,-3,-5,-1.5,-7,0],[1230,-1,-1,0,-2,0],[1550,0,0,0,0,0]],
+};
 const linear=(a:number,b:number,t:number)=>a+(b-a)*t;
 
 export function petTake(action:string,age:number,elapsed:number,phase:number,stride:number){
@@ -25,10 +39,32 @@ export function petTake(action:string,age:number,elapsed:number,phase:number,str
     const ease=t*t*(3-2*t);
     head=linear(from[1],to[1],ease);body=linear(from[2],to[2],ease);tail=linear(from[3],to[3],ease);
   }
-  if(stride>4){
-    const weight=(age<=1?.78:age>=5?1.22:1)*stride*.115;
-    body+=weight*(.56+.42*Math.cos(phase*2));
-    head+=weight*Math.sin(phase-.7);
+  let lean=0,reach=0,drop=0,ear=0,wing=0,flight=0;
+  const posture=poses[action];
+  if(posture&&time<posture[posture.length-1][0]){
+    const index=posture.findIndex(([at])=>at>time);
+    const from=posture[index-1],to=posture[index];
+    const t=(time-from[0])/(to[0]-from[0]);
+    const weight=t*t*(3-2*t);
+    lean=linear(from[1],to[1],weight);
+    reach=linear(from[2],to[2],weight);
+    drop=linear(from[3],to[3],weight);
+    ear=linear(from[4],to[4],weight);
+    wing=linear(from[5],to[5],weight);
   }
-  return {head,body,tail};
+  if(stride>4&&action!=="paw"){
+    const fast=action==="gallop"||action==="play";
+    const weight=(age<=1?.78:age>=5?1.22:1)*stride*.115;
+    body+=weight*(.25+.6*Math.cos(phase*(fast?1:2)));
+    head+=weight*Math.sin(phase-.7);
+    lean+=weight*(fast?2.1:.8)*Math.sin(phase-.5);
+    if(fast){
+      const turns=phase/(Math.PI*2);
+      const cycle=turns-Math.floor(turns);
+      const suspended=Math.max(0,(cycle-.76)/.24);
+      flight=-stride*(age<2?.22:.35)*Math.sin(Math.PI*suspended)**2;
+      lean+=1.8*Math.sin(phase+.74);
+    }
+  }
+  return {head,body,tail,lean,reach,drop,ear,wing,flight};
 }

@@ -47,17 +47,23 @@ export function paintFace(ctx:CanvasRenderingContext2D,face:PetFace,action:strin
   const nap=action==="nap",sad=action==="sad"||action==="worry";
   const happy=["pet","nuzzle","happy","groom","victory","giggle"].includes(action);
   const peek=["sniff","perk","look","curious","call","startle"].includes(action);
-  const blinking=Math.abs((elapsed+420)%3450-155)<82 || action==="blink"&&elapsed<240;
-  if(eye&&(nap||blinking||sad||happy||peek)){
+  const blinkTime=action==="blink"?elapsed:(elapsed+420)%3450-155;
+  const blink=clamp(1-Math.abs(blinkTime-105)/105,0,1);
+  const smiling=happy?clamp((Math.sin(phase*.72)-.17)*2.8,0,1):0;
+  const closure=nap?1:Math.max(blink,smiling);
+  if(eye&&(closure>0||sad||peek)){
     const {x,y,r,lid}=eye;
     ctx.save();
     ctx.translate(x,y);
-    if(nap||blinking||happy&&Math.sin(phase*.72)>.45){
+    if(closure>0){
       ctx.fillStyle=lid;ctx.globalAlpha=.93;
-      ctx.beginPath();ctx.ellipse(0,0,r*1.13,r*.88,-.14,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle=special==="skeleton"?"#60564d":"#382833";
-      ctx.lineWidth=Math.max(.65,r*.22);ctx.beginPath();
-      ctx.moveTo(-r*.8,-r*.1);ctx.quadraticCurveTo(0,(happy?-1:1)*r*.57,r*.83,-r*.18);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(0,-r*.77*(1-closure),r*1.13,r*.88*closure,-.14,0,Math.PI*2);ctx.fill();
+      if(closure>.6){
+        ctx.globalAlpha=clamp((closure-.6)/.4,0,1);
+        ctx.strokeStyle=special==="skeleton"?"#60564d":"#382833";
+        ctx.lineWidth=Math.max(.65,r*.22);ctx.beginPath();
+        ctx.moveTo(-r*.8,-r*.1);ctx.quadraticCurveTo(0,(happy?-1:1)*r*.57,r*.83,-r*.18);ctx.stroke();
+      }
     }else if(sad){
       ctx.strokeStyle="#3d3442";ctx.lineWidth=Math.max(.65,r*.23);ctx.beginPath();
       ctx.moveTo(-r*.9,-r*.85);ctx.quadraticCurveTo(0,-r*.9,r*.88,-r*1.31);ctx.stroke();
@@ -75,8 +81,31 @@ export function paintFace(ctx:CanvasRenderingContext2D,face:PetFace,action:strin
   ctx.save();
   ctx.fillStyle=tone;ctx.strokeStyle=tone;ctx.lineWidth=.72;
   if(chewing){
-    const open=action==="yawn"?Math.sin(Math.min(elapsed,1550)/1550*Math.PI)*height*2.2:bite*height;
-    ctx.beginPath();ctx.ellipse(x-width*.33,y,width*.55,Math.max(.34,open),.18,0,Math.PI*2);ctx.fill();
+    let open=bite*height,stretch=1,shift=0,baseline=0;
+    if(action==="yawn"){
+      open=Math.pow(Math.sin(Math.min(elapsed,1550)/1550*Math.PI),1.35)*height*2.2;
+      stretch=.81;baseline=open*.36;
+    }else if(action==="talk"){
+      open=height*(.21+.92*bite*(.7+.3*Math.sin(phase*.61)));
+      stretch=.8+.33*(1-bite);
+    }else if(action==="sniff"){
+      open=height*(.22+bite*.27);
+      stretch=.33;shift=width*.23;baseline=-height*.65;
+    }else if(action==="drink"){
+      open=height*(.3+.55*bite);
+      shift=width*.14;stretch=.76;
+    }else if(action==="graze"||action==="eat"){
+      shift=Math.sin(phase*1.6-.66)*width*.14;
+      baseline=height*.22;
+    }
+    ctx.beginPath();ctx.ellipse(x-width*.33+shift,y+baseline,width*.55*stretch,Math.max(.28,open),.18,0,Math.PI*2);ctx.fill();
+    if(action==="lick"){
+      const flick=clamp(Math.sin(Math.min(elapsed,570)/570*Math.PI)-.2,0,1);
+      if(flick){
+        ctx.fillStyle="#c47287";ctx.globalAlpha=flick;
+        ctx.beginPath();ctx.ellipse(x-width*.11,y+height*.35,width*.34*flick,height*.52,-.38,0,Math.PI*2);ctx.fill();
+      }
+    }
   }else{
     const lift=happy?1.1:-.8;
     ctx.beginPath();ctx.moveTo(x-width,y-.4);ctx.quadraticCurveTo(x-width*.45,y+lift,x,y-1);ctx.stroke();

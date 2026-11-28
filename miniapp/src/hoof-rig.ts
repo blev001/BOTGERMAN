@@ -1,93 +1,137 @@
 export type Point=readonly [number,number];
 type Bounds={left:number;top:number;right:number;bottom:number};
-export type Leg={hip:Point;knee:Point;hoof:Point;upper:number;lower:number;bend:number;offset:number};
+export type LegPose={hip:Point;knee:Point;ankle:Point;hoof:Point};
+export type Leg=LegPose & {upper:number;lower:number;bend:number;offset:number;front:boolean};
 type Gait="walk"|"trot"|"gallop"|"prance"|"sidestep";
 const beats:Record<Gait,{steps:readonly number[];support:number;lift:number}> = {
-  walk:{steps:[0,.5,.25,.75],support:.68,lift:.35},
-  trot:{steps:[0,.5,.5,0],support:.54,lift:.46},
-  gallop:{steps:[0,.14,.47,.63],support:.43,lift:.63},
-  prance:{steps:[0,.5,.19,.69],support:.56,lift:.69},
-  sidestep:{steps:[0,.42,.15,.57],support:.72,lift:.28},
+  walk:{steps:[0,.5,.25,.75],support:.67,lift:.37},
+  trot:{steps:[0,.5,.5,0],support:.53,lift:.49},
+  gallop:{steps:[0,.86,.63,.49],support:.25,lift:.82},
+  prance:{steps:[0,.5,.19,.69],support:.57,lift:.72},
+  sidestep:{steps:[0,.42,.15,.57],support:.72,lift:.32},
 };
-const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
+export const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
+export const mix=(start:number,end:number,t:number)=>start+(end-start)*t;
+export const ease=(start:number,end:number,value:number)=>{
+  const t=clamp((value-start)/(end-start),0,1);
+  return t*t*(3-2*t);
+};
 const length=(from:Point,to:Point)=>Math.hypot(to[0]-from[0],to[1]-from[1]);
 const bendSide=(hip:Point,knee:Point,foot:Point)=>(foot[0]-hip[0])*(knee[1]-hip[1])-(foot[1]-hip[1])*(knee[0]-hip[0]);
 
-export function hoofRig(source:ImageData,bounds:Bounds) {
-  const {left,top,right,bottom}=bounds;
-  const w=right-left+1,h=bottom-top+1;
-  const alpha=(x:number,y:number)=>source.data[(y*source.width+x)*4+3]>=100;
-  const feet:Point[]=[];
-  const toes=Array.from({length:w},(_,index)=>{
-    const x=left+index;
-    for(let y=bottom;y>=top+h*.69;y--)if(alpha(x,y))return y;
+export function hoofRig(source:ImageData,bounds:Bounds,special?:string) {
+  const {left,top,right}=bounds,w=right-left+1;
+  let bottom=bounds.bottom;
+  const solid=(x:number,y:number)=>{
+    const i=(y*source.width+x)*4;
+    const pixels=source.data;
+    return special==="ghost"
+      ? pixels[i+3]>=145&&pixels[i+2]-pixels[i]>=45&&pixels[i+1]-pixels[i]>=23
+      : pixels[i+3]>=100;
+  };
+  if(special==="ghost"){
+    while(bottom>top&&!Array.from({length:w},(_,i)=>left+i).some(x=>solid(x,bottom)))bottom--;
+    if(bottom<top+(bounds.bottom-top)*.7)return hoofRig(source,bounds);
+  }
+  const h=bottom-top+1;
+  const toes=Array.from({length:w},(_,i)=>{
+    for(let y=bottom;y>=top+h*.68;y--)if(solid(left+i,y))return y;
     return -1;
   });
-  const gap=Math.max(4,Math.round(w*.13));
-  const scores=toes.map((y,i)=>y<top+h*.73?-1:y+((toes[i-1]??0)+(toes[i+1]??0))*.17);
-  for(let i=0;i<4;i++){
-    let best=-1;
-    for(let x=0;x<w;x++)if(scores[x]>=0&&(best<0||scores[x]>scores[best]))best=x;
-    if(best<0)break;
-    feet.push([left+best,toes[best]]);
-    scores.fill(-1,Math.max(0,best-gap),Math.min(w,best+gap+1));
+  const feet:{point:Point;score:number}[]=[];
+  const relief=Math.max(2,Math.round(h*.055));
+  for(let i=0;i<w;){
+    const start=i,y=toes[i++];
+    while(i<w&&toes[i]===y)i++;
+    if(y<top+h*.73)continue;
+    if((toes[start-1]??-1)>y||(toes[i]??-1)>y)continue;
+    const radius=Math.max(3,Math.round(w*.09));
+    const valley=(from:number,to:number)=>Math.min(...toes.slice(Math.max(0,from),Math.min(w,to)),y);
+    const prominence=y-Math.max(valley(start-radius,start),valley(i,i+radius));
+    const span=i-start;
+    if(prominence<relief&&span<3)continue;
+    const center=Math.round((start+i-1)/2);
+    feet.push({point:[left+center,y],score:(y-top)/h+Math.min(h*.17,prominence)/h+Math.min(span,7)*.013});
   }
-  if(!feet.length)return {legs:[],joint:bottom+1};
-  feet.sort((a,b)=>a[0]-b[0]);
-  const joint=top+h*.646;
-  const centroid=(feet[0][0]+feet[feet.length-1][0])/2;
-  const pivots=feet.map(([x])=>x+(centroid-x)*.17);
-  function owner(x:number,y:number){
-    const jointMix=clamp((y-joint)/Math.max(1,bottom-joint),0,1);
-    let nearest=0,least=Infinity;
-    feet.forEach(([foot],i)=>{
-      const d=Math.abs(x-(pivots[i]*(1-jointMix)+foot*jointMix));
-      if(d<least){nearest=i;least=d;}
-    });
-    return nearest;
+  const found:Point[]=[];
+  for(const {point} of feet.sort((a,b)=>b.score-a.score)){
+    if(found.every(other=>Math.abs(other[0]-point[0])>=Math.max(3,w*.072)))found.push(point);
+    if(found.length===4)break;
   }
-  const legs=feet.map((hoof,i):Leg=>{
-    const hip:Point=[pivots[i],joint+1];
-    const kneeY=Math.round(joint+(hoof[1]-joint)*.48);
-    const row=Array.from({length:w},(_,index)=>left+index).filter(x=>alpha(x,kneeY)&&owner(x,kneeY)===i);
-    const kneeX=row.length?row.reduce((sum,x)=>sum+x,0)/row.length:(hip[0]+hoof[0])/2;
-    const knee:Point=[kneeX,kneeY];
-    return {
-      hip,knee,hoof,offset:i,bend:Math.sign(bendSide(hip,knee,hoof))||(i<2?1:-1),
-      upper:Math.max(1,length(hip,knee)),lower:Math.max(1,length(knee,hoof)),
+  if(found.length===0){
+    const x=toes.lastIndexOf(bottom);
+    if(x>=0)found.push([left+x,bottom]);
+  }
+  if(!found.length)return {legs:[],joint:bottom+1};
+  found.sort((a,b)=>a[0]-b[0]);
+  const joint=top+h*.638;
+  const center=(found[0][0]+found[found.length-1][0])/2;
+  const legs=found.map((hoof,i):Leg=>{
+    const front=found.length===1?hoof[0]>left+w*.5:i>=Math.ceil(found.length/2);
+    const hip:Point=[mix(hoof[0],center,.11),Math.min(joint,hoof[1]-5)];
+    const centerAt=(y:number)=>mix(hip[0],hoof[0],clamp((y-hip[1])/(hoof[1]-hip[1]),0,1));
+    const rowCenter=(y:number)=>{
+      const expected=centerAt(y);
+      const radius=Math.max(2,Math.round(w*.053));
+      let sum=0,n=0;
+      for(let x=Math.max(left,Math.round(expected)-radius);x<=Math.min(right,Math.round(expected)+radius);x++){
+        if(solid(x,y)&&found.every(other=>Math.abs(other[0]-x)+1>=Math.abs(hoof[0]-x))){
+          const weight=1/(1+Math.abs(expected-x)*.25);
+          n+=weight;sum+=x*weight;
+        }
+      }
+      return n?sum/n:expected;
     };
+    const ankleY=Math.round(hoof[1]-clamp((hoof[1]-hip[1])*.18,2,h*.045));
+    const ankle:Point=[rowCenter(ankleY),ankleY];
+    const kneeY=Math.round(mix(hip[1],ankle[1],front?.49:.47));
+    const knee:Point=[rowCenter(kneeY),kneeY];
+    const naturalBend=bendSide(hip,knee,ankle);
+    const bend=Math.abs(naturalBend)>2?Math.sign(naturalBend):front?-1:1;
+    const offset=front?2+i-Math.ceil(found.length/2):i;
+    return {hip,knee,ankle,hoof,offset,front,bend,upper:Math.max(1,length(hip,knee)),lower:Math.max(1,length(knee,ankle))};
   });
   return {legs,joint};
 }
 
-export function solveLeg(leg:Leg,action:string,phase:number,stride:number,height:number,sleep:number,growth:number,bodyBob:number) {
-  const {upper,lower,hip,knee:neutralKnee,hoof,bend,offset}=leg;
-  if(stride<.19&&sleep<.015&&Math.abs(bodyBob)<.25)return {hip,knee:neutralKnee,hoof};
-  const gait:Gait=action==="call"?"walk":action==="play"?"gallop":action==="paw"?"prance":action in beats?action as Gait:"walk";
+export function solveLeg(leg:Leg,hip:Point,action:string,phase:number,stride:number,height:number,sleep:number,growth:number,elapsed:number,rootY:number,special?:string):LegPose {
+  const {upper,lower,knee:neutralKnee,ankle,hoof,bend,offset,front}=leg;
+  if(stride<.12&&sleep<.01&&Math.abs(rootY)<.15&&length(hip,leg.hip)<.15)return leg;
+  const gait:Gait=action==="call"?"walk":action==="play"?"gallop":action in beats?action as Gait:"walk";
   const {steps,support,lift}=beats[gait];
   const step=phase/(Math.PI*2)+(steps[offset]??0);
   const cycle=step-Math.floor(step);
   const planted=cycle<support;
-  const swing=(cycle-support)/(1-support);
+  const swing=clamp((cycle-support)/(1-support),0,1);
   const stepX=planted?1-2*cycle/support:-Math.cos(swing*Math.PI);
-  const liftY=planted?0:Math.pow(Math.sin(swing*Math.PI),1.25)*stride*lift;
-  const reachByAge=[.48,.55,.68,.79,.88,.94,1] as const;
-  const reach=(reachByAge[growth]??1)*stride*.41;
-  const sleepingX=(offset<2?1:-1)*height*.075*sleep;
-  const [hipX,hipY]=hip;
-  const desiredX=hoof[0]+reach*stepX*(1-sleep)+sleepingX;
-  const desiredY=hoof[1]-liftY-height*.14*sleep-bodyBob;
-  const maxLength=upper+lower-.045;
-  const minLength=Math.abs(upper-lower)+.045;
-  const footDY=clamp(desiredY-hipY,-maxLength,maxLength);
-  const horizontalLimit=Math.sqrt(Math.max(.001,maxLength*maxLength-footDY*footDY));
-  const footDX=clamp(desiredX-hipX,-horizontalLimit,horizontalLimit);
+  const liftY=Math.pow(Math.sin(swing*Math.PI),1.3)*stride*lift;
+  const reachByAge=[.59,.65,.76,.86,.93,.98,1] as const;
+  const stepReach=gait==="walk"?.52:gait==="trot"?.46:.41;
+  const reach=(reachByAge[growth]??1)*stride*stepReach*(special==="mule"?1.14:special==="falabella"?.8:1);
+  const paw=action==="paw";
+  const pawPhase=Math.sin(Math.PI*clamp(elapsed/460,0,1));
+  const pawing=paw&&front&&offset===2;
+  const dX=paw?(pawing?stride*.74*pawPhase:0):reach*stepX;
+  const dY=paw?(pawing?stride*.74*pawPhase:0):liftY;
+  const sleepingX=(front?-1:1)*height*.09*sleep;
+  const desiredX=hoof[0]+dX*(1-sleep)+sleepingX;
+  const desiredY=hoof[1]-dY-height*.021*sleep-rootY;
+  const tilt=(pawing?pawPhase*.35:Math.sin(swing*2*Math.PI)*.32)*(1-sleep);
+  const toeX=hoof[0]-ankle[0],toeY=hoof[1]-ankle[1];
+  const dx=toeX*Math.cos(tilt)-toeY*Math.sin(tilt);
+  const dy=toeX*Math.sin(tilt)+toeY*Math.cos(tilt);
+  const maxLength=upper+lower;
+  const minLength=Math.abs(upper-lower)+.01;
+  const footDY=clamp(desiredY-dy-hip[1],-maxLength,maxLength);
+  const horizontalLimit=Math.sqrt(Math.max(0,maxLength*maxLength-footDY*footDY));
+  const footDX=clamp(desiredX-dx-hip[0],-horizontalLimit,horizontalLimit);
   const distance=clamp(Math.hypot(footDX,footDY),minLength,maxLength);
   const direction=Math.atan2(footDY,footDX);
   const ux=Math.cos(direction),uy=Math.sin(direction);
   const along=(upper*upper-lower*lower+distance*distance)/(2*distance);
   const side=Math.sqrt(Math.max(0,upper*upper-along*along))*bend;
-  const knee:Point=[hipX+ux*along-uy*side,hipY+uy*along+ux*side];
-  const foot:Point=[hipX+ux*distance,hipY+uy*distance];
-  return {hip,knee,hoof:foot};
+  const targetAnkle:Point=[hip[0]+ux*distance,hip[1]+uy*distance];
+  const knee:Point=[hip[0]+ux*along-uy*side,hip[1]+uy*along+ux*side];
+  const neutral=mix(1,0,ease(.1,.7,stride+sleep*4+Math.abs(rootY)));
+  return {hip,knee:[mix(knee[0],neutralKnee[0],neutral),mix(knee[1],neutralKnee[1],neutral)],ankle:targetAnkle,hoof:[targetAnkle[0]+dx,targetAnkle[1]+dy]};
 }

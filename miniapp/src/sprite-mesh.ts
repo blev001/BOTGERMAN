@@ -24,16 +24,26 @@ export function rotateAround(x:number,y:number,[px,py]:Point,angle:number):Point
   return [px+(x-px)*cos-(y-py)*sin,py+(x-px)*sin+(y-py)*cos];
 }
 
-export function segmentPoint(x:number,y:number,from:Point,to:Point,newFrom:Point,newTo:Point):Point {
+export function rotator([px,py]:Point,angle:number): (point:Point)=>Point {
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  return ([x,y])=>[px+(x-px)*cos-(y-py)*sin,py+(x-px)*sin+(y-py)*cos];
+}
+
+export function segmentTransform(from:Point,to:Point,newFrom:Point,newTo:Point): (x:number,y:number)=>Point {
   const dx=to[0]-from[0],dy=to[1]-from[1];
   const length=Math.hypot(dx,dy);
-  if(length<.01)return [x+newFrom[0]-from[0],y+newFrom[1]-from[1]];
   const nx=newTo[0]-newFrom[0],ny=newTo[1]-newFrom[1];
   const distance=Math.hypot(nx,ny);
-  if(distance<.01)return newFrom;
-  const u=((x-from[0])*dx+(y-from[1])*dy)/(length*length);
-  const v=((y-from[1])*dx-(x-from[0])*dy)/length;
-  return [newFrom[0]+u*nx-v*ny/distance,newFrom[1]+u*ny+v*nx/distance];
+  if(length<.01||distance<.01)return (x,y)=>[x+newFrom[0]-from[0],y+newFrom[1]-from[1]];
+  const stretch=distance/(length*length);
+  const normal=1/length;
+  const ux=nx/distance,uy=ny/distance;
+  return (x,y)=>{
+    const rx=x-from[0],ry=y-from[1];
+    const along=(rx*dx+ry*dy)*stretch;
+    const side=(ry*dx-rx*dy)*normal;
+    return [newFrom[0]+along*ux-side*uy,newFrom[1]+along*uy+side*ux];
+  };
 }
 
 type Mesh=ReturnType<typeof spriteMesh>;

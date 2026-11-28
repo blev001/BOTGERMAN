@@ -4,7 +4,7 @@ import { clearMatte, loadSprite } from "./sprite-image";
 import { horseArt } from "./horse-art";
 import { collection } from "./catalog";
 import { buildRig, channelValues, idleMotion, paintRig } from "./foal-rig";
-import type { Rig } from "./foal-rig";
+import type { MotionState, Rig } from "./foal-rig";
 
 type Cell = readonly [number,number,number,number];
 type Source = { url:string; cell:Cell; matte?:boolean };
@@ -14,11 +14,6 @@ const nominalWidth=115;
 const nominalHeight=114;
 const ageScale=[.71,.78,.85,.90,.94,.97,1] as const;
 const ageEnergy=[1.14,1.18,1.09,1.05,1.03,1,.91] as const;
-const gestureOffsets: Record<string,readonly [number,number]> = {
-  sniff:[2,740],ears:[-1,470],groom:[-2,920],pet:[1,850],shake:[-2,500],
-  stretch:[2,1030],scratch:[-1,690],nod:[1,560],nuzzle:[2,790],perk:[-1,520],
-  drink:[2,900],graze:[1,980],eat:[2,720],
-};
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 
 function portraitSource(index:number,growth:number):Source {
@@ -76,31 +71,15 @@ function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,rigStyle?:s
   return frame;
 }
 
-function rigidCue(action:string,elapsed:number) {
-  const t=elapsed/1000;
-  if(action==="walk"||action==="call")return [0,0];
-  if(action==="trot")return [0,0];
-  if(action==="gallop"||action==="play")return [0,-Math.round(4*Math.pow(Math.max(0,Math.sin(t*12.7)),2))];
-  if(action==="prance")return [0,-Math.round(2*Math.max(0,Math.sin(t*10.8)))];
-  if(action==="sidestep")return [-Math.round(2*Math.sin(Math.min(t,1)*Math.PI)),0];
-  const gesture=gestureOffsets[action];
-  if(gesture){
-    const [points,duration]=gesture;
-    const easing=Math.sin(Math.min(elapsed/duration,1)*Math.PI);
-    return [Math.round(points*easing*easing),0];
-  }
-  return [0,0];
-}
-
 function paint(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,dx=0,dy=0){
   ctx.clearRect(0,0,size,size);
   ctx.drawImage(frame.texture,frame.originX+dx,frame.originY+dy);
 }
 
-export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean;playback?:number}) {
+export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1,showJoints=false}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean;playback?:number;showJoints?:boolean}) {
   const canvas=useRef<HTMLCanvasElement>(null);
-  const inputs=useRef({action,snack,skin,sleepingTouch,playback});
-  inputs.current={action,snack,skin,sleepingTouch,playback};
+  const inputs=useRef({action,snack,skin,sleepingTouch,playback,showJoints});
+  inputs.current={action,snack,skin,sleepingTouch,playback,showJoints};
   useEffect(()=>{
     const element=canvas.current;
     const ctx=element?.getContext("2d");
@@ -121,25 +100,25 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
       element.dataset.art=ages[index]?"age-sheet":"portrait";
       let previousAction="",elapsed=0,previousRender=-40,lastPose="",phase=0;
       let settings=idleMotion,sleepPose=0;
+      const rigState:MotionState={};
       function render(now:number){
         if(disposed||!ctx||!element)return;
         raf=window.requestAnimationFrame(render);
         if(!visible||document.hidden||now-previousRender<30)return;
         const dt=Math.min(55,now-previousRender);
         previousRender=now;
-        const {action,snack,skin,sleepingTouch,playback}=inputs.current;
+        const {action,snack,skin,sleepingTouch,playback,showJoints}=inputs.current;
         const cue=action+"-"+(snack??"");
         if(cue!==previousAction){previousAction=cue;elapsed=0;}
         else if(!reduced.matches)elapsed+=dt*playback;
         const facing=element.parentElement?.dataset.face??"right";
         if(element.dataset.facing!==facing)element.dataset.facing=facing;
-        const [dx,dy]=rigidCue(action,elapsed);
         if(!reduced.matches){
-          const motion=channelValues(action,snack,dt*(ageEnergy[growth]??1)*playback,phase,settings,1-Math.exp(-dt/115));
+          const motion=channelValues(action,snack,dt*(ageEnergy[growth]??1)*playback,phase,settings,1-Math.exp(-dt*playback/115));
           settings=motion.settings;
           phase=motion.phase;
           sleepPose+=((action==="nap"?1:0)-sleepPose)*(1-Math.exp(-dt*playback/235));
-          const head=paintRig(ctx,still.rig,action,motion,still.originX+dx,still.originY+dy,skin,growth,sleepPose,sleepingTouch,elapsed);
+          const head=paintRig(ctx,still.rig,rigState,action,motion,still.originX,still.originY,skin,growth,sleepPose,sleepingTouch,elapsed,dt*playback,showJoints);
           element.dataset.pose=action;
           element.dataset.motion="mesh";
           element.dataset.head=head.toFixed(1);
@@ -148,9 +127,9 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
           element.dataset.fur=Math.sin(phase).toFixed(2);
           return;
         }
-        const stamp=action+":"+dx+":"+dy;
+        const stamp=action;
         if(stamp!==lastPose){
-          paint(ctx,still,dx,dy);
+          paint(ctx,still);
           element.dataset.pose=action;
           element.dataset.motion="still";
           lastPose=stamp;
