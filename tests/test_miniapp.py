@@ -209,6 +209,22 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, expected, data)
         return data
 
+    async def test_blanket_unlocks_through_care_and_is_equipped_per_pet(self):
+        path = "/api/game"
+        first_egg, = (await self.api(path))["game"]["eggs"]
+        await self.api(path, {"op": "hatch", "pet": first_egg})
+        await self.api(path, {"op": "selectSkin", "skin": "splash"}, expected=409)
+        for _ in range(5):
+            state = await self.api(path, {"op": "care", "action": "drink"})
+        self.assertEqual(state["game"]["blankets"], ["splash"])
+        await self.api(path, {"op": "selectSkin", "skin": "splash"})
+        self.assertEqual((await self.api(path))["game"]["skins"][str(first_egg)], "splash")
+        self.assertEqual((await self.api(path, user=102))["game"]["blankets"], [])
+        await self.api(path, {"op": "selectSkin", "skin": "invalid"}, expected=409)
+        removed = await self.api(path, {"op": "selectSkin", "skin": "classic"})
+        self.assertEqual(removed["game"]["skins"][str(first_egg)], "classic")
+        self.assertEqual(removed["game"]["blankets"], ["splash"])
+
     async def test_care_and_study_progress_stay_with_the_same_user(self):
         game_path, study_path = "/api/game", "/api/study"
         state = await self.api(game_path)
@@ -453,13 +469,24 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
 
 
 class AdultPetTests(unittest.TestCase):
+    def test_streak_blanket_stays_unlocked_after_streak_resets(self):
+        from app.miniapp_game import new_game, refresh_rewards
+
+        game = new_game()
+        progress = {"completed": 0, "total": 216, "streak": 14, "exams": 0,
+                    "perfectExams": 0, "levels": {"A1": 0, "A2": 0}}
+        refresh_rewards(game, progress, "2026-11-28")
+        progress["streak"] = 0
+        refresh_rewards(game, progress, "2026-11-30")
+        self.assertEqual(game["blankets"], ["fortnight"])
+
     def test_named_ordinary_egg_and_dirty_yard_thresholds(self):
         from app.miniapp_game import age_yard_mess, apply_game, new_game, refresh_rewards
 
         game = new_game()
         game["eggs"] = [10]
         apply_game(game, {}, {"op": "hatch", "pet": 10}, 1)
-        progress = {"completed": 13, "total": 216, "exams": 0, "perfectExams": 0}
+        progress = {"completed": 13, "total": 216, "streak": 0, "levels": {"A1": 13, "A2": 0}, "exams": 0, "perfectExams": 0}
         refresh_rewards(game, progress, "2026-11-28")
         self.assertIn(0, game["eggs"])
         self.assertNotIn(1, game["eggs"])
@@ -510,7 +537,7 @@ class AdultPetTests(unittest.TestCase):
 
         game = new_game()
         day = "2026-11-28"
-        progress = {"completed": 71, "total": 216, "exams": 8, "perfectExams": 8}
+        progress = {"completed": 71, "total": 216, "streak": 0, "levels": {"A1": 71, "A2": 0}, "exams": 8, "perfectExams": 8}
         apply_game(game, progress, {"op": "hatch", "pet": game["eggs"][0]}, 0)
         refresh_rewards(game, progress, day)
         self.assertNotIn(50, game["eggs"])

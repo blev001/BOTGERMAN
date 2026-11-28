@@ -4,6 +4,7 @@ import json
 import secrets
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from random import Random
 from typing import NamedTuple, TypedDict
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -27,6 +28,7 @@ MAX_MSG_GAP = 8 * 60 * 60
 CRITICAL_NEED = 30
 MAX_DROPPINGS = 8
 MESS_AGING_SECONDS = 3 * 3600
+BLANKETS = json.loads(Path(__file__).with_name("blankets.json").read_text(encoding="utf-8"))
 
 
 def ordinary_egg_goal(index: int) -> tuple[int, str | None, int]:
@@ -78,6 +80,7 @@ class Game(TypedDict):
     active: int | None
     location: int
     skins: dict[str, str]
+    blankets: list[str]
     care: dict[str, Needs]
     growth: dict[str, int]
     mess: dict[str, list[Dropping]]
@@ -151,7 +154,7 @@ async def study_progress(database: Database, user: dict, at: int) -> StudyProgre
 def new_game() -> Game:
     return {
         "owned": [], "eggs": [secrets.randbelow(ORDINARY_PETS)], "active": None, "location": 0,
-        "skins": {}, "care": {}, "growth": {}, "mastery": {}, "mentor": None, "mentorDay": "", "growthDay": "", "growthCredits": [], "mess": {}, "readyForMess": {}, "foods": [], "cleans": 0, "balls": 0, "drinks": 0, "grooms": 0, "sleeps": 0,
+        "skins": {}, "blankets": [], "care": {}, "growth": {}, "mastery": {}, "mentor": None, "mentorDay": "", "growthDay": "", "growthCredits": [], "mess": {}, "readyForMess": {}, "foods": [], "cleans": 0, "balls": 0, "drinks": 0, "grooms": 0, "sleeps": 0,
         "inventory": {food: 3 if food == "hay" else 0 for food in FOODS}, "lastRestock": "",
         "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0, "dailyReviewDay": "",
     }
@@ -183,12 +186,25 @@ def effective_needs(needs: Needs, at: int) -> Needs:
     }
 
 
-def unlocked_skin(skin: str, progress: StudyProgress) -> bool:
-    return (skin == "classic" or (skin == "meadow" and progress["completed"] >= 18)
-            or (skin == "festival" and progress["levels"]["A1"] == len(LEVELS["A1"])))
+def award_blankets(game: Game, progress: StudyProgress) -> None:
+    counts = {
+        "lessons": progress["completed"], "studyDays": game["foodStudyDays"],
+        "drinks": game["drinks"], "cleans": game["cleans"], "games": game["balls"],
+        "sleeps": game["sleeps"], "grooms": game["grooms"], "foods": len(game["foods"]),
+        "exams": progress["exams"], "perfectExams": progress["perfectExams"],
+        "streak": progress["streak"], "pets": len(game["owned"]),
+        "adults": sum(game["growth"].get(str(pet), 0) >= GROWTH_THRESHOLDS[-1] for pet in game["owned"]),
+        "A1": progress["levels"]["A1"], "A2": progress["levels"]["A2"],
+    }
+    owned = set(game["blankets"]) | set(game["skins"].values())
+    game["blankets"] = [
+        entry["id"] for entry in BLANKETS
+        if entry["id"] in owned or counts[entry["metric"]] >= entry["target"]
+    ]
 
 
 def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
+    award_blankets(game, progress)
     completed = progress["completed"]
     if game["lastRestock"] != day:
         game["inventory"]["hay"] = max(game["inventory"].get("hay", 0), 3)
@@ -347,7 +363,7 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None
         return
     if op == "selectSkin":
         skin = body.get("skin")
-        if not isinstance(skin, str) or not unlocked_skin(skin, progress):
+        if not isinstance(skin, str) or (skin != "classic" and skin not in game["blankets"]):
             raise GameError("Этот наряд пока закрыт.")
         game["skins"][key] = skin
         return
@@ -426,6 +442,7 @@ async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
     state.setdefault("foodStudyDay", "")
     state.setdefault("foodStudyDays", 0)
     state.setdefault("dailyReviewDay", "")
+    state.setdefault("blankets", [])
     return state, bool(row["notifications"])
 
 

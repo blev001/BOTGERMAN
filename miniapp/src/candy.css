@@ -234,3 +234,15 @@ html,body{background:#463077;color:var(--ink)}
 .yard-ball[data-phase=ready]::after{position:absolute;inset:-7px;border:2px dashed #fff4fa;border-radius:50%;content:"";pointer-events:none}
 .ball-panel{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;padding:8px;background:var(--paper-edge);border:1px solid var(--stroke);border-radius:13px}
 .ball-panel>div{display:grid;gap:2px;font-size:13px}.ball-panel small{color:var(--muted)}
+
+.phone-preview .app-nav .tab-icon{position:relative}
+.egg-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:20px;background:#a43364;color:white;font:900 11px/1 var(--ui)}
+.app-nav .egg-count{position:absolute;top:-5px;left:calc(100% + 1px);border:1px solid #fff2f8}
+.collection-toolbar .segmented{grid-template-columns:repeat(3,minmax(0,1fr))}
+.collection-toolbar .segmented button{min-width:0;padding-inline:6px;font-size:clamp(10px,3.3vw,14px)}
+.blanket-shelf>p{margin:0;color:var(--muted);font-weight:650}
+.blanket-tile .blanket-image{display:grid;place-items:center;aspect-ratio:16/9}
+.blanket-image canvas{width:78%;height:auto;filter:drop-shadow(0 4px 4px #36194d42)}
+.blanket-progress{display:flex;align-items:center;gap:5px;margin-top:5px}
+.blanket-progress progress{height:8px;min-width:0;width:100%}
+.blanket-status{padding:0 8px 8px;font:750 11px/1.3 var(--ui);color:var(--muted)}

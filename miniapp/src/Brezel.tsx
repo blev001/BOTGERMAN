@@ -9,17 +9,18 @@ import {StudyPane} from "./study-pane";
 import {telegram} from "./telegram-host";
 import {lifeIndex,stageName,stages} from "./growth";
 import {PetCollectionPreview} from "./pet-collection";
-import {CollectionPane,skins} from "./collection-pane";
+import {CollectionPane,type CollectionTab} from "./collection-pane";
+import {blankets} from "./blankets";
 import {musicPreference,playCue,primeAudio,soundPreference,soundVolume} from "./retro-audio";
 import {previewCatalog,type StudyReward} from "./study-data";
 
 const tabs=[["Домик","Двор","♞"],["Учебник","Учебник","Aa"],["Коллекция","Коллекция","◈"],["Прогресс","Прогресс","▤"]] as const;
 type View=typeof tabs[number][0];
-type CollectionNotice={items:string[];tab:"places"|"pets"};
+type CollectionNotice={items:string[];tab:CollectionTab};
 export default function Brezel() {
   const session=useGame();
   const [view,setView]=useState<View>("Домик");
-  const [tab,setTab]=useState<"places"|"pets">("places");
+  const [tab,setTab]=useState<CollectionTab>("places");
   const [opening,setOpening]=useState<number|null>(null);
   const [newPet,setNewPet]=useState<number|null>(null);
   const [lessonReward,setLessonReward]=useState<StudyReward|null>(null);
@@ -34,10 +35,11 @@ export default function Brezel() {
   const modalOpen=petPreview!==null||newPet!==null||Boolean(notice&&(lessonReward||collectionNotice));
   const memory=useRef<Record<string,Care>>({});
   const scroll=useRef<HTMLDivElement>(null);
-  const unlocks=useRef<{eggs:number[];lessons:number;locations:number;owned:number[];growth:Record<number,number>;a1:number}|null>(null);
+  const unlocks=useRef<{eggs:number[];locations:number;owned:number[];growth:Record<number,number>;blankets:string[]}|null>(null);
   const data=session.data;
   const current=data?.game.active??null;
   const egg=data?.game.eggs[0];
+  const eggCount=data?.game.eggs.length??0;
   const locationProgress=data?.game.owned.length?data.study.completed:0;
   const location=destinations[data?.game.location??0]??destinations[0];
   const growthPoints=current!==null?(data?.game.growth?.[current]??0):0;
@@ -77,8 +79,8 @@ export default function Brezel() {
   useEffect(()=>{
     if(!data)return;
     const before=unlocks.current;
-    unlocks.current={eggs:data.game.eggs,locations:locationProgress,lessons:data.study.completed,owned:data.game.owned,
-      growth:data.game.growth,a1:data.study.levels.A1};
+    unlocks.current={eggs:data.game.eggs,locations:locationProgress,owned:data.game.owned,
+      growth:data.game.growth,blankets:data.game.blankets??[]};
     if(!before)return;
     const eggs=data.game.eggs.filter(id=>!before.eggs.includes(id));
     const named=eggs.map(id=>{
@@ -95,15 +97,13 @@ export default function Brezel() {
         const stage=lifeIndex(data.game.growth[id]??0);
         return `${collection[id].name} · ${stageName(id,stage)} · очки роста: ${stages[stage][0]}`;
       });
-    const outfits=[
-      ...(before.lessons<18&&data.study.completed>=18?[skins[1][1]+" · пройдено уроков: 18"]:[]),
-      ...(before.a1<72&&data.study.levels.A1>=72?[skins[2][1]+" · завершён уровень A1"]:[]),
-    ];
+    const outfits=blankets.filter(item=>data.game.blankets?.includes(item.id)&&!before.blankets.includes(item.id))
+      .map(item=>`Попона «${item.name}» · ${item.label}`);
     const items=[...named,...places,...growthStages,...outfits];
     if(items.length){
       playCue("milestone");
       setCollectionNotice(previous=>({items:[...(previous?.items??[]),...items],
-        tab:previous?.tab==="pets"||eggs.length||growthStages.length||outfits.length?"pets":"places"}));
+        tab:previous?.tab==="pets"||eggs.length||growthStages.length?"pets":outfits.length?"blankets":previous?.tab??"places"}));
     }
   },[data,locationProgress]);
   useEffect(()=>{
@@ -207,8 +207,11 @@ export default function Brezel() {
         <button autoFocus className="primary-action" onClick={()=>{setTab(collectionNotice.tab);setCollectionNotice(null);change("Коллекция");}}>В коллекцию</button>
         <button className="soft-action" onClick={()=>setCollectionNotice(null)}>Продолжить</button>
       </section></div>}
-      <nav className="app-nav" aria-label="Разделы Brezel" inert={modalOpen}>{tabs.map(([item,label,icon])=><button key={item} aria-current={view===item?"page":undefined} onClick={()=>change(item)}>
-        <span className="tab-icon" aria-hidden="true">{icon}</span><span>{label}</span>
+      <nav className="app-nav" aria-label="Разделы Brezel" inert={modalOpen}>{tabs.map(([item,label,icon])=><button key={item} aria-current={view===item?"page":undefined} aria-label={item==="Коллекция"&&eggCount?`Коллекция, яиц к вылуплению: ${eggCount}`:undefined}
+        onClick={()=>{if(item==="Коллекция"&&view!==item&&eggCount)setTab("pets");change(item);}}>
+        <span className="tab-icon" aria-hidden="true">{icon}
+          {item==="Коллекция"&&eggCount>0&&<span className="egg-count">{eggCount}</span>}
+        </span><span>{label}</span>
       </button>)}</nav>
     </section></div>
   </main>;

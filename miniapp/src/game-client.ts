@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {lessonGate,ordinaryEggGoal,rareGoals} from "./catalog";
+import {awardDemoBlankets} from "./blankets";
 import {destinations} from "./places";
 import {telegram} from "./telegram-host";
 import type {Lesson,StudyReward} from "./study-data";
@@ -20,7 +21,7 @@ export type Dropping = {id:number;x:number;y:number};
 export type Needs = {satiety:number;mood:number;hydration:number;hygiene:number;energy:number;at:number;sleepUntil:number};
 export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;completedIds?:string[];passedWeeks?:Record<string,number[]>;dailyComplete?:boolean;dailyReviewDone?:boolean};
 export type Game = {
-  owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;
+  owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;blankets?:string[];
   care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
   foodBoosts?:Partial<Record<number,FoodBoost>>;foodStudyDay?:string;foodStudyDays?:number;dailyReviewDay?:string;lastRestock?:string;
 };
@@ -81,6 +82,7 @@ export function goalCounts(game:Game,study:StudyProgress) {
 function demoRewards(state:Snapshot) {
   const {game,study}=state;
   const today=todayKey();
+  awardDemoBlankets(game,study);
   study.dailyComplete=game.foodStudyDay===today;
   study.dailyReviewDone=game.dailyReviewDay===today;
   if(game.lastRestock!==today){
@@ -117,7 +119,10 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
     if(op.op==="drop"&&(game.mess[key]?.length??0)<3&&(game.readyForMess[game.active]??0)<=time()){
       (game.mess[key]??=[]).push({id:time(),x:op.x,y:op.y});game.readyForMess[game.active]=time()+66;
     }
-    if(op.op==="selectSkin")game.skins[game.active]=op.skin;
+    if(op.op==="selectSkin"){
+      if(op.skin!=="classic"&&!game.blankets?.includes(op.skin))throw Error("Эта попона пока закрыта.");
+      game.skins[game.active]=op.skin;
+    }
     if(op.op==="care") {
       const needs=game.care[game.active]??=defaultNeeds();
       if(op.action==="sleep"){needs.sleepUntil=time()+1800;game.sleeps++;}

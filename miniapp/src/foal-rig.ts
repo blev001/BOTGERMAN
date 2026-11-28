@@ -1,3 +1,4 @@
+import {paintBlanket} from "./blankets";
 import {petTake} from "./pet-choreography";
 import {isCat} from "./catalog";
 import {clamp,ease,hoofRig,mix,solveLeg,type Leg,type LegPose,type Point} from "./hoof-rig";
@@ -255,15 +256,7 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
   });
   const decoration=rig.overlay;
   decoration.clearRect(0,0,rig.texture.width,rig.texture.height);
-  if(skin!=="classic"){
-    const [x,y,w,h]=rig.blanket;
-    decoration.fillStyle=skin==="festival"?"#684f85":"#40796e";
-    decoration.beginPath();decoration.moveTo(x,y);
-    decoration.quadraticCurveTo(x+w*.45,y-h*.19,x+w,y);
-    decoration.lineTo(x+w*.93,y+h*.91);decoration.quadraticCurveTo(x+w*.43,y+h*1.1,x+w*.09,y+h);
-    decoration.closePath();decoration.fill();
-    decoration.strokeStyle=skin==="festival"?"#efd28b":"#cce2b1";decoration.lineWidth=1;decoration.stroke();
-  }
+  if(skin!=="classic")paintBlanket(decoration,skin,...rig.blanket);
   paintFace(decoration,rig.face,action,phase,elapsed,growth);
   const overlay=decoration.getImageData(0,0,rig.texture.width,rig.texture.height);
   const points=rig.mesh.points.map(({x,y},i)=>{
