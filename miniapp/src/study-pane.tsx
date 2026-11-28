@@ -1,15 +1,15 @@
 import {useEffect,useRef,useState} from "react";
-import {request,type StudyProgress} from "./game-client";
+import {foodRewards,request,type FoodBoost,type StudyProgress} from "./game-client";
 import {HorseMotion} from "./motion";
 import {playCue,speakGerman} from "./retro-audio";
-import {levels,previewAnswer,previewCatalog,previewStart,type Catalog,type Difficulty,type Lesson,type Level,type Mode} from "./study-data";
+import {levels,previewAnswer,previewCatalog,previewStart,type Catalog,type Difficulty,type Lesson,type Level,type Mode,type StudyReward} from "./study-data";
 import {telegram} from "./telegram-host";
 
 type Response={study:Lesson|null};
 const levelLabels:Record<Level,string>={A1:"Основы",A2:"Повседневность",B1:"Общение"};
 const cardLabels={choice:"Понять смысл",type:"Ответить по-немецки",dictation:"Диктант",order:"Собрать фразу"};
-type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;onFinish:(lesson:Lesson)=>void};
-export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
+type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;foodBoost?:FoodBoost;onFinish:(lesson:Lesson)=>StudyReward|void};
+export function StudyPane({live,progress,pet,growth,foodBoost,onFinish}:Props) {
   const [lesson,setLesson]=useState<Lesson|null>(null);
   const [resume,setResume]=useState<Lesson|null>(null);
   const [catalog,setCatalog]=useState(()=>previewCatalog(progress));
@@ -62,11 +62,15 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
     try{
       const next=live?(await request<Response>("/api/study",{op:"answer",id:lesson.id,position:lesson.position,answer:value})).study:previewAnswer(lesson,value);
       if(next){
+        if(next.ended){
+          const reward=onFinish(next);
+          if(reward)next.reward=reward;
+          if(live)void refreshCatalog();
+        }
         setLesson(next);setResume(next.ended?null:next);setAnswer("");setChosen([]);setChoice(null);setKeyboard(false);setHint(false);setShowGuide(false);setShowFeedback(true);
         const correct=Boolean(next.feedback?.correct);
         playCue(correct?"correct":"retry");
         telegram()?.HapticFeedback?.notificationOccurred(correct?"success":"error");
-        if(next.ended){onFinish(next);if(live)void refreshCatalog();}
       }
     }catch(problem){setError((problem as Error).message);}
     finally{setLoading(false);busy.current=false;}
@@ -96,6 +100,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
   const currentWeek=week===undefined
     ?group?.weeks.find(unit=>unit.lessons.some(item=>!completed.has(item.id))||!catalog.exams[level]?.includes(unit.number))?.number
     :week;
+  const boostLabel=foodBoost&&`Рост ×${foodRewards[foodBoost.food].multiplier} · осталось занятий: ${foodBoost.uses}`;
   if(!lesson)return <section className="page-panel study-page" ref={section}>
     <div className="textbook-hero">
       <div><span className="textbook-tag">DEUTSCH</span><h2>Учебник</h2><p>{progress.completed} из {progress.total} уроков</p></div>
@@ -117,6 +122,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
       <button className="primary-action" disabled={loading} onClick={()=>resume?(resetView(),setLesson(resume)):void start("course")}>{resume?"Вернуться к занятию":`Продолжить ${level}`}</button>
       <button className="soft-action" disabled={loading||(live&&progress.due===0)} onClick={()=>void start("review")}>Повторение{progress.due?" · "+progress.due:""}</button>
     </div>
+    {boostLabel&&<p className="growth-bonus">{boostLabel}</p>}
     <div className="textbook-weeks">
       {group?.weeks.map(unit=>{
         const done=unit.lessons.filter(item=>completed.has(item.id)).length;
@@ -141,6 +147,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
     <div className="section-kicker">{lesson.level} · {lesson.kind==="exam"?"ЗАЧЁТ":lesson.kind==="review"?"ПОВТОРЕНИЕ":"ТРЕНИРОВКА"}</div>
     <h2>{lesson.title}</h2>
     <progress value={lesson.position} max={lesson.total} aria-label="Прогресс занятия"/>
+    {boostLabel&&!lesson.ended&&lesson.kind!=="exam"&&<p className="growth-bonus">{boostLabel}</p>}
     {error&&<p role="alert">{error}</p>}
     {feedback&&<div className="lesson-feedback" data-correct={feedback.correct} role="status">
       <div className="study-reaction">{pet!==null&&<div className="study-pet"><HorseMotion index={pet} growth={growth} action={feedback.correct?"victory":"worry"}/></div>}
@@ -211,6 +218,8 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
     </div>}
     {!feedback&&lesson.ended&&<div className="lesson-feedback" data-correct={lesson.passed}>
       <strong>{lesson.passed?"Занятие пройдено":"Есть что повторить"} · {lesson.score}/{lesson.total}</strong>
+      {Boolean(lesson.reward?.growth)&&<p className="growth-bonus">Очки роста: +{lesson.reward?.growth}{(lesson.reward?.multiplier??1)>1?` · угощение ×${lesson.reward?.multiplier}`:""}</p>}
+      {!!lesson.reward?.foods.length&&<p className="growth-bonus">Заработано: {lesson.reward.foods.map(food=>foodRewards[food].name).join(", ")}</p>}
       {(lesson.mistakes?.length??0)>0&&<details><summary>Разбор ошибок · {lesson.mistakes?.length}</summary>
         {lesson.mistakes?.map((error,i)=><div className="mistake" key={i}><small>{error.prompt}</small><p lang={error.language}>{error.sample}</p>{error.comment&&<small>{error.comment}</small>}</div>)}</details>}
       {lesson.passed?<button className="primary-action" disabled={loading} onClick={()=>void start("course",undefined,undefined,lesson.level as Level,lesson.difficulty)}>Следующее занятие</button>:

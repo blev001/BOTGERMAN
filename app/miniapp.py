@@ -22,8 +22,8 @@ from app.config import Settings, load_settings
 from app.db import Database
 from app.gemini import Gemini, GeminiError
 from app.miniapp_game import (
-    GameError, apply_game, credit_activity, effective_needs, init_game_tables, local_now, read_game, refresh_rewards,
-    save_game, study_progress,
+    FOOD_REWARDS, GameError, apply_game, credit_activity, credit_food, effective_needs, init_game_tables, local_now,
+    read_game, refresh_rewards, save_game, study_progress,
 )
 from app.miniapp_study import (
     StudyError, init_study_table, read_study, save_study, start_study, study_catalog, study_view, submit_study,
@@ -183,10 +183,11 @@ def reply_error(status: int, error: str) -> web.Response:
     return web.json_response({"error": error}, status=status)
 
 
-def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini | None = None) -> web.Application:
+def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini | None = None,
+               locks: tuple[asyncio.Lock, ...] | None = None) -> web.Application:
     database = Database(settings.db_path)
     provider = gemini if gemini is not None else Gemini(settings)
-    locks = tuple(asyncio.Lock() for _ in range(64))
+    locks = locks if locks is not None else tuple(asyncio.Lock() for _ in range(64))
     html = index.read_text(encoding="utf-8") if index is not None else None
     if html is not None:
         html = html.replace(
@@ -354,7 +355,19 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                             game, notifications = await read_game(answers, telegram_id)
                             credit = (quiz["lesson"] or f"{quiz['level']}:{quiz['week']}"
                                       if quiz["kind"] != "review" else f"review:{quiz['cards'][0]}")
-                            if credit_activity(game, quiz["kind"], credit, today):
+                            pet = game["active"]
+                            key = str(pet)
+                            before = game["growth"].get(key, 0)
+                            boost = game["foodBoosts"].get(key)
+                            earned = credit_food(game, quiz["kind"], today)
+                            credited = credit_activity(game, quiz["kind"], credit, today)
+                            grown = game["growth"].get(key, 0) - before
+                            if earned or grown:
+                                quiz["reward"] = {
+                                    "foods": earned, "growth": grown, "pet": pet,
+                                    "multiplier": FOOD_REWARDS[boost["food"]][1] if boost and grown else 1,
+                                }
+                            if earned or credited:
                                 await save_game(answers, telegram_id, game, notifications, commit=False)
                         await save_study(answers, telegram_id, quiz, commit=False)
                         await answers.db.commit()

@@ -61,6 +61,29 @@ class TelegramLaunchTests(unittest.IsolatedAsyncioTestCase):
         button = second.kwargs["reply_markup"].inline_keyboard[0][0]
         self.assertEqual(button.web_app.url, url)
 
+    async def test_chat_settings_control_the_same_notification_flag(self):
+        from types import SimpleNamespace
+
+        from app.db import Database
+        from app.main import launch_router
+        from app.miniapp_game import init_game_tables, read_game
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        db = Database(Path(directory.name) / "test.db")
+        await db.connect()
+        self.addAsyncCleanup(db.close)
+        await init_game_tables(db)
+        router = launch_router("https://brezel.example")
+        user = SimpleNamespace(id=123, first_name="Лена")
+        callback = SimpleNamespace(data="brezel:notify", from_user=user, message=None, answer=AsyncMock())
+        await router.callback_query.handlers[0].callback(callback, db)
+        state, enabled = await read_game(db, user.id)
+        self.assertTrue(enabled)
+        callback.data = "brezel:mute"
+        await router.callback_query.handlers[0].callback(callback, db)
+        self.assertEqual(await read_game(db, user.id), (state, False))
+
 
 class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
@@ -178,8 +201,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertGreater(asleep["game"]["care"][str(first_egg)]["sleepUntil"], asleep["serverTime"])
         await self.api(game_path, {"op": "care", "action": "feed", "food": "brezel"}, expected=409)
         await self.api(game_path, {"op": "care", "action": "wake"})
-        for food in ("hay", "brezel", "apple"):
-            fed = await self.api(game_path, {"op": "care", "action": "feed", "food": food})
+        fed = await self.api(game_path, {"op": "care", "action": "feed", "food": "hay"})
         self.assertNotIn(31, fed["game"]["eggs"])
         self.assertIsNone((await self.api(game_path, user=102))["game"]["active"])
         started = await self.api(study_path, {"op": "start", "mode": "course"})
@@ -197,6 +219,8 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["study"]["passed"])
         progress = await self.api(game_path)
         self.assertEqual(progress["study"]["completed"], 1)
+        self.assertEqual(result["study"]["reward"]["foods"], ["carrot"])
+        self.assertEqual(progress["game"]["inventory"]["carrot"], 1)
         await self.api(game_path, {"op": "drop", "x": 44, "y": 80}, expected=409)
         from unittest.mock import patch
 
@@ -211,10 +235,14 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(progress["game"]["growth"][str(first_egg)], 1)
         from app.course import LEVELS
         from app.db import Database
+        from app.miniapp_game import read_game, save_game
 
         database = Database(self.settings.db_path)
         await database.connect()
         self.addAsyncCleanup(database.close)
+        game, notifications = await read_game(database, 101)
+        game["foods"].extend(("brezel", "apple"))
+        await save_game(database, 101, game, notifications)
         for lesson in LEVELS["A1"][1:6]:
             await database.save_lesson_result(101, lesson["id"], 3, 3, passed=True)
         new_pet = await self.api(game_path, {"op": "hatch", "pet": 31})
@@ -331,7 +359,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await pending_notifications(database, midday + 12 * 3600), [])
         reminders = await pending_notifications(database, midday)
         self.assertEqual(len(reminders), 1)
-        self.assertIn("хочет пить", reminders[0][1])
+        self.assertIn("соскучился", reminders[0][1])
         self.assertTrue(await claim_notification(database, 101, midday))
         self.assertFalse(await claim_notification(database, 101, midday + 60))
         self.assertEqual(await pending_notifications(database, midday + 60), [])
@@ -344,6 +372,9 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         needs["sleepUntil"] = tomorrow + 1800
         await save_game(database, 101, game, notifications)
         self.assertEqual(await pending_notifications(database, tomorrow), [])
+        needs.update(energy=0, sleepUntil=0)
+        await save_game(database, 101, game, notifications)
+        self.assertIn("уже на нуле", (await pending_notifications(database, tomorrow))[0][1])
 
 
     async def test_textbook_selects_any_level_and_keeps_exam_requirements(self):
@@ -361,6 +392,38 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
 
 
 class AdultPetTests(unittest.TestCase):
+    def test_treats_reward_practice_days_and_boost_only_credited_growth(self):
+        from datetime import date, timedelta
+
+        from app.miniapp_game import GameError, apply_game, credit_activity, credit_food, effective_needs, new_game
+
+        game = new_game()
+        first = game["eggs"][0]
+        apply_game(game, {}, {"op": "hatch", "pet": first}, 1)
+        self.assertGreater(min(effective_needs(game["care"][str(first)], 24 * 3600 + 1)[key]
+                               for key in ("satiety", "mood", "hydration", "hygiene", "energy")), 30)
+        day = date(2026, 11, 1)
+        for i in range(7):
+            today = (day + timedelta(days=i * 2)).isoformat()
+            self.assertIn("carrot", credit_food(game, "lesson", today))
+            self.assertEqual(credit_food(game, "review", today), [])
+        self.assertEqual(game["inventory"], {"hay": 3, "carrot": 7, "apple": 2, "oats": 1, "brezel": 1})
+        apply_game(game, {}, {"op": "care", "action": "feed", "food": "brezel"}, 1)
+        with self.assertRaises(GameError):
+            apply_game(game, {}, {"op": "care", "action": "feed", "food": "carrot"}, 1)
+        second = (first + 1) % 30
+        game["eggs"].append(second)
+        apply_game(game, {}, {"op": "hatch", "pet": second}, 1)
+        self.assertTrue(credit_activity(game, "lesson", "other", today))
+        self.assertEqual(game["growth"][str(second)], 1)
+        apply_game(game, {}, {"op": "selectPet", "pet": first}, 1)
+        self.assertFalse(credit_activity(game, "exam", "exam", today))
+        for i in range(3):
+            self.assertTrue(credit_activity(game, "lesson", f"l{i}", today))
+            self.assertFalse(credit_activity(game, "lesson", f"l{i}", today))
+        self.assertEqual(game["growth"][str(first)], 18)
+        self.assertEqual(game["foodBoosts"], {})
+
     def test_secret_cats_require_their_full_learning_goals(self):
         from app.miniapp_game import apply_game, new_game, refresh_rewards
 

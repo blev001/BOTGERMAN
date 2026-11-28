@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { HorseMotion } from "./motion";
 import { HorseTalk } from "./horse-talk";
 import { FoodArt } from "./egg-visual";
-import type { CareAction, Dropping, Needs } from "./game-client";
+import {foodBoostUses,foodRewards,type CareAction,type Dropping,type FoodBoost,type Needs} from "./game-client";
 import { findPlace, locationGround, LocationArt, LocationMotion } from "./places";
 import {playCue} from "./retro-audio";
 import { collection,isCat } from "./catalog";
@@ -37,6 +37,7 @@ function initialCare():Care {
   return {ticks:0,touches:{muzzle:0,mane:0,flank:0,tail:0},position:{x:50,direction:1}};
 }
 type StableProps = {breed:number;horse:string;location:string;needs:Needs;inventory:Record<Food,number>;skin:string;growth:number;growthLabel:string;
+  foodBoost?:FoodBoost;foodStudyDays:number;
   serverTime:number;droppings:readonly Dropping[];readyForMess:number;onDrop:(x:number,y:number)=>Promise<unknown>;
   talkOpen:boolean;onTalk:(opened:boolean)=>void;onCare:(action:CareAction,food?:Food)=>Promise<boolean>;memory:Record<string,Care>};
 type Ball = {phase:"ready"|"rolling"|"caught";x:number;start:number;target:number;time:number};
@@ -45,7 +46,7 @@ const movement:Partial<Record<Action,number>>={walk:8,trot:14,gallop:23,play:19,
 const serverActions:Partial<Record<Action,CareAction>>={walk:"walk",clean:"clean",groom:"groom",drink:"drink",pet:"pet",nap:"sleep"};
 const careMeters=[["satiety","Сытость"],["mood","Настроение"],["hydration","Вода"],["energy","Энергия"],["hygiene","Чистота"]] as const;
 
-export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,serverTime,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory}:StableProps) {
+export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,foodBoost,foodStudyDays,serverTime,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory}:StableProps) {
   const [care,setCare] = useState(() => memory[horse] ?? initialCare());
   const [command,setCommand] = useState<Command|null>(null);
   const [ball,setBall]=useState<Ball|null>(null);
@@ -302,6 +303,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       })}
       <div className="growth-chip">{growthLabel}</div>
     </div>
+    {foodBoost&&<p className="growth-bonus" role="status"><strong>Рост ×{foodRewards[foodBoost.food].multiplier}</strong> · осталось занятий: {foodBoost.uses}</p>}
     <div className="care-buttons care-primary">
       <button type="button" disabled={sleeping} onClick={()=>interact("walk")}><i className="care-icon" data-icon="walk" aria-hidden="true">↗</i>Гулять</button>
       <button type="button" disabled={sleeping} aria-pressed={Boolean(ball)} onClick={()=>ball?setGameBall(null):openBall()}><i className="care-icon" data-icon="play" aria-hidden="true">●</i>Играть</button>
@@ -310,10 +312,14 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       <button type="button" disabled={sleeping||!localDroppings.length} onClick={()=>interact("clean")}><i className="care-icon" data-icon="clean" aria-hidden="true">✦</i>Убрать{localDroppings.length>0&&<b aria-label={String(localDroppings.length)}>{localDroppings.length}</b>}</button>
     </div>
     {feedMenu&&<div className="feed-menu" role="group" aria-label="Корм и лакомства">
+      <p className="feed-explainer">Первый успешный урок или повторение за день приносит угощение. Угощение ускоряет рост на {foodBoostUses} занятия.</p>
       {(["hay",...treatIds] as Food[]).map(id=>{
         const count = inventory[id];
-        return <button key={id} type="button" disabled={sleeping||!count} onClick={()=>feed(id)}>
-          <FoodArt name={id}/>{foods[id].name} <small>{count}</small>
+        const reward=id==="hay"?null:foodRewards[id];
+        const next=reward?reward.days-foodStudyDays%reward.days:0;
+        return <button key={id} type="button" disabled={sleeping||!count||Boolean(reward&&foodBoost)} onClick={()=>feed(id)}>
+          <FoodArt name={id}/> <span>{foods[id].name} · {count}</span>
+          <small>{reward?`${growth===6?"Уход":`Рост ×${reward.multiplier}`} · до награды: ${next} дн.`:"Для сытости · пополняется ежедневно"}</small>
         </button>;
       })}
     </div>}

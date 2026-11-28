@@ -1,5 +1,5 @@
 import curriculum from "./course-index.json";
-import type {StudyProgress} from "./game-client";
+import type {StudyProgress,Treat} from "./game-client";
 
 declare const __BREZEL_PREVIEW__:boolean;
 export const levels=["A1","A2","B1"] as const;
@@ -9,10 +9,12 @@ export type Mode="course"|"lesson"|"exam"|"review";
 export type Card={kind:"choice"|"type"|"dictation"|"order";prompt:string;instruction:string;scene:string;speaker:string;goal:string;options:string[];listen:string;hint:string;wordBank?:string[]};
 export type Intro={scene:string;opening:string;rule:string;application:string;examples:{de:string;ru:string}[]};
 export type Feedback={correct:boolean;sample:string;comment:string;language?:string;prompt?:string;answer?:string;reply?:string};
+export type StudyReward={foods:Treat[];growth:number;pet:number|null;multiplier:number};
 export type Lesson={
   intro?:Intro|null;id:string;kind:"lesson"|"exam"|"review";level:string;lessonId?:string|null;
   week?:number|null;difficulty?:Difficulty;position:number;total:number;score:number;ended:boolean;
   passed:boolean;title:string;card:Card|null;feedback:Feedback|null;mistakes?:Feedback[];
+  reward?:StudyReward;
 };
 export type Catalog={levels:typeof curriculum;completed:string[];exams:Record<string,number[]>};
 type PreviewCard=Card&{correct:number|string|string[];ruleFeedback:string;reply:string};

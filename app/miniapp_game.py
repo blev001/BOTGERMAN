@@ -19,6 +19,8 @@ LOCATION_THRESHOLDS = (0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 90,
 FOODS = {
     "hay": (26, 2), "carrot": (17, 10), "apple": (14, 14), "oats": (21, 6), "brezel": (10, 18),
 }
+FOOD_REWARDS = {"carrot": (1, 2), "apple": (3, 3), "oats": (5, 4), "brezel": (7, 6)}
+FOOD_BOOST_USES = 3
 CARE_ACTIONS = {"feed", "play", "pet", "drink", "clean", "wash", "groom", "sleep", "wake", "walk", "checkup"}
 MAX_MSG_GAP = 8 * 60 * 60
 CRITICAL_NEED = 30
@@ -55,6 +57,11 @@ class StudyProgress(TypedDict):
     streak: int
 
 
+class FoodBoost(TypedDict):
+    food: str
+    uses: int
+
+
 class Game(TypedDict):
     owned: list[int]
     eggs: list[int]
@@ -78,6 +85,9 @@ class Game(TypedDict):
     sleeps: int
     inventory: dict[str, int]
     lastRestock: str
+    foodBoosts: dict[str, FoodBoost]
+    foodStudyDay: str
+    foodStudyDays: int
 
 
 async def init_game_tables(database: Database) -> None:
@@ -129,7 +139,8 @@ def new_game() -> Game:
     return {
         "owned": [], "eggs": [secrets.randbelow(ORDINARY_PETS)], "active": None, "location": 0,
         "skins": {}, "care": {}, "growth": {}, "mastery": {}, "mentor": None, "mentorDay": "", "growthDay": "", "growthCredits": [], "mess": {}, "readyForMess": {}, "foods": [], "cleans": 0, "balls": 0, "drinks": 0, "grooms": 0, "sleeps": 0,
-        "inventory": {"hay": 3, "carrot": 2, "apple": 2, "oats": 2, "brezel": 2}, "lastRestock": "",
+        "inventory": {food: 3 if food == "hay" else 0 for food in FOODS}, "lastRestock": "",
+        "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0,
     }
 
 
@@ -139,7 +150,8 @@ def initial_needs(at: int) -> Needs:
 
 def effective_needs(needs: Needs, at: int) -> Needs:
     elapsed = max(0, at - needs["at"])
-    ticks = min(72, elapsed // 900)
+    hours = elapsed // 3600
+    ticks = min(100, hours)
     energy = needs["energy"]
     until = needs["sleepUntil"]
     if until and at >= until:
@@ -148,12 +160,12 @@ def effective_needs(needs: Needs, at: int) -> Needs:
     if not ticks and until == needs["sleepUntil"]:
         return dict(needs)
     return {
-        "satiety": max(0, needs["satiety"] - ticks * 2),
-        "mood": max(0, needs["mood"] - ticks * 2),
-        "hydration": max(0, needs["hydration"] - ticks * 2),
+        "satiety": max(0, needs["satiety"] - ticks),
+        "mood": max(0, needs["mood"] - ticks),
+        "hydration": max(0, needs["hydration"] - ticks),
         "hygiene": max(0, needs["hygiene"] - ticks),
         "energy": energy if until else max(0, energy - ticks),
-        "at": needs["at"] + ticks * 900,
+        "at": needs["at"] + hours * 3600,
         "sleepUntil": until,
     }
 
@@ -166,8 +178,7 @@ def unlocked_skin(skin: str, progress: StudyProgress) -> bool:
 def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
     completed = progress["completed"]
     if game["lastRestock"] != day:
-        for item in FOODS:
-            game["inventory"][item] = max(game["inventory"].get(item, 0), 3 if item == "hay" else 2)
+        game["inventory"]["hay"] = max(game["inventory"].get("hay", 0), 3)
         game["lastRestock"] = day
     if not game["owned"]:
         starter = next((index for index in game["eggs"] if 0 <= index < ORDINARY_PETS), None)
@@ -208,6 +219,17 @@ def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
     game["eggs"].extend(index for index, unlocked in enumerate(goals, ORDINARY_PETS) if unlocked and index not in present)
 
 
+def credit_food(game: Game, kind: str, day: str) -> list[str]:
+    if kind not in ("lesson", "review") or game["foodStudyDay"] >= day:
+        return []
+    game["foodStudyDay"] = day
+    game["foodStudyDays"] += 1
+    earned = [food for food, (days, _) in FOOD_REWARDS.items() if game["foodStudyDays"] % days == 0]
+    for food in earned:
+        game["inventory"][food] = game["inventory"].get(food, 0) + 1
+    return earned
+
+
 def credit_activity(game: Game, kind: str, credit: str, day: str) -> bool:
     pet = game["active"]
     if pet is None:
@@ -228,7 +250,14 @@ def credit_activity(game: Game, kind: str, credit: str, day: str) -> bool:
         mastery[kind] = mastery.get(kind, 0) + 1
     else:
         bonus = game["mentor"] is not None and game["mentor"] != pet and game["mentorDay"] != day
-        game["growth"][key] = min(GROWTH_THRESHOLDS[-1], growth + 1 + int(bonus))
+        boost = game["foodBoosts"].get(key)
+        multiplier = FOOD_REWARDS[boost["food"]][1] if boost else 1
+        updated = min(GROWTH_THRESHOLDS[-1], growth + multiplier + int(bonus))
+        game["growth"][key] = updated
+        if boost:
+            boost["uses"] -= 1
+            if boost["uses"] == 0 or updated == GROWTH_THRESHOLDS[-1]:
+                del game["foodBoosts"][key]
         if bonus:
             game["mentorDay"] = day
     return True
@@ -299,6 +328,10 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None
         food = body.get("food")
         if not isinstance(food, str) or food not in FOODS or not game["inventory"].get(food):
             raise GameError("Этого корма больше нет.")
+        if food in FOOD_REWARDS and game["growth"].get(key, 0) < GROWTH_THRESHOLDS[-1]:
+            if key in game["foodBoosts"]:
+                raise GameError("У питомца ещё действует угощение.")
+            game["foodBoosts"][key] = {"food": food, "uses": FOOD_BOOST_USES}
         game["inventory"][food] -= 1
         game["readyForMess"][key] = min(game["readyForMess"].get(key, at + 75), at + 75)
         if food not in game["foods"]:
@@ -356,6 +389,9 @@ async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
     state.setdefault("mentorDay", "")
     state.setdefault("growthDay", "")
     state.setdefault("growthCredits", [])
+    state.setdefault("foodBoosts", {})
+    state.setdefault("foodStudyDay", "")
+    state.setdefault("foodStudyDays", 0)
     return state, bool(row["notifications"])
 
 
@@ -399,7 +435,9 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
         ) if value <= CRITICAL_NEED]
         if not alerts:
             continue
-        _, message = min(alerts, key=lambda alert: alert[0])
+        value, message = min(alerts, key=lambda alert: alert[0])
+        if value == 0:
+            message = f"Эй, где ты пропадаешь? Одна из потребностей уже на нуле! {message}"
         result.append((row["telegram_id"], message))
     return result
 

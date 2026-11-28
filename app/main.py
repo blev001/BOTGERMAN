@@ -9,12 +9,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from aiogram import Bot, Dispatcher, Router
+from aiogram import Bot, Dispatcher, F, Router
 from aiogram import BaseMiddleware
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, ReplyKeyboardRemove, TelegramObject, WebAppInfo
+from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, ReplyKeyboardRemove, TelegramObject, WebAppInfo
 from aiohttp import web
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -27,7 +27,7 @@ from app.extras import router as extras_router
 from app.handlers import router
 from app.keyboards import start_keyboard
 from app.miniapp import create_app
-from app.miniapp_game import claim_notification, init_game_tables, pending_notifications
+from app.miniapp_game import claim_notification, init_game_tables, pending_notifications, read_game, save_game
 from app.plan import WEEKS, level_name, next_step
 from app.progress import missed_days, should_scold
 from app.render import MENU_ALL, reminder_body, scold_pack, streak_for_reminder, weekly_summary_text
@@ -172,16 +172,50 @@ async def remind_pet_care(bot: Bot, db: Database, settings: Settings, url: str) 
             await _send(bot, telegram_id, message, markup)
 
 
-def launch_router(url: str) -> Router:
+def launch_router(url: str, locks: tuple[asyncio.Lock, ...] | None = None) -> Router:
     launch = Router(name="brezel-launch")
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Открыть Brezel", web_app=WebAppInfo(url=url))],
-    ])
+    locks = locks if locks is not None else tuple(asyncio.Lock() for _ in range(64))
+    open_button = InlineKeyboardButton(text="Открыть Brezel", web_app=WebAppInfo(url=url))
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[[open_button]])
+
+    def settings_keyboard(enabled: bool) -> InlineKeyboardMarkup:
+        toggle = InlineKeyboardButton(
+            text="Выключить напоминания" if enabled else "Включить напоминания",
+            callback_data="brezel:mute" if enabled else "brezel:notify",
+        )
+        return InlineKeyboardMarkup(inline_keyboard=[[toggle], [open_button]])
 
     @launch.message(CommandStart())
     async def start_brezel(message: Message) -> None:
         await message.answer("Уроки немецкого и твой питомец теперь в Brezel.", reply_markup=ReplyKeyboardRemove())
         await open_brezel(message)
+
+    @launch.message(Command("settings"))
+    async def settings_menu(message: Message, db: Database) -> None:
+        if message.from_user is None:
+            return
+        _, enabled = await read_game(db, message.from_user.id)
+        status = "включены" if enabled else "выключены"
+        await message.answer(f"Сообщения об уходе {status}. Они приходят, когда питомцу срочно нужна помощь.",
+                             reply_markup=settings_keyboard(enabled))
+
+    @launch.callback_query(F.data.in_({"brezel:mute", "brezel:notify"}))
+    async def set_notifications(callback: CallbackQuery, db: Database) -> None:
+        telegram_id = callback.from_user.id
+        enabled = callback.data == "brezel:notify"
+        async with locks[telegram_id % len(locks)]:
+            if await db.get_user(telegram_id) is None:
+                await db.create_user(telegram_id, callback.from_user.first_name.strip()[:64] or "Ученик")
+            game, previous = await read_game(db, telegram_id)
+            if enabled != previous:
+                await save_game(db, telegram_id, game, enabled)
+        status = "включены" if enabled else "выключены"
+        await callback.answer(f"Сообщения об уходе {status}")
+        if isinstance(callback.message, Message):
+            try:
+                await callback.message.edit_text(f"Сообщения об уходе {status}.", reply_markup=settings_keyboard(enabled))
+            except TelegramAPIError:
+                log.info("Could not refresh the Brezel settings message")
 
     @launch.message()
     async def open_brezel(message: Message) -> None:
@@ -215,6 +249,7 @@ async def main() -> None:
     dispatcher.message.middleware(middleware)
     dispatcher.callback_query.middleware(middleware)
     scheduler = AsyncIOScheduler()
+    game_locks = tuple(asyncio.Lock() for _ in range(64))
     index = Path(os.getenv("MINIAPP_INDEX", "miniapp/dist/index.html"))
     runner = None
     miniapp_url = os.getenv("MINIAPP_URL", "").strip()
@@ -224,7 +259,7 @@ async def main() -> None:
     except ValueError:
         app_first = False
     if app_first:
-        dispatcher.include_router(launch_router(miniapp_url))
+        dispatcher.include_router(launch_router(miniapp_url, game_locks))
     else:
         dispatcher.include_router(extras_router)
         dispatcher.include_router(router)
@@ -232,7 +267,7 @@ async def main() -> None:
         scheduler.add_job(scold_all, CronTrigger(second=25), args=[bot, db, settings])
     try:
         if index.is_file():
-            runner = web.AppRunner(create_app(settings, index=index), access_log=None)
+            runner = web.AppRunner(create_app(settings, index=index, locks=game_locks), access_log=None)
             await runner.setup()
             port = int(os.getenv("MINIAPP_PORT", "80" if os.getenv("AMVERA") == "1" else "8080"))
             await web.TCPSite(runner, "0.0.0.0", port).start()
@@ -250,6 +285,13 @@ async def main() -> None:
                         )
                 except TelegramAPIError:
                     log.warning("Telegram did not accept the Brezel Mini App menu configuration")
+                try:
+                    commands = [BotCommand(command="start", description="Открыть Brezel"),
+                                BotCommand(command="settings", description="Настройки уведомлений")]
+                    if await bot.get_my_commands() != commands:
+                        await bot.set_my_commands(commands)
+                except TelegramAPIError:
+                    log.warning("Telegram did not accept the Brezel app commands")
         scheduler.start()
         log.info("bot started, gemini=%s", "on" if settings.has_gemini else "off")
         await dispatcher.start_polling(bot)

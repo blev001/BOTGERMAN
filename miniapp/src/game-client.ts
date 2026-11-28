@@ -2,9 +2,19 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {lessonGate,rareGoals} from "./catalog";
 import {destinations} from "./places";
 import {telegram} from "./telegram-host";
-import type {Lesson} from "./study-data";
+import type {Lesson,StudyReward} from "./study-data";
 
 export type Food = "hay"|"carrot"|"apple"|"oats"|"brezel";
+export type Treat = Exclude<Food,"hay">;
+export type FoodBoost = {food:Treat;uses:number};
+export const foodRewards={
+  carrot:{name:"Морковь",days:1,multiplier:2},
+  apple:{name:"Яблоко",days:3,multiplier:3},
+  oats:{name:"Овёс",days:5,multiplier:4},
+  brezel:{name:"Брецель",days:7,multiplier:6},
+} as const satisfies Record<Treat,{name:string;days:number;multiplier:number}>;
+export const foodBoostUses=3;
+const todayKey=()=>new Date().toLocaleDateString("en-CA");
 export type CareAction = "feed"|"play"|"pet"|"drink"|"clean"|"wash"|"groom"|"sleep"|"wake"|"walk"|"checkup";
 export type Dropping = {id:number;x:number;y:number};
 export type Needs = {satiety:number;mood:number;hydration:number;hygiene:number;energy:number;at:number;sleepUntil:number};
@@ -12,6 +22,7 @@ export type StudyProgress = {completed:number;total:number;levels:Record<string,
 export type Game = {
   owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;
   care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
+  foodBoosts?:Partial<Record<number,FoodBoost>>;foodStudyDay?:string;foodStudyDays?:number;lastRestock?:string;
 };
 export type Snapshot = {game:Game;study:StudyProgress;notifications:boolean;serverTime:number};
 type Operation =
@@ -43,7 +54,7 @@ export async function request<T>(path:string,body?:object):Promise<T> {
 
 function demoInitial():Snapshot {
   const motion=location.hash==="#motion";
-  return {game:{owned:motion?[31]:[],eggs:motion?[]:[Math.floor(Math.random()*30)],active:motion?31:null,location:0,skins:{},care:motion?{31:defaultNeeds()}:{},growth:{},mess:{},readyForMess:{},foods:[],cleans:0,balls:0,drinks:0,grooms:0,sleeps:0,inventory:{hay:3,carrot:2,apple:1,oats:2,brezel:1}},
+  return {game:{owned:motion?[31]:[],eggs:motion?[]:[Math.floor(Math.random()*30)],active:motion?31:null,location:0,skins:{},care:motion?{31:defaultNeeds()}:{},growth:{},mess:{},readyForMess:{},foods:[],cleans:0,balls:0,drinks:0,grooms:0,sleeps:0,inventory:{hay:3,carrot:motion?2:0,apple:motion?2:0,oats:motion?2:0,brezel:motion?2:0}},
     study:{completed:0,total:216,levels:{A1:0,A2:0,B1:0},level:"A1",exams:0,perfectExams:0,due:0,streak:0},notifications:false,serverTime:time()};
 }
 function demoRead():Snapshot {
@@ -69,6 +80,11 @@ export function goalCounts(game:Game,study:StudyProgress) {
 }
 function demoRewards(state:Snapshot) {
   const {game,study}=state;
+  const today=todayKey();
+  if(game.lastRestock!==today){
+    game.inventory.hay=Math.max(game.inventory.hay,3);
+    game.lastRestock=today;
+  }
   if(!game.owned.length){
     game.eggs=[game.eggs.find(id=>id>=0&&id<30)??Math.floor(Math.random()*30)];
     game.location=0;
@@ -111,6 +127,11 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
       if(op.action==="play"){needs.mood+=16;needs.energy-=6;game.balls++;}
       if(op.action==="pet"||op.action==="walk")needs.mood+=8;
       if(op.action==="feed"&&op.food&&game.inventory[op.food]>0) {
+        if(op.food!=="hay"&&(game.growth[game.active]??0)<126){
+          const boosts=game.foodBoosts??={};
+          if(boosts[game.active])throw Error("У питомца ещё действует угощение.");
+          boosts[game.active]={food:op.food,uses:foodBoostUses};
+        }
         game.inventory[op.food]--;
         if(!game.foods.includes(op.food))game.foods.push(op.food);
         needs.satiety+=18;needs.mood+=8;
@@ -162,7 +183,7 @@ export function useGame() {
     queue.current=update;
     return update;
   },[live,replace]);
-  function completeDemo(lesson:Lesson,catalogIds:string[]=[]) {
+  function completeDemo(lesson:Lesson,catalogIds:string[]=[]):StudyReward|undefined {
     if(live||!current.current||!lesson.passed)return;
     const next=structuredClone(current.current);
     const {study,game}=next;
@@ -181,25 +202,42 @@ export function useGame() {
     }
     study.streak=1;
     const pet=game.active;
+    const today=todayKey();
+    const reward:StudyReward={foods:[],growth:0,pet,multiplier:1};
+    if(lesson.kind!=="exam"&&game.foodStudyDay!==today){
+      game.foodStudyDay=today;
+      game.foodStudyDays=(game.foodStudyDays??0)+1;
+      for(const food of Object.keys(foodRewards) as Treat[]){
+        if(game.foodStudyDays%foodRewards[food].days===0){
+          game.inventory[food]=(game.inventory[food]??0)+1;
+          reward.foods.push(food);
+        }
+      }
+    }
     if(pet!==null){
       const growth=game.growth??={};
-      const today=new Date().toLocaleDateString("en-CA");
       if(game.creditDay!==today){game.creditDay=today;game.credits=[];}
       const credit=lessonId??lesson.kind+":"+lesson.id;
-      if(!game.credits?.includes(credit)){
+      if(!game.credits?.includes(credit)&&((growth[pet]??0)>=126||lesson.kind!=="exam")){
         (game.credits??=[]).push(credit);
         if((growth[pet]??0)>=126){
           const badges=(game.mastery??={})[pet]??={};
           badges[lesson.kind]=(badges[lesson.kind]??0)+1;
-        }else if(lesson.kind!=="exam"){
+        }else{
           const bonus=game.mentor!=null&&game.mentor!==pet&&game.mentorDay!==today;
-          growth[pet]=Math.min(126,(growth[pet]??0)+1+Number(bonus));
+          const boost=game.foodBoosts?.[pet];
+          reward.multiplier=boost?foodRewards[boost.food].multiplier:1;
+          const before=growth[pet]??0;
+          growth[pet]=Math.min(126,before+reward.multiplier+Number(bonus));
+          reward.growth=growth[pet]-before;
+          if(boost&&(--boost.uses===0||growth[pet]===126))delete game.foodBoosts?.[pet];
           if(bonus)game.mentorDay=today;
         }
       }
     }
     demoRewards(next);
     replace(next);
+    return reward;
   }
   return {data,refresh,error,apply,live,completeDemo};
 }

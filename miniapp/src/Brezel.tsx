@@ -36,6 +36,7 @@ export default function Brezel() {
   const location=destinations[data?.game.location??0]??destinations[0];
   const growthPoints=current!==null?(data?.game.growth?.[current]??0):0;
   const growth=lifeIndex(growthPoints);
+  const foodBoost=current!==null?data?.game.foodBoosts?.[current]:undefined;
   const nextLocation=data?destinations.filter(place=>place[1]>data.study.completed)
     .reduce<(typeof destinations)[number]|undefined>((next,place)=>!next||place[1]<next[1]?place:next,undefined):undefined;
 
@@ -102,7 +103,7 @@ export default function Brezel() {
           {!data&&!session.error&&<p className="connection-status" role="status">Открываем конюшню…</p>}
           {data&&view==="Домик"&&(current!==null?<>
             <StableScene key={current} breed={current} horse={collection[current].name} location={location[0]} memory={memory.current}
-              talkOpen={talkOpen} onTalk={setTalkOpen} needs={data.game.care[current]??defaultNeeds()} inventory={data.game.inventory} skin={data.game.skins[current]??"classic"} growth={growth} growthLabel={stageName(current,growth)} serverTime={data.serverTime}
+              talkOpen={talkOpen} onTalk={setTalkOpen} needs={data.game.care[current]??defaultNeeds()} inventory={data.game.inventory} skin={data.game.skins[current]??"classic"} growth={growth} growthLabel={stageName(current,growth)} foodBoost={foodBoost} foodStudyDays={data.game.foodStudyDays??0} serverTime={data.serverTime}
               droppings={data.game.mess?.[current+":"+data.game.location]??[]} readyForMess={data.game.readyForMess?.[current]??0}
               onDrop={(x,y)=>session.apply({op:"drop",x,y})}
               onCare={async(action,food)=>{telegram()?.HapticFeedback?.impactOccurred("light");return Boolean(await session.apply({op:"care",action,food}));}}/>
@@ -119,8 +120,11 @@ export default function Brezel() {
             </figure>
             <button className="primary-action" disabled={opening!==null} onClick={()=>void hatch(egg)}>{opening===egg?"Скорлупа трещит…":"Открыть яйцо"}</button>
           </>)}
-          {data&&view==="Учебник"&&<StudyPane live={session.live} progress={data.study} pet={current} growth={growth}
-            onFinish={lesson=>{if(session.live)void session.refresh();else session.completeDemo(lesson,previewCatalog(data.study).completed);}}/>}
+          {data&&view==="Учебник"&&<StudyPane live={session.live} progress={data.study} pet={current} growth={growth} foodBoost={foodBoost}
+            onFinish={lesson=>{
+              if(session.live){void session.refresh();return;}
+              return session.completeDemo(lesson,previewCatalog(data.study).completed);
+            }}/>}
           {data&&view==="Коллекция"&&<section className="page-panel">
             <div className="segmented" aria-label="Раздел коллекции">
               <button aria-pressed={tab==="places"} onClick={()=>setTab("places")}>Локации</button>
@@ -179,7 +183,7 @@ export default function Brezel() {
             <div className="level-strip"><div><strong>{data.study.exams}</strong><small>зачёты</small></div><div><strong>{data.study.streak}</strong><small>дни подряд</small></div><div><strong>{data.study.due}</strong><small>на повторение</small></div></div>
             <h3>Взросление{current!==null?" · "+collection[current].name.split(" · ")[0]:""}</h3>
             <ol className="achievement-list">
-              {stages.map(([count],i)=><li key={count} data-done={count<=growthPoints}><span aria-hidden="true">{growth===i?"◆":count<growthPoints?"✓":"◇"}</span><div><strong>{stageName(current,i)}</strong><small>{count===0?"С рождения":`${Math.min(count,growthPoints)} / ${count} занятий`}</small></div></li>)}
+              {stages.map(([count],i)=><li key={count} data-done={count<=growthPoints}><span aria-hidden="true">{growth===i?"◆":count<growthPoints?"✓":"◇"}</span><div><strong>{stageName(current,i)}</strong><small>{count===0?"С рождения":`${Math.min(count,growthPoints)} / ${count} очков роста`}</small></div></li>)}
             </ol>
             <h3>Достижения и награды</h3>
             <p className="rewards-explainer">За достижения получаешь яйца, за пройденные уроки открываются фоны. Всё появится в «Коллекции».</p>

@@ -184,6 +184,8 @@ def study_view(quiz: dict | None) -> dict | None:
     }
     if quiz["lesson"] is not None and quiz.get("difficulty", "guided") == "guided":
         result["intro"] = lesson_guide(quiz["lesson"])
+    if complete and "reward" in quiz:
+        result["reward"] = quiz["reward"]
     if not complete:
         item = quiz_card(quiz, ids[index])
         if item is not None:
