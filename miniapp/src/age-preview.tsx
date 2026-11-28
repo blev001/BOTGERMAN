@@ -3,10 +3,15 @@ import {ages} from "./age-art";
 import {collection} from "./catalog";
 import {EggVisual} from "./egg-visual";
 import {stages} from "./growth";
+import {petActions,type PetAction} from "./pet-actions";
 import {HorseMotion} from "./motion";
 import {destinations,LocationArt,LocationMotion} from "./places";
 
-const moods=[["look","Осмотр"],["walk","Шаг"],["trot","Рысь"],["gallop","Галоп"],["prance","Гарцует"],["sniff","Знакомство"],["nuzzle","Ласка"],["eat","Кормление"],["graze","Пасётся"],["drink","Пьёт"],["stretch","Потягивается"],["shake","Грива"],["nap","Сон"],["happy","Радость"],["sad","Грусть"],["yawn","Зевок"],["lick","Облизывается"],["talk","Говорит"],["giggle","Фыркает"],["startle","Удивление"],["paw","Скребёт копытом"],["victory","Празднует"]] as const;
+const groups = {
+  "Движение":["look","walk","trot","gallop","prance","sidestep","call","play"],
+  "Уход и отдых":["eat","graze","drink","pet","groom","stretch","scratch","rest","nap","roll","poop","clean"],
+  "Мимика и реакции":["sniff","nuzzle","shake","ears","tail","perk","curious","nod","blink","yawn","lick","talk","giggle","startle","happy","sad","worry","paw","victory"],
+} as const satisfies Record<string,readonly PetAction[]>;
 export function AgePreview(){
   const [pet,setPet]=useState(2);
   const [stage,setStage]=useState(0);
@@ -23,7 +28,7 @@ export function AgePreview(){
       <div className="scenery"><LocationArt place={place}/></div><LocationMotion place={place}/>
       <div className="review-actor"><HorseMotion index={pet} action={action} growth={stage} playback={playback} showJoints={showJoints}/></div>
     </section>
-    <label>Действие<select value={action} onChange={event=>setAction(event.currentTarget.value)}>{moods.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+    <label>Действие<select value={action} onChange={event=>setAction(event.currentTarget.value)}>{Object.entries(groups).map(([label,actions])=><optgroup label={label} key={label}>{actions.map(id=><option key={id} value={id}>{petActions[id]}</option>)}</optgroup>)}</select></label>
     <label>Скорость анимации<select value={playback} onChange={event=>setPlayback(Number(event.currentTarget.value))}>
       <option value={1}>Обычная</option><option value={.5}>Половина скорости</option><option value={.25}>Четверть скорости</option>
     </select></label>

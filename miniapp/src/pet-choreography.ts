@@ -1,3 +1,5 @@
+import {ease} from "./hoof-rig";
+
 type Beat=readonly [time:number,head:number,body:number,tail:number];
 const takes:Record<string,readonly Beat[]> = {
   look:[[0,0,0,0],[190,1,0,0],[550,-4,.5,2],[1100,0,0,0]],
@@ -11,6 +13,9 @@ const takes:Record<string,readonly Beat[]> = {
   victory:[[0,0,0,0],[115,6,1.8,-6],[320,-8,-1.5,8],[490,-5,1.2,12],[660,-6,-.5,5],[1130,0,0,0]],
   eat:[[0,0,0,0],[125,-3,0,-1],[370,11,1,3],[730,2,.4,1],[1110,0,0,0]],
   groom:[[0,0,0,0],[185,-2,-.3,-2],[420,-7,.9,4],[790,-3,.3,2],[1210,0,0,0]],
+  nod:[[0,0,0,0],[155,-5,-.2,0],[315,13,1,1],[485,-3,.2,-1],[700,0,0,0]],
+  pet:[[0,0,0,0],[170,-3,0,0],[430,-8,1,4],[940,-5,.5,1],[1250,0,0,0]],
+  scratch:[[0,0,0,0],[240,5,0,0],[510,12,1,4],[1040,8,.6,4],[1480,0,0,0]],
 };
 type Posture=readonly [at:number,lean:number,reach:number,drop:number,ear:number,wing:number];
 const poses:Record<string,readonly Posture[]> = {
@@ -25,6 +30,10 @@ const poses:Record<string,readonly Posture[]> = {
   graze:[[0,0,0,0,0,0],[320,2,9,1,-4,0],[930,2,9,1,-2,0],[1650,0,0,0,0,0]],
   drink:[[0,0,0,0,0,0],[345,2,10,2,-4,0],[1100,2,8,1,-3,0],[1700,0,0,0,0,0]],
   yawn:[[0,0,0,0,0,0],[275,-1,-1,0,-3,0],[710,-3,-5,-1.5,-7,0],[1230,-1,-1,0,-2,0],[1550,0,0,0,0,0]],
+  scratch:[[0,0,0,0,0,0],[220,-3,4,.5,-2,0],[495,-3,8,1,-5,0],[1080,-1,5,.4,-2,0],[1490,0,0,0,0,0]],
+  roll:[[0,0,0,0,0,0],[280,7,8,1,-2,0],[620,14,5,4,-7,-5],[920,-8,-5,3,3,-2],[1230,9,3,3,-3,-4],[1550,-3,-1,1,2,2],[1820,0,0,0,0,0]],
+  poop:[[0,0,0,0,0,0],[340,-2,1,2,3,0],[820,-3,0,3,1,0],[1350,-1,-1,1,0,0],[1800,0,0,0,0,0]],
+  clean:[[0,0,0,0,0,0],[220,-2,-5,0,5,0],[540,1,0,1,2,0],[1000,0,0,0,0,0]],
 };
 const linear=(a:number,b:number,t:number)=>a+(b-a)*t;
 
@@ -52,7 +61,11 @@ export function petTake(action:string,age:number,elapsed:number,phase:number,str
     ear=linear(from[4],to[4],weight);
     wing=linear(from[5],to[5],weight);
   }
-  if(stride>4&&action!=="paw"){
+  const crouch=action==="roll"?ease(160,650,time)*(1-ease(1210,1740,time)):0;
+  if(crouch>0)tail+=crouch*Math.sin(phase*1.8)*7;
+  if(action==="poop")tail-=ease(130,510,time)*(1-ease(1230,1740,time))*17;
+  if(action==="look"||action==="rest"||action==="nap")body+=Math.sin(phase)*.48;
+  if(stride>4&&action!=="paw"&&action!=="roll"&&action!=="scratch"){
     const fast=action==="gallop"||action==="play";
     const weight=(age<=1?.78:age>=5?1.22:1)*stride*.115;
     body+=weight*(.25+.6*Math.cos(phase*(fast?1:2)));
@@ -66,5 +79,5 @@ export function petTake(action:string,age:number,elapsed:number,phase:number,str
       lean+=1.8*Math.sin(phase+.74);
     }
   }
-  return {head,body,tail,lean,reach,drop,ear,wing,flight};
+  return {head,body,tail,lean,reach,drop,ear,wing,flight,crouch};
 }

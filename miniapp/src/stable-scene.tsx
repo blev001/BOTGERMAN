@@ -7,18 +7,8 @@ import { findPlace, LocationArt, LocationMotion } from "./places";
 import {playCue} from "./retro-audio";
 import { collection } from "./catalog";
 
-const actions = {
-  look:"Осматривается", walk:"Гуляет", graze:"Пасётся", rest:"Отдыхает", poop:"Справляет нужду",
-  eat:"Жуёт", pet:"Радуется ласке", play:"Гоняется за мячом", clean:"Площадка чистая",
-  trot:"Бежит рысью", gallop:"Резвится галопом", sniff:"Принюхивается", tail:"Машет хвостом",
-  ears:"Шевелит ушами", shake:"Встряхивает гривой", stretch:"Потягивается", drink:"Пьёт воду",
-  groom:"Подставляет шею под щётку", call:"Идёт на зов", prance:"Переступает копытами",
-  scratch:"Чешет шею", nap:"Дремлет", roll:"Валяется в траве", blink:"Моргает",
-  curious:"Любопытничает", yawn:"Зевает", happy:"Радуется", sad:"Скучает", worry:"Беспокоится", talk:"Отвечает",
-  lick:"Облизывается", victory:"Празднует", giggle:"Тихо фыркает", startle:"Удивляется", paw:"Скребёт копытом",
-  nod:"Кивает", nuzzle:"Тянется к руке", sidestep:"Шагает в сторону", perk:"Поднимает уши",
-} as const;
-type Action = keyof typeof actions;
+import {petActions,type PetAction as Action} from "./pet-actions";
+
 const foods = {
   hay: {name:"Сено", reaction:"Опускает голову к сену"},
   carrot: {name:"Морковь", reaction:"Хрустит морковкой"},
@@ -98,7 +88,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const special = collection[breed]?.special;
   const mood = sleeping?"Спит":needs.satiety<32?"Голоден":needs.hydration<28?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood<35?"Скучает":needs.mood>=68?"Доволен":"Любопытствует";
   const resting = action === "rest" || action === "nap";
-  const actionLabel = snack?foods[snack].reaction:ball?.phase==="caught"?"Питомец поймал мяч":actions[action];
+  const actionLabel = snack?foods[snack].reaction:ball?.phase==="caught"?"Питомец поймал мяч":petActions[action];
   playAward.current=()=>{
     setCommand({action:"victory",until:care.ticks+3});
     void onCare("play").then(ok=>{

@@ -101,7 +101,8 @@ function articulation(rig:Rig,state:MotionState,action:string,motion:ReturnType<
   const young=growth<2;
   const longNeck=rig.special==="camel";
   const body=take.lean*(1-sleep)+sleep*2.6;
-  const rootY=(take.body+take.drop)*(1-sleep)+sleep*rig.height*.057;
+  const fold=Math.max(sleep,take.crouch);
+  const rootY=(take.body+take.drop+take.crouch*rig.height*.085)*(1-sleep)+sleep*rig.height*.057;
   const neck=clamp(pitch*.49+take.head*.61+take.reach,-15,21)*(longNeck?1.13:1)+sleep*7;
   const head=clamp(pitch*.51+Math.sin(phase-.48)*headMovement+take.head*.61,-17,22)*(young?.84:1);
   const earGain=rig.special==="donkey"?1.65:rig.special==="mule"?1.23:1;
@@ -121,7 +122,7 @@ function articulation(rig:Rig,state:MotionState,action:string,motion:ReturnType<
   }
   pose.legs=rig.legs.map((leg,i)=>{
     const hip=rotateAround(...leg.hip,rig.pelvis,radians(pose.body));
-    const next=solveLeg(leg,hip,action,phase,stride,rig.height,sleep,growth,elapsed,pose.rootY,rig.special);
+    const next=solveLeg(leg,hip,action,phase,stride,rig.height,fold,growth,elapsed,pose.rootY,rig.special);
     const old=previous?.legs[i];
     if(!old)return next;
     const weight=1-Math.exp(-dt/25);

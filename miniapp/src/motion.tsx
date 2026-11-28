@@ -10,7 +10,7 @@ type Cell = readonly [number,number,number,number];
 type Source = { url:string; cell:Cell; matte?:boolean };
 const size=144;
 const ground=128;
-const nominalWidth=115;
+const nominalWidth=110;
 const nominalHeight=114;
 const ageScale=[.71,.78,.85,.90,.94,.97,1] as const;
 const ageEnergy=[1.14,1.18,1.09,1.05,1.03,1,.91] as const;
@@ -48,7 +48,7 @@ function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,rigStyle?:s
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(image,x,y,w,h,0,0,width,height);
   const pixels=ctx.getImageData(0,0,width,height);
-  if(matte)clearMatte(pixels);
+  if(matte)clearMatte(pixels,true);
   let left=width,top=height,right=-1,bottom=-1;
   for(let row=0,i=3;row<height;row++){
     for(let col=0;col<width;col++,i+=4){
@@ -64,7 +64,8 @@ function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,rigStyle?:s
   }
   if(bottom<0)throw new Error("Empty sprite frame");
   ctx.putImageData(pixels,0,0);
-  const originX=Math.round(clamp((size-width)/2,8,size-width-8));
+  // The right-facing muzzle needs extra room when the neck reaches forward.
+  const originX=Math.round(clamp((size-width)/2,7,size-width-22));
   const originY=ground-bottom;
   const frame={texture,originX,originY,rig:buildRig(pixels,{left,top,right,bottom},rigStyle)};
   frames.set(key,frame);

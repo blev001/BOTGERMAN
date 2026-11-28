@@ -108,15 +108,19 @@ export function solveLeg(leg:Leg,hip:Point,action:string,phase:number,stride:num
   const reachByAge=[.59,.65,.76,.86,.93,.98,1] as const;
   const stepReach=gait==="walk"?.52:gait==="trot"?.46:.41;
   const reach=(reachByAge[growth]??1)*stride*stepReach*(special==="mule"?1.14:special==="falabella"?.8:1);
-  const paw=action==="paw";
+  const paw=action==="paw",scratch=action==="scratch";
+  const groundedGesture=paw||scratch||action==="roll";
   const pawPhase=Math.sin(Math.PI*clamp(elapsed/460,0,1));
   const pawing=paw&&front&&offset===2;
-  const dX=paw?(pawing?stride*.74*pawPhase:0):reach*stepX;
-  const dY=paw?(pawing?stride*.74*pawPhase:0):liftY;
+  const scratching=scratch&&front&&offset===2
+    ? ease(140,420,elapsed)*(1-ease(1080,1480,elapsed))*(.78+.22*Math.sin(elapsed*.026))
+    : 0;
+  const dX=groundedGesture?(pawing?stride*.74*pawPhase:0)-height*.045*scratching:reach*stepX;
+  const dY=groundedGesture?(pawing?stride*.74*pawPhase:0)+height*.112*scratching:liftY;
   const sleepingX=(front?-1:1)*height*.09*sleep;
   const desiredX=hoof[0]+dX*(1-sleep)+sleepingX;
   const desiredY=hoof[1]-dY-height*.021*sleep-rootY;
-  const tilt=(pawing?pawPhase*.35:Math.sin(swing*2*Math.PI)*.32)*(1-sleep);
+  const tilt=(groundedGesture?pawPhase*.35*Number(pawing)-scratching*.35:Math.sin(swing*2*Math.PI)*.32)*(1-sleep);
   const toeX=hoof[0]-ankle[0],toeY=hoof[1]-ankle[1];
   const dx=toeX*Math.cos(tilt)-toeY*Math.sin(tilt);
   const dy=toeX*Math.sin(tilt)+toeY*Math.cos(tilt);
