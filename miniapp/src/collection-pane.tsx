@@ -88,6 +88,7 @@ export function CollectionPane({data,tab,setTab,locationProgress,opening,hatch,p
         <span className="collection-image blanket-image">{item.secret&&!item.unlocked
           ?<span className="secret-mark" aria-hidden="true">?</span>:<BlanketPreview id={item.id}/>}</span>
         <div className="tile-copy"><strong>{item.secret&&!item.unlocked?"Секретная попона":item.name}</strong>
+          {item.inspiration&&<small>Вдохновение — {item.inspiration}</small>}
           {item.unlocked?<small className="collection-origin"><b>Как получено</b><span>{item.label}</span></small>:<small>{item.label}</small>}
           {!item.unlocked&&<div className="blanket-progress">
             <progress value={item.current} max={item.target} aria-label={item.minLessons?"Зачёты без ошибок":item.label}/>

@@ -37,7 +37,104 @@ function star(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,points:num
   ctx.fill();
 }
 
+function fashionPattern(ctx:CanvasRenderingContext2D,item:Blanket) {
+  const {accent,trim,base,pattern}=item;
+  ctx.fillStyle=accent;
+  ctx.strokeStyle=trim;
+  ctx.lineWidth=1;
+  switch(pattern){
+    case "tracks":
+      ctx.fillStyle=trim;
+      for(const y of [21,31,41])ctx.fillRect(0,y,100,3.5);
+      break;
+    case "ribbon":
+      ctx.fillRect(36,0,28,64);
+      ctx.strokeRect(33,0,34,64);
+      ctx.fillStyle=trim;ctx.fillRect(49,15,2,34);
+      break;
+    case "sprint":
+    case "speed":
+      ctx.save();ctx.translate(49,34);ctx.rotate(-.46);
+      ctx.fillRect(-60,-4,120,15);
+      ctx.fillStyle=trim;ctx.fillRect(-60,13,120,2);
+      ctx.fillRect(-26,-15,78,pattern==="speed"?4:1.5);
+      ctx.restore();
+      break;
+    case "panels":
+      ctx.beginPath();ctx.moveTo(5,48);ctx.lineTo(43,18);ctx.lineTo(75,17);
+      ctx.lineTo(95,44);ctx.lineTo(92,63);ctx.lineTo(0,64);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=trim;ctx.fillRect(40,32,20,4);
+      break;
+    case "cargo":
+      ctx.setLineDash([2,1.2]);
+      ctx.beginPath();ctx.roundRect(10,12,80,42,8);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(36,23);ctx.lineTo(64,23);ctx.lineTo(64,41);ctx.lineTo(50,49);
+      ctx.lineTo(36,41);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle=trim;ctx.fillRect(44,27,12,2);
+      break;
+    case "tartan":
+      ctx.fillRect(0,23,100,10);ctx.fillRect(24,0,10,64);ctx.fillRect(68,0,10,64);
+      ctx.fillStyle=trim;
+      ctx.fillRect(0,20,100,2);ctx.fillRect(0,34,100,2);
+      ctx.fillRect(20,0,2,64);ctx.fillRect(35,0,2,64);ctx.fillRect(64,0,2,64);ctx.fillRect(79,0,2,64);
+      ctx.fillStyle="#a7414d";ctx.fillRect(0,48,100,1.5);ctx.fillRect(50,0,1.5,64);
+      break;
+    case "quilt":
+      ctx.strokeStyle=accent;
+      for(let x=-68;x<=105;x+=18){
+        ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+64,64);
+        ctx.moveTo(x,64);ctx.lineTo(x+64,0);ctx.stroke();
+      }
+      ctx.fillStyle=trim;
+      ctx.beginPath();ctx.ellipse(50,31,6,4,-.1,0,Math.PI*2);ctx.fill();
+      break;
+    case "silk":
+      ctx.lineWidth=2;
+      ctx.strokeRect(15,13,70,38);
+      ctx.beginPath();ctx.ellipse(50,32,28,12,-.14,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle=accent;
+      ctx.beginPath();ctx.ellipse(50,32,20,7,.34,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle=trim;star(ctx,50,32,7,4);
+      break;
+    case "mosaic":
+      ctx.strokeStyle=accent;ctx.lineWidth=2;
+      for(let x=0;x<100;x+=16){
+        for(const y of [13,43]){
+          ctx.beginPath();ctx.moveTo(x,y+9);ctx.lineTo(x,y);ctx.lineTo(x+11,y);
+          ctx.lineTo(x+11,y+9);ctx.lineTo(x+4,y+9);ctx.lineTo(x+4,y+4);ctx.lineTo(x+8,y+4);ctx.stroke();
+        }
+      }
+      ctx.fillStyle=trim;star(ctx,50,33,12,8);
+      break;
+    case "woven":
+      for(let y=0;y<=64;y+=8)for(let x=0;x<=100;x+=8){
+        const horizontal=(x+y)%16===0;
+        ctx.fillRect(x,y,horizontal?8:6,horizontal?6:8);
+        ctx.strokeRect(x+1,y+1,horizontal?6:4,horizontal?4:6);
+      }
+      break;
+    default:
+      for(let y=11;y<=56;y+=13)for(let x=10+y%2*7;x<=96;x+=15){
+        ctx.fillStyle=accent;
+        if(pattern==="rosettes"){
+          star(ctx,x,y,5,4);
+          ctx.fillStyle=trim;star(ctx,x,y,2,4);
+        }else if(pattern==="tapestry"){
+          ctx.beginPath();ctx.ellipse(x,y,6,3,-.7,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle=base;ctx.fillRect(x-2,y-1,4,2);
+        }else{
+          ctx.fillRect(x,y,2,2);ctx.fillRect(x+5,y+3,2,2);
+        }
+      }
+  }
+}
+
 function pattern(ctx:CanvasRenderingContext2D,item:Blanket) {
+  if(item.inspiration&&item.pattern!=="peaks"){
+    fashionPattern(ctx,item);
+    return;
+  }
   const {accent,trim,pattern}=item;
   const dot=(x:number,y:number,r:number)=>{
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
