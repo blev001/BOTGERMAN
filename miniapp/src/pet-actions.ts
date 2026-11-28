@@ -8,5 +8,7 @@ export const petActions = {
   curious:"Любопытничает", yawn:"Зевает", happy:"Радуется", sad:"Скучает", worry:"Беспокоится", talk:"Отвечает",
   lick:"Облизывается", victory:"Празднует", giggle:"Тихо фыркает", startle:"Удивляется", paw:"Скребёт копытом",
   nod:"Кивает", nuzzle:"Тянется к руке", sidestep:"Шагает в сторону", perk:"Поднимает уши",
+  content:"Довольно щурится", bashful:"Смущается", impatient:"Нетерпеливо переступает",
+  drowsy:"Клюёт носом", proud:"Гордо вскидывает голову", eager:"Оживляется в ожидании",
 } as const;
 export type PetAction = keyof typeof petActions;

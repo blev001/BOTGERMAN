@@ -8,6 +8,7 @@ export type Entry = {
   accent: Color;
   description: string;
   special?: string;
+  hidden?: boolean;
 };
 type Line = [string, Color, Mark, Color, string];
 const lines: Line[] = [
@@ -64,8 +65,11 @@ const specialEntries: Entry[] = [
   {special:"sivka",name:"Сивка-бурка",coat:"gray",mark:"dapples",accent:"yellow",description:"У сказочного коня серебристая масть, рыжие ноги и золотая звезда на лбу. Когда радуется, в гриве мелькают искры."},
   {special:"fire-steed",name:"Огненный скакун",coat:"gray",mark:"blaze",accent:"orange",description:"Из-под гривы этого обсидианового скакуна вылетают угольки. На галопе огненный хвост тянется за ним."},
   {special:"symbiont",name:"Конь-симбионт",coat:"blue",mark:"waves",accent:"cyan",description:"У этого коня чернильная шерсть и светящиеся прожилки. Пряди его живой гривы шевелятся, когда он прислушивается."},
+  {special:"wendy",hidden:true,name:"Венди",coat:"yellow",mark:"fringe",accent:"green",description:"Миниатюрная трёхлетняя британка окраса золотая шиншилла. Узнаётся по светлому подбородку, тонкому полосатому хвосту и зелёным глазам."},
+  {special:"casper",hidden:true,name:"Каспер",coat:"orange",mark:"fringe",accent:"yellow",description:"Британский кот окраса золотая шиншилла. Ему почти десять, а его круглые щёки и широкий пушистый хвост легко узнать издалека."},
 ];
 export const collection = [...ordinary,...specialEntries];
+export const isCat=(special?:string)=>special==="wendy"||special==="casper";
 export const rareGoals = [
   {id:"pegasus",target:1,label:"Сдать недельный зачёт на 4 из 4"},
   {id:"mango",target:3,lessons:6,label:"Попробовать три разных лакомства"},
@@ -87,6 +91,8 @@ export const rareGoals = [
   {id:"sivka",target:48,label:"Пройти 48 уроков"},
   {id:"fire-steed",target:156,label:"Пройти 156 уроков"},
   {id:"symbiont",target:204,label:"Пройти 204 урока"},
+  {id:"wendy",target:8,lessons:72,label:"Сдать 8 недельных зачётов на 4 из 4"},
+  {id:"casper",target:36,lessons:216,label:"Сдать все 36 недельных зачётов"},
 ] as const;
 
 export const lessonGate=(goal:typeof rareGoals[number])=>"lessons" in goal?goal.lessons:0;

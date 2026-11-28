@@ -292,6 +292,30 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
 
 
 class AdultPetTests(unittest.TestCase):
+    def test_secret_cats_require_their_full_learning_goals(self):
+        from app.miniapp_game import new_game, refresh_rewards
+
+        game = new_game()
+        day = "2026-11-28"
+        progress = {"completed": 71, "total": 216, "exams": 8, "perfectExams": 8}
+        refresh_rewards(game, progress, day)
+        self.assertNotIn(50, game["eggs"])
+        progress.update(completed=72, perfectExams=7)
+        refresh_rewards(game, progress, day)
+        self.assertNotIn(50, game["eggs"])
+        progress.update(perfectExams=8)
+        refresh_rewards(game, progress, day)
+        self.assertIn(50, game["eggs"])
+        progress.update(completed=216, exams=35)
+        refresh_rewards(game, progress, day)
+        self.assertNotIn(51, game["eggs"])
+        progress.update(exams=36)
+        refresh_rewards(game, progress, day)
+        self.assertIn(51, game["eggs"])
+        refresh_rewards(game, progress, day)
+        self.assertEqual(game["eggs"].count(50), 1)
+        self.assertEqual(game["eggs"].count(51), 1)
+
     def test_adult_awards_mentor_bonus_once_per_day_and_only_after_qualification(self):
         from app.miniapp_game import GameError, apply_game, credit_activity, new_game
 

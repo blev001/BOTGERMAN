@@ -1,3 +1,5 @@
+import {isCat} from "./catalog";
+
 type Bounds={left:number;top:number;right:number;bottom:number};
 type Outline={front:number;ridge:number;jaw:number;top:number};
 type Eye={x:number;y:number;r:number;lid:string};
@@ -7,8 +9,9 @@ const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,valu
 export function measureHead(source:ImageData,bounds:Bounds,stage:number,special?:string):Outline {
   const {left,top,right,bottom}=bounds,w=right-left+1,h=bottom-top+1;
   const young=Math.max(0,1-stage/4);
+  const cat=isCat(special);
   const start=Math.round(top+h*(special==="secret"?.13:.19));
-  const end=Math.round(top+h*(special==="secret"?.49:special==="camel"?.54:.56+young*.16));
+  const end=Math.round(top+h*(special==="secret"?.49:special==="camel"?.54:cat?.65:.56+young*.16));
   const rowEdge=(y:number)=>{
     for(let x=right;x>=left+w*.57;x--){
       const i=(y*source.width+x)*4;
@@ -19,7 +22,7 @@ export function measureHead(source:ImageData,bounds:Bounds,stage:number,special?
     return -1;
   };
   const silhouette=Array.from({length:end-start+1},(_,i)=>rowEdge(start+i));
-  const prior=h*(special==="secret"?.26:special==="camel"?.31:.34+young*.13)+top;
+  const prior=h*(special==="secret"?.26:special==="camel"?.31:cat?.42+.05*young:.34+young*.13)+top;
   let score=-Infinity,nose=0;
   for(let i=0;i<silhouette.length;i++){
     const x=silhouette[i];
@@ -88,73 +91,84 @@ export function locateFace(source:ImageData,bounds:Bounds,outline:Outline,specia
   }
   return {eye,mouth,special};
 }
-export function paintFace(ctx:CanvasRenderingContext2D,face:PetFace,action:string,phase:number,elapsed:number){
+type Expression={lid:number;curve:number;brow:number;gaze:number;shine:number;cheek?:number};
+const expressions:Record<string,Expression>={
+  look:{lid:0,curve:.15,brow:0,gaze:.45,shine:.44},
+  curious:{lid:0,curve:-.2,brow:.74,gaze:.81,shine:.73},
+  happy:{lid:.49,curve:-.76,brow:.54,gaze:.24,shine:.80},
+  content:{lid:.67,curve:-.9,brow:.13,gaze:.13,shine:.31},
+  bashful:{lid:.28,curve:-.32,brow:-.38,gaze:-.72,shine:.39,cheek:.26},
+  impatient:{lid:.32,curve:.15,brow:-.93,gaze:.63,shine:.32},
+  drowsy:{lid:.77,curve:.27,brow:-.21,gaze:-.21,shine:.17},
+  proud:{lid:.25,curve:-.54,brow:.81,gaze:.44,shine:.71},
+  eager:{lid:0,curve:-.21,brow:.86,gaze:.85,shine:.90},
+  sad:{lid:.43,curve:.38,brow:-.62,gaze:-.36,shine:.23,cheek:.08},
+  worry:{lid:.13,curve:.56,brow:-.78,gaze:-.63,shine:.36},
+  startle:{lid:0,curve:.12,brow:1,gaze:.25,shine:1},
+  giggle:{lid:.61,curve:-.84,brow:.66,gaze:.12,shine:.61,cheek:.14},
+};
+const calm:Expression={lid:0,curve:.24,brow:0,gaze:.24,shine:.18};
+export function paintFace(ctx:CanvasRenderingContext2D,face:PetFace,action:string,phase:number,elapsed:number,stage:number){
   const {eye,mouth,special}=face;
-  const nap=action==="nap",sad=action==="sad"||action==="worry";
-  const happy=["pet","nuzzle","happy","groom","victory","giggle"].includes(action);
-  const peek=["sniff","perk","look","curious","call","startle"].includes(action);
-  const blinkTime=action==="blink"?elapsed:(elapsed+420)%3450-155;
-  const blink=clamp(1-Math.abs(blinkTime-105)/105,0,1);
-  const smiling=happy?clamp((Math.sin(phase*.72)-.17)*2.8,0,1):0;
-  const closure=nap?1:Math.max(blink,smiling);
-  if(eye&&(closure>0||sad||peek)){
+  const expression=expressions[action]??(["pet","nuzzle","groom","victory"].includes(action)?expressions.happy:calm);
+  const timing=elapsed*(stage===0?1.11:stage>=5?.92:1);
+  const pulse=Math.sin(phase*.92-.3);
+  const nap=action==="nap";
+  const blinkCycle=stage<2?2860:3450;
+  const blinkTime=action==="blink"?timing:(timing+510)%blinkCycle-220;
+  const blinkSpan=stage<2?94:108;
+  const blink=clamp(1-Math.abs(blinkTime-blinkSpan)/blinkSpan,0,1);
+  const wake=action==="drowsy"?1-.78*Math.exp(-Math.pow((timing-1150)/180,2)):1;
+  const closure=nap?1:Math.max(blink,clamp((expression.lid+pulse*expression.lid*.28)*wake,0,1));
+  if(eye){
     const {x,y,r,lid}=eye;
-    ctx.save();
-    ctx.translate(x,y);
-    if(closure>0){
-      ctx.fillStyle=lid;ctx.globalAlpha=.93;
-      ctx.beginPath();ctx.ellipse(0,-r*.77*(1-closure),r*1.13,r*.88*closure,-.14,0,Math.PI*2);ctx.fill();
-      if(closure>.6){
-        ctx.globalAlpha=clamp((closure-.6)/.4,0,1);
-        ctx.strokeStyle=special==="skeleton"?"#60564d":"#382833";
-        ctx.lineWidth=Math.max(.65,r*.22);ctx.beginPath();
-        ctx.moveTo(-r*.8,-r*.1);ctx.quadraticCurveTo(0,(happy?-1:1)*r*.57,r*.83,-r*.18);ctx.stroke();
-      }
-    }else if(sad){
-      ctx.strokeStyle="#3d3442";ctx.lineWidth=Math.max(.65,r*.23);ctx.beginPath();
-      ctx.moveTo(-r*.9,-r*.85);ctx.quadraticCurveTo(0,-r*.9,r*.88,-r*1.31);ctx.stroke();
-    }else{
-      ctx.fillStyle="#fff9ed";ctx.globalAlpha=.74;
-      ctx.beginPath();ctx.ellipse(clamp(Math.sin(phase*.83)*r*.52,-r*.6,r*.6),-r*.46,Math.max(.55,r*.22),Math.max(.42,r*.18),0,0,Math.PI*2);ctx.fill();
+    const pigment=special==="skeleton"?"#60564d":"#382833";
+    ctx.save();ctx.translate(x,y);
+    if(expression.cheek){
+      ctx.globalAlpha=expression.cheek*(.77+.19*pulse);ctx.fillStyle="#d9856d";
+      ctx.beginPath();ctx.ellipse(-r*.82,r*.78,r*.64,r*.28,-.17,0,Math.PI*2);ctx.fill();
+    }
+    if(closure>.06){
+      ctx.fillStyle=lid;ctx.globalAlpha=.90;
+      ctx.beginPath();ctx.ellipse(0,-r*.67*(1-closure),r*1.1,r*.88*closure,-.14,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=clamp((closure-.15)/.66,0,1)*(nap?1:.72);
+      ctx.strokeStyle=pigment;ctx.lineWidth=Math.max(.6,r*.18);ctx.beginPath();
+      ctx.moveTo(-r*.8,-r*.13);
+      ctx.quadraticCurveTo(0,r*(expression.curve*.55+.18),r*.83,-r*.16);
+      ctx.stroke();
+    }
+    if(!nap&&Math.abs(expression.brow)>.12){
+      const settle=1-Math.exp(-timing/155);
+      const brow=expression.brow*settle*(.84+.16*pulse);
+      const height=(-1.05-Math.max(0,brow)*.34)*r;
+      ctx.strokeStyle=pigment;ctx.globalAlpha=.36+Math.abs(brow)*.34;
+      ctx.lineWidth=Math.max(.6,r*.18);ctx.beginPath();ctx.moveTo(-r*.82,height-brow*r*.17);
+      ctx.quadraticCurveTo(0,height-r*(.2+Math.max(0,brow)*.21),r*.82,height+brow*r*.19);ctx.stroke();
+    }
+    if(!nap&&closure<.57){
+      const gaze=clamp(expression.gaze*(.65+.35*pulse)+Math.sin(phase*.39)*.18,-.67,.67);
+      const glint=Math.max(.42,r*(.15+expression.shine*.115));
+      ctx.globalAlpha=(1-closure)*expression.shine*.8;ctx.fillStyle="#fff9ed";
+      ctx.beginPath();ctx.ellipse(gaze*r,-r*.42,glint,glint*.84,0,0,Math.PI*2);ctx.fill();
     }
     ctx.restore();
   }
-  if(!mouth)return;
-  const chewing=["eat","drink","graze","lick","sniff","talk","yawn","giggle","startle"].includes(action);
-  if(!chewing&&!happy&&!sad)return;
+  // Keep the original lip through head gestures and feeding. Older stages get a
+  // localized accent only when the action specifically calls for an open mouth.
+  if(!mouth||stage===0||!["talk","yawn","lick"].includes(action))return;
   const {x,y,width,height,tone}=mouth;
   const bite=(1+Math.sin(phase*1.6))/2;
   ctx.save();
-  ctx.fillStyle=tone;ctx.strokeStyle=tone;ctx.lineWidth=.72;
-  if(chewing){
-    let open=bite*height,stretch=1,shift=0,baseline=0;
-    if(action==="yawn"){
-      open=Math.pow(Math.sin(Math.min(elapsed,1550)/1550*Math.PI),1.35)*height*2.2;
-      stretch=.81;baseline=open*.36;
-    }else if(action==="talk"){
-      open=height*(.21+.92*bite*(.7+.3*Math.sin(phase*.61)));
-      stretch=.8+.33*(1-bite);
-    }else if(action==="sniff"){
-      open=height*(.22+bite*.27);
-      stretch=.33;shift=width*.23;baseline=-height*.65;
-    }else if(action==="drink"){
-      open=height*(.3+.55*bite);
-      shift=width*.14;stretch=.76;
-    }else if(action==="graze"||action==="eat"){
-      shift=Math.sin(phase*1.6-.66)*width*.14;
-      baseline=height*.22;
+  ctx.fillStyle=tone;
+  const open=action==="yawn"?Math.sin(Math.min(timing,1550)/1550*Math.PI)*height*1.6:height*(.25+.65*bite);
+  ctx.globalAlpha=.78;
+  ctx.beginPath();ctx.ellipse(x-width*.38,y+open*.18,width*.43,Math.max(.27,open),.18,0,Math.PI*2);ctx.fill();
+  if(action==="lick"){
+    const flick=clamp(Math.sin(Math.min(elapsed,570)/570*Math.PI)-.2,0,1);
+    if(flick){
+      ctx.fillStyle="#c47287";ctx.globalAlpha=flick;
+      ctx.beginPath();ctx.ellipse(x-width*.11,y+height*.35,width*.34*flick,height*.52,-.38,0,Math.PI*2);ctx.fill();
     }
-    ctx.beginPath();ctx.ellipse(x-width*.33+shift,y+baseline,width*.55*stretch,Math.max(.28,open),.18,0,Math.PI*2);ctx.fill();
-    if(action==="lick"){
-      const flick=clamp(Math.sin(Math.min(elapsed,570)/570*Math.PI)-.2,0,1);
-      if(flick){
-        ctx.fillStyle="#c47287";ctx.globalAlpha=flick;
-        ctx.beginPath();ctx.ellipse(x-width*.11,y+height*.35,width*.34*flick,height*.52,-.38,0,Math.PI*2);ctx.fill();
-      }
-    }
-  }else{
-    const lift=happy?1.1:-.8;
-    ctx.beginPath();ctx.moveTo(x-width,y-.4);ctx.quadraticCurveTo(x-width*.45,y+lift,x,y-1);ctx.stroke();
   }
   ctx.restore();
 }

@@ -1,6 +1,8 @@
+import {isCat} from "./catalog";
+
 export type Point=readonly [number,number];
 type Bounds={left:number;top:number;right:number;bottom:number};
-export type LegPose={hip:Point;knee:Point;ankle:Point;hoof:Point};
+export type LegPose={hip:Point;knee:Point;ankle:Point;pastern:Point;hoof:Point};
 export type Leg=LegPose & {upper:number;lower:number;bend:number;offset:number;front:boolean};
 type Gait="walk"|"trot"|"gallop"|"prance"|"sidestep";
 const beats:Record<Gait,{steps:readonly number[];support:number;lift:number}> = {
@@ -84,18 +86,20 @@ export function hoofRig(source:ImageData,bounds:Bounds,special?:string) {
     };
     const ankleY=Math.round(hoof[1]-clamp((hoof[1]-hip[1])*.18,2,h*.045));
     const ankle:Point=[rowCenter(ankleY),ankleY];
+    const pasternY=mix(ankleY,hoof[1],.57);
+    const pastern:Point=[mix(rowCenter(Math.round(pasternY)),mix(ankle[0],hoof[0],.57),.35),pasternY];
     const kneeY=Math.round(mix(hip[1],ankle[1],front?.49:.47));
     const knee:Point=[rowCenter(kneeY),kneeY];
     const naturalBend=bendSide(hip,knee,ankle);
     const bend=Math.abs(naturalBend)>2?Math.sign(naturalBend):front?-1:1;
     const offset=front?2+i-Math.ceil(found.length/2):i;
-    return {hip,knee,ankle,hoof,offset,front,bend,upper:Math.max(1,length(hip,knee)),lower:Math.max(1,length(knee,ankle))};
+    return {hip,knee,ankle,pastern,hoof,offset,front,bend,upper:Math.max(1,length(hip,knee)),lower:Math.max(1,length(knee,ankle))};
   });
   return {legs,joint};
 }
 
 export function solveLeg(leg:Leg,hip:Point,action:string,phase:number,stride:number,height:number,sleep:number,growth:number,elapsed:number,rootY:number,special?:string):LegPose {
-  const {upper,lower,knee:neutralKnee,ankle,hoof,bend,offset,front}=leg;
+  const {upper,lower,knee:neutralKnee,ankle,pastern,hoof,bend,offset,front}=leg;
   if(stride<.12&&sleep<.01&&Math.abs(rootY)<.15&&length(hip,leg.hip)<.15)return leg;
   const gait:Gait=action==="call"?"walk":action==="play"?"gallop":action in beats?action as Gait:"walk";
   const {steps,support,lift}=beats[gait];
@@ -107,10 +111,12 @@ export function solveLeg(leg:Leg,hip:Point,action:string,phase:number,stride:num
   const liftY=Math.pow(Math.sin(swing*Math.PI),1.3)*stride*lift;
   const reachByAge=[.59,.65,.76,.86,.93,.98,1] as const;
   const stepReach=gait==="walk"?.52:gait==="trot"?.46:.41;
-  const reach=(reachByAge[growth]??1)*stride*stepReach*(special==="mule"?1.14:special==="falabella"?.8:1);
-  const paw=action==="paw",scratch=action==="scratch";
+  const reach=(reachByAge[growth]??1)*stride*stepReach*(special==="mule"?1.14:special==="falabella"||isCat(special)?.8:1);
+  const impatient=action==="impatient";
+  const paw=action==="paw"||impatient,scratch=action==="scratch";
   const groundedGesture=paw||scratch||action==="roll";
-  const pawPhase=Math.sin(Math.PI*clamp(elapsed/460,0,1));
+  const pawTime=impatient?elapsed%850:elapsed;
+  const pawPhase=Math.sin(Math.PI*clamp(pawTime/460,0,1));
   const pawing=paw&&front&&offset===2;
   const scratching=scratch&&front&&offset===2
     ? ease(140,420,elapsed)*(1-ease(1080,1480,elapsed))*(.78+.22*Math.sin(elapsed*.026))
@@ -121,9 +127,11 @@ export function solveLeg(leg:Leg,hip:Point,action:string,phase:number,stride:num
   const desiredX=hoof[0]+dX*(1-sleep)+sleepingX;
   const desiredY=hoof[1]-dY-height*.021*sleep-rootY;
   const tilt=(groundedGesture?pawPhase*.35*Number(pawing)-scratching*.35:Math.sin(swing*2*Math.PI)*.32)*(1-sleep);
-  const toeX=hoof[0]-ankle[0],toeY=hoof[1]-ankle[1];
-  const dx=toeX*Math.cos(tilt)-toeY*Math.sin(tilt);
-  const dy=toeX*Math.sin(tilt)+toeY*Math.cos(tilt);
+  const rotate=(x:number,y:number,angle:number):Point=>[x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle)];
+  const flex=groundedGesture?tilt*.27:(planted?-.12*Math.sin(cycle/support*Math.PI):.24*Math.sin(swing*Math.PI))*(1-sleep);
+  const [pasternX,pasternY]=rotate(pastern[0]-ankle[0],pastern[1]-ankle[1],tilt*.75+flex);
+  const [toeX,toeY]=rotate(hoof[0]-pastern[0],hoof[1]-pastern[1],tilt-flex*.35);
+  const dx=pasternX+toeX,dy=pasternY+toeY;
   const maxLength=upper+lower;
   const minLength=Math.abs(upper-lower)+.01;
   const footDY=clamp(desiredY-dy-hip[1],-maxLength,maxLength);
@@ -137,5 +145,6 @@ export function solveLeg(leg:Leg,hip:Point,action:string,phase:number,stride:num
   const targetAnkle:Point=[hip[0]+ux*distance,hip[1]+uy*distance];
   const knee:Point=[hip[0]+ux*along-uy*side,hip[1]+uy*along+ux*side];
   const neutral=mix(1,0,ease(.1,.7,stride+sleep*4+Math.abs(rootY)));
-  return {hip,knee:[mix(knee[0],neutralKnee[0],neutral),mix(knee[1],neutralKnee[1],neutral)],ankle:targetAnkle,hoof:[targetAnkle[0]+dx,targetAnkle[1]+dy]};
+  return {hip,knee:[mix(knee[0],neutralKnee[0],neutral),mix(knee[1],neutralKnee[1],neutral)],ankle:targetAnkle,
+    pastern:[targetAnkle[0]+pasternX,targetAnkle[1]+pasternY],hoof:[targetAnkle[0]+dx,targetAnkle[1]+dy]};
 }

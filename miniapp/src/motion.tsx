@@ -95,7 +95,7 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
     loadSprite(source.url).then(portrait=>{
       if(disposed)return;
       const [, ,width,height]=source.cell;
-      const scale=ageScale[growth]??1;
+      const scale=(ageScale[growth]??1)*(special==="wendy"?.71:special==="casper"?.82:1);
       const still=registerFrame(portrait,source.cell,scale*Math.min(nominalWidth/width,nominalHeight/height),growth,special??"horse",special==="ghost",source.matte);
       element.dataset.stage=String(growth);
       element.dataset.art=ages[index]?"age-sheet":"portrait";

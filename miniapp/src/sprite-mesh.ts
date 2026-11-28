@@ -1,7 +1,8 @@
 import type {Point} from "./hoof-rig";
 
 export type Vertex={x:number;y:number};
-type Triangle=readonly [number,number,number];
+export type Triangle=readonly [number,number,number];
+export type MeshCheck={triangle:Triangle;minArea:number};
 
 export function spriteMesh(width:number,height:number) {
   const columns=Math.ceil(width/4),rows=Math.ceil(height/4);
@@ -16,7 +17,42 @@ export function spriteMesh(width:number,height:number) {
       triangles.push([upper-1,upper,lower],[upper-1,lower,lower-1]);
     }
   }
-  return {points,triangles};
+  return {points,triangles,columns,rows};
+}
+
+export function signedArea(a:Vertex,b:Vertex,c:Vertex){
+  return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+}
+
+export function keepSurfaceOpen(points:Vertex[],checks:readonly MeshCheck[],fallback:()=>Vertex[]){
+  if(checks.every(({triangle:[a,b,c],minArea})=>signedArea(points[a],points[b],points[c])>=minArea))return points;
+  const rest=fallback();
+  let low=0,high=1;
+  const open=(weight:number)=>checks.every(({triangle:[a,b,c],minArea})=>{
+    const p=rest[a],q=rest[b],r=rest[c];
+    const m=points[a],n=points[b],o=points[c],quiet=1-weight;
+    const bx=(q.x-p.x)*quiet+(n.x-m.x)*weight,by=(q.y-p.y)*quiet+(n.y-m.y)*weight;
+    const cx=(r.x-p.x)*quiet+(o.x-m.x)*weight,cy=(r.y-p.y)*quiet+(o.y-m.y)*weight;
+    return bx*cy-by*cx>=minArea;
+  });
+  for(let pass=0;pass<7;pass++){
+    const middle=(low+high)/2;
+    if(open(middle))low=middle;
+    else high=middle;
+  }
+  return rest.map((p,i)=>({x:p.x+(points[i].x-p.x)*low,y:p.y+(points[i].y-p.y)*low}));
+}
+
+export function projectMeshPoint(mesh:ReturnType<typeof spriteMesh>,positions:readonly Vertex[],[x,y]:Point):Point {
+  const col=Math.max(0,Math.min(mesh.columns-1,Math.floor(x/4)));
+  const row=Math.max(0,Math.min(mesh.rows-1,Math.floor(y/4)));
+  const i=row*(mesh.columns+1)+col;
+  const tl=mesh.points[i], br=i+mesh.columns+2;
+  const tx=Math.max(0,Math.min(1,(x-tl.x)/Math.max(1,mesh.points[br].x-tl.x)));
+  const ty=Math.max(0,Math.min(1,(y-tl.y)/Math.max(1,mesh.points[br].y-tl.y)));
+  const across=positions[tx>=ty?i+1:i+mesh.columns+1];
+  const a=1-Math.max(tx,ty),b=Math.abs(tx-ty),c=Math.min(tx,ty);
+  return [positions[i].x*a+across.x*b+positions[br].x*c,positions[i].y*a+across.y*b+positions[br].y*c];
 }
 
 export function rotateAround(x:number,y:number,[px,py]:Point,angle:number):Point {

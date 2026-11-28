@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { HorseMotion } from "./motion";
 import { HorseTalk } from "./horse-talk";
 import { FoodArt } from "./egg-visual";
 import type { CareAction, Dropping, Needs } from "./game-client";
-import { findPlace, LocationArt, LocationMotion } from "./places";
+import { findPlace, locationGround, LocationArt, LocationMotion } from "./places";
 import {playCue} from "./retro-audio";
-import { collection } from "./catalog";
+import { collection,isCat } from "./catalog";
 
 import {petActions,type PetAction as Action} from "./pet-actions";
 
@@ -20,17 +20,17 @@ type Food = keyof typeof foods;
 type Treat = Exclude<Food,"hay">;
 const treatIds: Treat[] = ["carrot","apple","oats","brezel"];
 const touchZones = {
-  muzzle:{name:"Погладить морду", moves:["sniff","nod","nuzzle","lick","giggle"]},
-  mane:{name:"Погладить гриву", moves:["ears","groom","shake","happy"]},
-  flank:{name:"Погладить бок", moves:["pet","sidestep","stretch","victory"]},
+  muzzle:{name:"Погладить морду", moves:["sniff","nod","nuzzle","lick","giggle","bashful"]},
+  mane:{name:"Погладить гриву", moves:["ears","groom","shake","happy","content"]},
+  flank:{name:"Погладить бок", moves:["pet","sidestep","stretch","victory","eager"]},
   tail:{name:"Коснуться хвоста", moves:["tail","sidestep","perk","startle"]},
 } as const satisfies Record<string,{name:string;moves:readonly Action[]}>;
 type Zone = keyof typeof touchZones;
 const touchIds: Zone[] = ["muzzle","mane","flank","tail"];
 const rhythm: readonly Action[] = [
-  "look","look","walk","walk","walk","blink","sniff","sniff","graze","graze","ears","tail",
-  "trot","trot","prance","shake","stretch","scratch","rest","rest","nap","nap","nap","perk",
-  "gallop","gallop","gallop","sniff","roll","roll","drink","drink","shake","tail","curious","yawn","lick","giggle","paw",
+  "look","curious","walk","walk","walk","blink","sniff","sniff","graze","graze","ears","tail",
+  "trot","trot","prance","shake","stretch","scratch","content","drowsy","nap","nap","nap","perk",
+  "gallop","gallop","gallop","sniff","roll","roll","drink","drink","proud","tail","curious","yawn","lick","giggle","eager","paw",
 ];
 export type Care = {ticks:number;touches:Record<Zone,number>;position:{x:number;direction:number}};
 function initialCare():Care {
@@ -61,9 +61,13 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const previousMood=useRef<number|null>(null);
   const idleSad=useRef(0);
   const place = findPlace(location);
+  const [pathLeft,pathRight,ground]=locationGround(place);
+  const mid=(pathLeft+pathRight)/2;
   const sceneRef=useRef<HTMLDivElement>(null);
   const actorRef=useRef<HTMLDivElement>(null);
-  const route=useRef({...care.position,velocity:0,action:"look" as Action,speed:1});
+  const route=useRef({...care.position,velocity:0,action:"look" as Action,speed:1,pathLeft,pathRight});
+  route.current.pathLeft=pathLeft;
+  route.current.pathRight=pathRight;
   const [clock,setClock]=useState(()=>Date.now());
   const observedAt=useRef({serverTime,local:Date.now()});
   if(observedAt.current.serverTime!==serverTime)observedAt.current={serverTime,local:Date.now()};
@@ -79,16 +83,19 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const serverNow=serverTime+Math.max(0,clock-observedAt.current.local)/1000;
   const active = command && care.ticks < command.until ? command : null;
   const cycle = care.ticks < rhythm.length ? care.ticks : (care.ticks + breed % 7) % rhythm.length;
-  const action = sleeping?"nap":ball?.phase==="rolling"?"play":ball?.phase==="ready"?"perk":active?.action ?? (currentDrop?"poop":reaction?.kind==="sad"?"sad":talkOpen?"talk":rhythm[cycle]);
+  const idle=needs.satiety<31&&["look","curious","perk"].includes(rhythm[cycle])?"impatient":rhythm[cycle];
+  const action = sleeping?"nap":ball?.phase==="rolling"?"play":ball?.phase==="ready"?"eager":active?.action ?? (currentDrop?"poop":reaction?.kind==="sad"?"sad":talkOpen?"talk":idle);
   route.current.action=action;
   const periodFactor=[.69,.76,.89,.96,1,1.05,1.02][growth]??1;
   const animalFactor=breed===34?.57:breed===33||breed===42?.78:breed===30||breed===35?1.12:1;
   route.current.speed=periodFactor*animalFactor;
   const snack = active?.food;
   const special = collection[breed]?.special;
+  const cat=isCat(special);
   const mood = sleeping?"Спит":needs.satiety<32?"Голоден":needs.hydration<28?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood<35?"Скучает":needs.mood>=68?"Доволен":"Любопытствует";
   const resting = action === "rest" || action === "nap";
-  const actionLabel = snack?foods[snack].reaction:ball?.phase==="caught"?"Питомец поймал мяч":petActions[action];
+  const actionLabel = snack?foods[snack].reaction:ball?.phase==="caught"?"Питомец поймал мяч":
+    cat&&action==="paw"?"Скребёт лапой":cat&&action==="gallop"?"Носится по двору":cat&&action==="graze"?"Нюхает землю":petActions[action];
   playAward.current=()=>{
     setCommand({action:"victory",until:care.ticks+3});
     void onCare("play").then(ok=>{
@@ -119,14 +126,16 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
             playAward.current();
           }
         }
-        if(!rolling&&speed&&((state.x>71&&state.direction>0)||(state.x<29&&state.direction<0)))state.direction*=-1;
-        if(state.action==="call"&&Math.abs(state.x-50)>1)state.direction=state.x>50?-1:1;
+        const {pathLeft,pathRight}=state;
+        const middle=(pathLeft+pathRight)/2;
+        if(!rolling&&speed&&((state.x>pathRight-2&&state.direction>0)||(state.x<pathLeft+2&&state.direction<0)))state.direction*=-1;
+        if(state.action==="call"&&Math.abs(state.x-middle)>1)state.direction=state.x>middle?-1:1;
         if(rolling&&Math.abs(rolling.target-state.x)>2)state.direction=rolling.target>state.x?1:-1;
         const cruise=rolling&&!reduce.matches?Math.min(27,Math.abs(rolling.target-state.x)*5):speed;
-        const goal=state.action==="call"&&Math.abs(state.x-50)<=1?0:cruise*state.direction;
+        const goal=state.action==="call"&&Math.abs(state.x-middle)<=1?0:cruise*state.direction;
         state.velocity+=(goal-state.velocity)*(1-Math.exp(-interval*13));
+        state.x=Math.max(pathLeft,Math.min(pathRight,state.x+state.velocity*interval));
         actor.parentElement?.style.setProperty("--world-x",state.x+"%");
-        state.x=Math.max(27,Math.min(73,state.x+state.velocity*interval));
         actor.style.setProperty("--actor-x",state.x+"%");
         actor.dataset.face=state.direction<0?"left":"right";
         care.position.x=state.x;
@@ -153,12 +162,12 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
     const actor=actorRef.current?.getBoundingClientRect();
     if(!stage||!actor||stage.width<=0||stage.height<=0)return;
     const facing=actorRef.current?.dataset.face;
-    const x=Math.max(10,Math.min(89,100*(actor.left+actor.width*(facing==="left"?.75:.25)-stage.left)/stage.width));
-    const y=Math.max(55,Math.min(88,100*(actor.bottom-actor.height*.11-stage.top)/stage.height));
+    const x=Math.max(pathLeft,Math.min(pathRight,100*(actor.left+actor.width*(facing==="left"?.75:.25)-stage.left)/stage.width));
+    const y=ground;
     dropBusy.current=true;
     blockedUntil.current=serverNow+12;
     setPending({id:-1,x,y,location});
-  },[serverNow,readyForMess,location,sleeping,active,localDroppings.length]);
+  },[serverNow,readyForMess,location,sleeping,active,localDroppings.length,ground,pathLeft,pathRight]);
   useEffect(()=>{
     if(!pending)return;
     if(pending.location!==location){setPending(null);dropBusy.current=false;return;}
@@ -197,10 +206,10 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   function openBall() {
     if(sleeping)return;
     const current=route.current.x;
-    const side=current<50?1:-1;
-    const x=Math.max(30,Math.min(70,current+side*15));
+    const side=current<mid?1:-1;
+    const x=Math.max(pathLeft+2,Math.min(pathRight-2,current+side*Math.min(15,(pathRight-pathLeft)*.28)));
     setCommand(null);
-    setGameBall({phase:"ready",x,start:x,target:side>0?70:30,time:0});
+    setGameBall({phase:"ready",x,start:x,target:side>0?pathRight-2:pathLeft+2,time:0});
     playCue("tap");
   }
   function rollBall() {
@@ -239,13 +248,14 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
     setCommand({action:"eat",until:care.ticks+3,food:id});
   }
 
-  return <section className="live-stable" aria-label="Уход за лошадью">
-    <div className="stable-scene" ref={sceneRef} data-action={action} data-weather={place[5]} data-art={breed>=6?"atlas":"legacy"} data-snack={snack} data-special={special} data-sleep={sleeping} data-skin={skin} data-growth={growth}>
+  return <section className="live-stable" aria-label="Уход за питомцем">
+    <div className="stable-scene" ref={sceneRef} data-action={action} data-weather={place[5]} data-art={breed>=6?"atlas":"legacy"} data-snack={snack} data-special={special} data-sleep={sleeping} data-skin={skin} data-growth={growth}
+      style={{"--ground-y":ground+"%","--path-left":pathLeft+"%","--path-right":pathRight+"%","--origin-x":mid+"%"} as CSSProperties}>
       <div className="scenery"><LocationArt place={place}/></div>
       <LocationMotion place={place}/>
       {visibleDroppings.map(item=><span key={item.id} className="manure-spot"
         data-drop-id={item.id} data-falling={currentDrop?.id===item.id}
-        style={{left:item.x+"%",top:item.y+"%"}} aria-label="Навоз"/>)}
+        style={{left:Math.max(pathLeft,Math.min(pathRight,item.x))+"%",top:ground+"%"}} aria-label="Навоз"/>)}
       <div className="horse-actor" ref={actorRef}>
         <HorseMotion index={breed} action={action} snack={snack} growth={growth} skin={skin} sleepingTouch={sleeping&&active?.action==="ears"}/>
         {touchIds.map(zone=><button key={zone} type="button" className="touch-zone" data-zone={zone} onClick={()=>touch(zone)} aria-label={touchZones[zone].name} />)}

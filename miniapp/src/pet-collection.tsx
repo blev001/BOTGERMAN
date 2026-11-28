@@ -1,7 +1,7 @@
 import {useRef,useState} from "react";
 import {collection} from "./catalog";
 import {HorseMotion} from "./motion";
-import {lifeIndex,stages} from "./growth";
+import {lifeIndex,stageName} from "./growth";
 
 export const adultGoals=[
   ["lesson",6,"Наставник","Пройди с ним 6 уроков","Открывает помощь жеребятам"],
@@ -28,7 +28,7 @@ export function PetCollectionPreview({id,points,career,mentor,close,activate,set
     </div>
     <div className="showcase-arrows">
       <button className="soft-action" aria-label="Предыдущая стадия" disabled={stage===0} onClick={()=>move(-1)}>‹</button>
-      <div aria-live="polite"><strong>{stages[stage][1]}</strong><small>{stage+1} из {max+1} открытых</small></div>
+      <div aria-live="polite"><strong>{stageName(id,stage)}</strong><small>{stage+1} из {max+1} открытых</small></div>
       <button className="soft-action" aria-label="Следующая стадия" disabled={stage===max} onClick={()=>move(1)}>›</button>
     </div>
     <p className="breed-description">{collection[id].description}</p>

@@ -1,15 +1,14 @@
 import {useEffect,useRef,useState} from "react";
 import doorCathedral from "../art/berlin-door-cathedral.webp";
 import marzahnDoner from "../art/berlin-marzahn-doner.webp";
-import concertImage from "../art/rammstein.webp";
 import {germanArt,stableArt} from "./art-data";
 import {portraitStable,landmarkArt,berlinArt} from "./phone-art";
-import {berghain, ruegen, koenigssee, hainich} from "./new-art";
+import {berghain, ruegen, hainich} from "./new-art";
 import {travelArt} from "./travel-art";
 import {landmarkSize,berlinSize} from "./motion-layout";
 
 type Weather="stable"|"wind"|"clouds"|"water"|"forest"|"snow"|"metro"|"lantern"|"coast"|"mist"|"festival"|"cascade"|"night"|"concert";
-type Source="stable"|"classic"|"winter"|"berlin"|"germany"|"berghain"|"ruegen"|"koenigssee"|"hainich"|"concert"|"berlin-door"|"berlin-marzahn"|keyof typeof travelArt;
+type Source="stable"|"classic"|"winter"|"berlin"|"germany"|"berghain"|"ruegen"|"hainich"|"berlin-door"|"berlin-marzahn"|keyof typeof travelArt;
 type Place=readonly [name:string,need:number,region:string,source:Source,slot:number,weather:Weather,focal:number,focusY?:number];
 export const destinations: readonly Place[]=[
   ["Фахверковая конюшня",0,"Бавария","stable",0,"stable",.58],
@@ -26,7 +25,7 @@ export const destinations: readonly Place[]=[
   ["Бавария · замок Нойшванштайн",66,"Бавария","germany",2,"clouds",.49],
   ["Шварцвальд · ферма среди елей",72,"Баден-Вюртемберг","classic",4,"forest",.53],
   ["Баварская пивная",84,"Бавария","germany",7,"lantern",.51],
-  ["Бавария · озеро Кёнигсзе",90,"Бавария","koenigssee",0,"water",.50],
+  ["Бавария · озеро Кёнигсзе",90,"Бавария","walkways-coast-concert",0,"water",.50,.81],
   ["Любек · ворота Хольстентор",102,"Шлезвиг-Гольштейн","germany",3,"wind",.50],
   ["Кёльн · Кёльнский собор",108,"Северный Рейн — Вестфалия","germany",0,"clouds",.52],
   ["Трир · Порта-Нигра",120,"Рейнланд-Пфальц","germany",4,"wind",.50],
@@ -38,21 +37,21 @@ export const destinations: readonly Place[]=[
   ["Берлин · Berghain",48,"Берлин","berghain",0,"night",.50],
   ["Эльбские Песчаниковые горы",78,"Саксония","ruegen",1,"mist",.50],
   ["Мюнхен · Октоберфест",96,"Бавария","ruegen",2,"festival",.50],
-  ["Ваттовое море",114,"Шлезвиг-Гольштейн","koenigssee",1,"coast",.50],
-  ["Трибергские водопады",132,"Баден-Вюртемберг","koenigssee",2,"cascade",.50],
+  ["Ваттовое море",114,"Шлезвиг-Гольштейн","walkways-coast-concert",1,"coast",.50,.81],
+  ["Трибергские водопады",132,"Баден-Вюртемберг","walkways-coast-concert",2,"cascade",.50,.81],
   ["Национальный парк Хайних",150,"Тюрингия","hainich",0,"forest",.50],
   ["Котбус · Старый рынок",168,"Бранденбург","hainich",1,"lantern",.50],
   ["Котбус · университет BTU",198,"Бранденбург","hainich",2,"clouds",.50],
-  ["Берлин · концерт Rammstein",156,"Берлин","concert",0,"concert",.50],
+  ["Берлин · концерт Rammstein",156,"Берлин","walkways-coast-concert",3,"concert",.50,.81],
   ["Берлин · подъезд Ангелы Меркель",92,"Вымышленная сцена","berlin-door",0,"forest",.50],
   ["Берлинский кафедральный собор",104,"Берлин","berlin-door",1,"clouds",.50],
   ["Берлин · Марцан",138,"Берлин","berlin-marzahn",0,"metro",.50],
   ["Берлин · дёнерная",36,"Берлин","berlin-marzahn",1,"lantern",.50],
-  ["Цугшпитце",174,"Бавария","german-nature-a",0,"snow",0.5,0.25],
-  ["Шпревальд",26,"Бранденбург","german-nature-a",1,"water",0.5,0.5],
+  ["Цугшпитце",174,"Бавария","walkways-nature",0,"snow",.50,.81],
+  ["Шпревальд",26,"Бранденбург","walkways-nature",1,"water",.50,.81],
   ["Люнебургская пустошь",58,"Нижняя Саксония","german-nature-a",2,"wind",0.5,0.62],
-  ["Боденское озеро",112,"Баден-Вюртемберг","german-nature-b",0,"water",0.5],
-  ["Лорелей · долина Среднего Рейна",146,"Рейнланд-Пфальц","german-nature-b",1,"mist",0.5,0.43],
+  ["Боденское озеро",112,"Баден-Вюртемберг","walkways-nature",2,"water",.50,.81],
+  ["Лорелей · долина Среднего Рейна",146,"Рейнланд-Пфальц","walkways-nature",3,"mist",.50,.81],
   ["Берлин · Унтер-ден-Линден",34,"Берлин","berlin-streets-a",0,"wind",0.5],
   ["Берлин · Курфюрстендамм",64,"Берлин","berlin-streets-a",1,"lantern",0.54],
   ["Берлин · Фридрихштрассе",82,"Берлин","berlin-streets-b",0,"clouds",0.5],
@@ -62,12 +61,25 @@ export const destinations: readonly Place[]=[
   ["Мюнхен · пивоварня Spaten",154,"Бавария","munich-streets",2,"lantern",0.5,0.34],
   ["Москва · Останкинская телебашня",176,"Москва","moscow-landmarks",0,"night",0.5,0.29],
   ["Москва · ВДНХ",190,"Москва","moscow-landmarks",1,"water",0.5,0.45],
-  ["Москва · метро «Алексеевская»",204,"Москва","moscow-neighbourhood",0,"lantern",0.5],
+  ["Москва · метро «Алексеевская»",204,"Москва","alekseevskaya-rotunda",0,"lantern",0.5,0.72],
   ["Москва · Проспект Мира, 97",216,"Алексеевский район","prospekt-mira-97",0,"night",0.5,0.70],
   ["Москва · конная школа «Матадор»",184,"Лианозово · Алтуфьево","matador-altufyevo",0,"forest",0.5],
 ];
 export function findPlace(name:string) {
   return destinations.find(([title])=>title===name)??destinations[0];
+}
+
+type Ground=readonly [left:number,right:number,level:number];
+const groundByPlace:Partial<Record<number,Ground>>={
+  0:[27,73,88],2:[29,64,92],6:[29,71,95],7:[30,70,92],8:[29,71,93],9:[28,72,94],10:[28,72,95],
+  11:[29,69,92],13:[33,67,92],14:[28,72,93],15:[29,71,92],22:[25,65,94],24:[32,68,94],
+  26:[29,71,94],27:[33,67,94],28:[36,70,92],30:[32,70,93],31:[31,69,94],33:[28,70,93],34:[28,67,94],
+  35:[30,67,94],36:[29,71,93],37:[27,73,94],38:[35,70,93],39:[29,71,94],40:[29,71,93],
+  41:[27,70,92],44:[32,68,92],45:[27,73,94],46:[35,65,94],47:[38,64,94],48:[37,63,94],49:[41,73,94],
+  50:[25,75,93],51:[27,73,94],52:[28,72,91],
+};
+export function locationGround(place:Place):Ground {
+  return groundByPlace[destinations.indexOf(place)]??[27,73,92];
 }
 
 const classicRects=[
@@ -92,12 +104,12 @@ export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:bool
     return()=>observer.disconnect();
   },[]);
   if(source==="stable") return <div className="portrait-art home-meadow" ref={box}><img src={portraitStable} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
-  const portrait = source === "ruegen" ? ruegen : source === "koenigssee" ? koenigssee : source === "hainich" ? hainich : null;
-  if(source==="berghain"||source==="concert") return <div className="portrait-art full-portrait" data-location-art={source} ref={box}><img src={source==="concert"?concertImage:berghain.url} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
+  const portrait = source === "ruegen" ? ruegen : source === "hainich" ? hainich : null;
+  if(source==="berghain") return <div className="portrait-art full-portrait" data-location-art={source} ref={box}><img src={berghain.url} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
   const neighbourhood=source==="berlin-door"?[doorCathedral,1536,1024] as const:
     source==="berlin-marzahn"?[marzahnDoner,1448,1086] as const:null;
   const travel=travelArt[source as keyof typeof travelArt];
-  const [url,imageW,imageH,cell]=travel?[travel[0],travel[1],travel[2],atlasCell(travel[1],travel[2],travel[3],1,slot)]:neighbourhood?[...neighbourhood,atlasCell(neighbourhood[1],neighbourhood[2],2,1,slot)]:portrait?[portrait.url,portrait.width,portrait.height,atlasCell(portrait.width,portrait.height,3,1,slot)]:source==="winter"?[stableArt,1536,1024,[1033,548,465,408]]:
+  const [url,imageW,imageH,cell]=travel?[travel[0],travel[1],travel[2],atlasCell(travel[1],travel[2],travel[3],travel.length===5?travel[4]:1,slot)]:neighbourhood?[...neighbourhood,atlasCell(neighbourhood[1],neighbourhood[2],2,1,slot)]:portrait?[portrait.url,portrait.width,portrait.height,atlasCell(portrait.width,portrait.height,3,1,slot)]:source==="winter"?[stableArt,1536,1024,[1033,548,465,408]]:
     source==="classic"?[germanArt,1536,1024,classicRects[slot]]:
     source==="berlin"?[berlinArt,berlinSize[0],berlinSize[1],atlasCell(...berlinSize,3,2,slot)]:
     [landmarkArt,landmarkSize[0],landmarkSize[1],atlasCell(...landmarkSize,3,3,slot)];

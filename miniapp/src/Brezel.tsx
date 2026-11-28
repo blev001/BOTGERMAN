@@ -7,7 +7,7 @@ import {collection,lessonGate,rareGoals} from "./catalog";
 import {defaultNeeds,goalCounts,lessonTotals,useGame} from "./game-client";
 import {StudyPane} from "./study-pane";
 import {telegram} from "./telegram-host";
-import {lifeIndex, stages} from "./growth";
+import {lifeIndex,stageName,stages} from "./growth";
 import {PetCollectionPreview,adultGoals} from "./pet-collection";
 import {playCue,primeAudio,soundPreference} from "./retro-audio";
 import {previewCatalog} from "./study-data";
@@ -98,7 +98,7 @@ export default function Brezel() {
           {!data&&!session.error&&<p className="connection-status" role="status">Открываем конюшню…</p>}
           {data&&view==="Домик"&&(current!==null?<>
             <StableScene key={current} breed={current} horse={collection[current].name} location={location[0]} memory={memory.current}
-              talkOpen={talkOpen} onTalk={setTalkOpen} needs={data.game.care[current]??defaultNeeds()} inventory={data.game.inventory} skin={data.game.skins[current]??"classic"} growth={growth} growthLabel={stages[growth][1]} serverTime={data.serverTime}
+              talkOpen={talkOpen} onTalk={setTalkOpen} needs={data.game.care[current]??defaultNeeds()} inventory={data.game.inventory} skin={data.game.skins[current]??"classic"} growth={growth} growthLabel={stageName(current,growth)} serverTime={data.serverTime}
               droppings={data.game.mess?.[current+":"+data.game.location]??[]} readyForMess={data.game.readyForMess?.[current]??0}
               onDrop={(x,y)=>session.apply({op:"drop",x,y})}
               onCare={async(action,food)=>{telegram()?.HapticFeedback?.impactOccurred("light");return Boolean(await session.apply({op:"care",action,food}));}}/>
@@ -155,7 +155,7 @@ export default function Brezel() {
               </details>}
               <div className="collection-grid">{collection.map((entry,id)=>{
                 if(data.game.owned.includes(id))return null;
-                const secret=entry.special==="secret";
+                const secret=entry.hidden||entry.special==="secret";
                 const hasEgg=data.game.eggs.includes(id);
                 const goal=entry.special?rareGoals[id-30]:undefined;
                 const gate=goal?lessonGate(goal):0;
@@ -173,7 +173,7 @@ export default function Brezel() {
             <div className="level-strip"><div><strong>{data.study.exams}</strong><small>зачёты</small></div><div><strong>{data.study.streak}</strong><small>дни подряд</small></div><div><strong>{data.study.due}</strong><small>на повторение</small></div></div>
             <h3>Взросление{current!==null?" · "+collection[current].name.split(" · ")[0]:""}</h3>
             <ol className="achievement-list">
-              {stages.map(([count,label],i)=><li key={count} data-done={count<=growthPoints}><span aria-hidden="true">{growth===i?"◆":count<growthPoints?"✓":"◇"}</span><div><strong>{label}</strong><small>{count===0?"С рождения":`${Math.min(count,growthPoints)} / ${count} занятий`}</small></div></li>)}
+              {stages.map(([count],i)=><li key={count} data-done={count<=growthPoints}><span aria-hidden="true">{growth===i?"◆":count<growthPoints?"✓":"◇"}</span><div><strong>{stageName(current,i)}</strong><small>{count===0?"С рождения":`${Math.min(count,growthPoints)} / ${count} занятий`}</small></div></li>)}
             </ol>
             <h3>Достижения и награды</h3>
             <p className="rewards-explainer">За достижения получаешь яйца, за пройденные уроки открываются фоны. Всё появится в «Коллекции».</p>
@@ -183,7 +183,8 @@ export default function Brezel() {
               const count=goalCounts(data.game,data.study)[i];
               const required=lessonGate(goal);
               const done=count>=goal.target&&data.study.completed>=required;
-              return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":`${Math.min(count,goal.target)} из ${goal.target}${required?" · "+Math.min(data.study.completed,required)+"/"+required+" уроков":""}`}</small><small className="reward-hint">Награда · {goal.id==="secret"?"секретное яйцо":"яйцо «"+collection[30+i].name+"»"}</small></div></li>;
+              const entry=collection[30+i];
+              return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":`${Math.min(count,goal.target)} из ${goal.target}${required?" · "+Math.min(data.study.completed,required)+"/"+required+" уроков":""}`}</small><small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
             })}</ol>
             <label className="notify-setting"><span>Звуки игры</span><input type="checkbox" checked={soundOn} onChange={event=>{setSoundOn(soundPreference(event.currentTarget.checked));playCue("tap");}}/></label>
             <label className="notify-setting"><span>Напоминания об уходе</span><input type="checkbox" checked={data.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>

@@ -11,7 +11,7 @@ from app.course import LEVELS, LEVEL_ORDER
 from app.db import Database
 
 ORDINARY_PETS = 30
-PET_COUNT = 50
+PET_COUNT = 52
 GROWTH_THRESHOLDS = (0, 6, 18, 36, 60, 90, 126)
 TOTAL_LESSONS = sum(len(lessons) for lessons in LEVELS.values())
 LOCATION_THRESHOLDS = (0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 90, 102, 108, 120, 126, 144, 162, 180, 216, 48, 78, 96, 114, 132, 150, 168, 198, 156, 92, 104, 138, 36,
@@ -196,6 +196,8 @@ def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
         completed >= 48,
         completed >= 156,
         completed >= 204,
+        completed >= 72 and progress["perfectExams"] >= 8,
+        completed >= progress["total"] and progress["exams"] >= 36,
     )
     game["eggs"].extend(index for index, unlocked in enumerate(goals, ORDINARY_PETS) if unlocked and index not in present)
 
@@ -266,7 +268,7 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None
     pen = f"{key}:{game['location']}"
     if op == "drop":
         at_x, at_y = body.get("x"), body.get("y")
-        if type(at_x) not in (int, float) or type(at_y) not in (int, float) or not 9 <= at_x <= 91 or not 55 <= at_y <= 89:
+        if type(at_x) not in (int, float) or type(at_y) not in (int, float) or not 9 <= at_x <= 91 or not 55 <= at_y <= 96:
             raise GameError("Питомец сейчас не здесь.")
         needs = effective_needs(game["care"].get(key, initial_needs(at)), at)
         droppings = game["mess"].setdefault(pen, [])

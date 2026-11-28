@@ -1,16 +1,16 @@
-import {useState} from "react";
+import {useState,type CSSProperties} from "react";
 import {ages} from "./age-art";
 import {collection} from "./catalog";
 import {EggVisual} from "./egg-visual";
-import {stages} from "./growth";
+import {stageName,stages} from "./growth";
 import {petActions,type PetAction} from "./pet-actions";
 import {HorseMotion} from "./motion";
-import {destinations,LocationArt,LocationMotion} from "./places";
+import {destinations,locationGround,LocationArt,LocationMotion} from "./places";
 
 const groups = {
   "Движение":["look","walk","trot","gallop","prance","sidestep","call","play"],
   "Уход и отдых":["eat","graze","drink","pet","groom","stretch","scratch","rest","nap","roll","poop","clean"],
-  "Мимика и реакции":["sniff","nuzzle","shake","ears","tail","perk","curious","nod","blink","yawn","lick","talk","giggle","startle","happy","sad","worry","paw","victory"],
+  "Мимика и реакции":["sniff","nuzzle","shake","ears","tail","perk","curious","nod","blink","yawn","lick","talk","giggle","startle","happy","sad","worry","paw","victory","content","bashful","impatient","drowsy","proud","eager"],
 } as const satisfies Record<string,readonly PetAction[]>;
 export function AgePreview(){
   const [pet,setPet]=useState(2);
@@ -20,11 +20,12 @@ export function AgePreview(){
   const [location,setLocation]=useState(0);
   const [showJoints,setShowJoints]=useState(false);
   const place=destinations[location];
+  const [left,right,ground]=locationGround(place);
   return <main className="preview-review">
     <header><strong>Brezel</strong><h1>Взросление питомцев</h1></header>
     <label>Питомец<select value={pet} onChange={event=>setPet(Number(event.currentTarget.value))}>{collection.map((entry,id)=><option key={id} value={id}>{entry.name}{ages[id]?"":" · эскиз ожидается"}</option>)}</select></label>
     <label>Локация<select value={location} onChange={event=>setLocation(Number(event.currentTarget.value))}>{destinations.map(([name],id)=><option key={id} value={id}>{name}</option>)}</select></label>
-    <section className="review-stage">
+    <section className="review-stage" style={{"--ground-y":ground+"%","--origin-x":(left+right)/2+"%"} as CSSProperties}>
       <div className="scenery"><LocationArt place={place}/></div><LocationMotion place={place}/>
       <div className="review-actor"><HorseMotion index={pet} action={action} growth={stage} playback={playback} showJoints={showJoints}/></div>
     </section>
@@ -33,7 +34,7 @@ export function AgePreview(){
       <option value={1}>Обычная</option><option value={.5}>Половина скорости</option><option value={.25}>Четверть скорости</option>
     </select></label>
     <button className="soft-action" type="button" aria-pressed={showJoints} onClick={()=>setShowJoints(value=>!value)}>Показать суставы</button>
-    <div className="age-options">{stages.map(([,name],i)=><button className="soft-action" key={name} aria-pressed={stage===i} onClick={()=>setStage(i)}><HorseMotion index={pet} action="look" growth={i}/>{name}</button>)}</div>
+    <div className="age-options">{stages.map(([count],i)=><button className="soft-action" key={count} aria-pressed={stage===i} onClick={()=>setStage(i)}><HorseMotion index={pet} action="look" growth={i}/>{stageName(pet,i)}</button>)}</div>
     <div className="review-egg"><EggVisual index={pet} opening={false}/></div>
     <a href="brezel-preview.html">Открыть макет игры</a>
   </main>;

@@ -175,7 +175,7 @@ html,body{background:#463077;color:var(--ink)}
 .exercise-goal{margin:0;border-left:4px solid var(--accent);font-weight:850}
 .exercise-instructions{color:var(--muted)}
 .phone-preview .app-content .yard-ball{
-  position:absolute;bottom:10%;z-index:4;width:38px;height:38px;min-height:0;padding:0;
+  position:absolute;bottom:calc(100% - var(--ground-y,89%));z-index:4;width:38px;height:38px;min-height:0;padding:0;
   border:2px solid #6032ab;border-radius:50%;background:radial-gradient(circle at 29% 25%,#fff2e8 4%,#ffabc4 26%,#f05489 55%,#a137aa 100%);
   box-shadow:0 4px 0 #30203c5e;transform:translateX(-50%) rotate(var(--ball-spin,0deg));cursor:pointer
 }
