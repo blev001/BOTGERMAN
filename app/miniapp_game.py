@@ -11,7 +11,7 @@ from app.course import LEVELS, LEVEL_ORDER
 from app.db import Database
 
 ORDINARY_PETS = 30
-PET_COUNT = 47
+PET_COUNT = 50
 GROWTH_THRESHOLDS = (0, 6, 18, 36, 60, 90, 126)
 TOTAL_LESSONS = sum(len(lessons) for lessons in LEVELS.values())
 LOCATION_THRESHOLDS = (0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 90, 102, 108, 120, 126, 144, 162, 180, 216, 48, 78, 96, 114, 132, 150, 168, 198, 156, 92, 104, 138, 36,
@@ -193,6 +193,9 @@ def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
         completed >= 120,
         progress["exams"] >= 18,
         completed >= 192,
+        completed >= 48,
+        completed >= 156,
+        completed >= 204,
     )
     game["eggs"].extend(index for index, unlocked in enumerate(goals, ORDINARY_PETS) if unlocked and index not in present)
 

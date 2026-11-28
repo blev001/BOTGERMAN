@@ -14,6 +14,7 @@ const special={url:mangoDonkeyArt,...atlasMangoDonkey};
 export function horseArt(index:number,stage?:number) {
   const age=ages[index];
   if(stage!==undefined&&age?.cells[stage])return {atlas:age,slot:stage};
+  if(age?.egg)return {atlas:age,slot:0};
   const exotic=exoticSource(index);
   if(exotic)return {atlas:exotic[0],slot:exotic[1]};
   if(index<6)return {atlas:legacy,slot:index};

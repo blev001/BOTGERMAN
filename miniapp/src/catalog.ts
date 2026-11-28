@@ -61,6 +61,9 @@ const specialEntries: Entry[] = [
   {special:"curly",name:"Забайкальская кучерявая",coat:"red",mark:"waves",accent:"orange",description:"Крепкая тёмно-рыжая лошадь с завитками на шерсти и гриве. Любит, когда её расчёсывают."},
   {special:"skeleton",name:"Лошадь-скелет",coat:"gray",mark:"socks",accent:"yellow",description:"Дружелюбный костяной скакун. Движения копыт и повороты черепа хорошо видны даже на тёмной локации."},
   {special:"ghost",name:"Лошадь-призрак",coat:"blue",mark:"waves",accent:"purple",description:"Светящийся сиреневый скакун. Его грива колышется, а рядом на мгновение остаётся холодный свет."},
+  {special:"sivka",name:"Сивка-бурка",coat:"gray",mark:"dapples",accent:"yellow",description:"У сказочного коня серебристая масть, рыжие ноги и золотая звезда на лбу. Когда радуется, в гриве мелькают искры."},
+  {special:"fire-steed",name:"Огненный скакун",coat:"gray",mark:"blaze",accent:"orange",description:"Из-под гривы этого обсидианового скакуна вылетают угольки. На галопе огненный хвост тянется за ним."},
+  {special:"symbiont",name:"Конь-симбионт",coat:"blue",mark:"waves",accent:"cyan",description:"У этого коня чернильная шерсть и светящиеся прожилки. Пряди его живой гривы шевелятся, когда он прислушивается."},
 ];
 export const collection = [...ordinary,...specialEntries];
 export const rareGoals = [
@@ -81,6 +84,9 @@ export const rareGoals = [
   {id:"curly",target:120,label:"Пройти 120 уроков"},
   {id:"skeleton",target:18,label:"Сдать 18 недельных зачётов"},
   {id:"ghost",target:192,label:"Пройти 192 урока"},
+  {id:"sivka",target:48,label:"Пройти 48 уроков"},
+  {id:"fire-steed",target:156,label:"Пройти 156 уроков"},
+  {id:"symbiont",target:204,label:"Пройти 204 урока"},
 ] as const;
 
 export const lessonGate=(goal:typeof rareGoals[number])=>"lessons" in goal?goal.lessons:0;

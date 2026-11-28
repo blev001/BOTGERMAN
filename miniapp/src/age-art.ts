@@ -45,7 +45,11 @@ import age43 from "../art/ages/43.webp";
 import age44 from "../art/ages/44.webp";
 import age45 from "../art/ages/45.webp";
 import age46 from "../art/ages/46.webp";
-export type AgeAtlas={url:string;width:number;height:number;matte?:boolean;cells:readonly (readonly [number, number, number, number])[]};
+import age47 from "../art/ages/47.webp";
+import age48 from "../art/ages/48.webp";
+import age49 from "../art/ages/49.webp";
+type Cell=readonly [number,number,number,number];
+export type AgeAtlas={url:string;width:number;height:number;matte?:boolean;cells:readonly Cell[];egg?:Cell};
 export const ages:Partial<Record<number, AgeAtlas>>={
   0:{url:age0,width:1280,height:640,cells:[[35, 62, 252, 241], [340, 16, 255, 285], [651, 8, 280, 292], [984, 6, 271, 294], [17, 327, 277, 303], [330, 325, 289, 302], [643, 323, 310, 311]],matte:false},
   1:{url:age1,width:1280,height:640,cells:[[32, 22, 243, 282], [342, 8, 243, 296], [668, 6, 261, 295], [998, 5, 256, 296], [12, 325, 303, 304], [323, 323, 314, 306], [643, 323, 314, 310]],matte:false},
@@ -94,4 +98,7 @@ export const ages:Partial<Record<number, AgeAtlas>>={
   44:{url:age44,width:1280,height:640,cells:[[3, 3, 314, 314], [323, 3, 314, 314], [643, 3, 314, 314], [963, 3, 314, 314], [3, 323, 314, 314], [323, 323, 314, 314], [643, 323, 314, 314]],matte:true},
   45:{url:age45,width:1280,height:640,cells:[[47, 23, 233, 253], [355, 20, 235, 250], [670, 10, 248, 266], [1010, 5, 224, 277], [33, 330, 248, 275], [331, 328, 277, 279], [644, 323, 311, 285]],matte:false},
   46:{url:age46,width:1280,height:640,cells:[[21, 60, 260, 255], [336, 33, 252, 248], [658, 3, 255, 312], [968, 3, 269, 294], [3, 323, 280, 314], [323, 323, 287, 314], [643, 323, 306, 314]],matte:false},
+  47:{url:age47,width:1280,height:640,cells:[[61, 58, 197, 203], [368, 36, 224, 248], [683, 18, 233, 284], [988, 10, 263, 299], [27, 331, 266, 298], [338, 325, 284, 310], [645, 336, 310, 288]],egg:[1011, 343, 217, 274],matte:false},
+  48:{url:age48,width:1280,height:640,cells:[[64, 56, 191, 207], [385, 36, 189, 248], [686, 19, 228, 281], [994, 12, 252, 296], [34, 331, 252, 298], [338, 325, 283, 310], [645, 326, 310, 307]],egg:[1020, 357, 200, 246],matte:false},
+  49:{url:age49,width:1280,height:640,cells:[[60, 60, 199, 200], [376, 41, 207, 238], [672, 22, 256, 275], [980, 12, 279, 296], [25, 331, 269, 297], [334, 329, 292, 301], [645, 337, 310, 286]],egg:[1010, 352, 220, 256],matte:false},
 };

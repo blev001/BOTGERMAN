@@ -2,6 +2,7 @@ import {useEffect,useRef,type CSSProperties} from "react";
 import {clearMatte,loadSprite} from "./sprite-image";
 import { eggShellArt } from "./phone-art";
 import { eggCells, eggSize } from "./egg-layout";
+import {ages} from "./age-art";
 import {egg_a,egg_b,egg_c,egg_d,food,pet_extra,pet_exotic,pet_mule,pet_secret} from "./new-art";
 
 type Atlas = {url:string;width:number;height:number;matte?:boolean;cells:readonly (readonly [number,number,number,number])[]};
@@ -34,7 +35,8 @@ export function AtlasImage({atlas,index}:{atlas:Atlas;index:number}) {
 }
 const eggStart:Atlas={url:eggShellArt,width:eggSize[0],height:eggSize[1],cells:eggCells};
 export function EggVisual({index,opening}:{index:number;opening:boolean}) {
-  const [atlas,slot]=index<6?[eggStart,index]:index<18?[egg_a,index-6]:index<30?[egg_b,index-18]:index<39?[egg_c,index-30]:[egg_d,index-39];
+  const age=ages[index];
+  const [atlas,slot]=age?.egg?[{...age,cells:[age.egg]},0]:index<6?[eggStart,index]:index<18?[egg_a,index-6]:index<30?[egg_b,index-18]:index<39?[egg_c,index-30]:[egg_d,index-39];
   return <div className="egg-visual" data-opening={opening}><AtlasImage atlas={atlas} index={slot}/></div>;
 }
 export function exoticSource(index:number):[Atlas,number]|undefined {

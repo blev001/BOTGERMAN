@@ -203,7 +203,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(new_pet["game"]["growth"][str(first_egg)], 1)
         self.assertEqual(new_pet["game"]["growth"]["31"], 0)
 
-    async def test_berghain_and_final_character_gates(self):
+    async def test_berghain_and_lesson_reward_gates(self):
         from app.course import LEVELS
         from app.db import Database
 
@@ -215,11 +215,20 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         for lesson in lessons[:47]:
             await database.save_lesson_result(101, lesson, 3, 3, passed=True)
         await self.api("/api/game", {"op": "selectLocation", "location": 23}, expected=409)
+        self.assertNotIn(47, (await self.api("/api/game"))["game"]["eggs"])
         await database.save_lesson_result(101, lessons[47], 3, 3, passed=True)
         changed = await self.api("/api/game", {"op": "selectLocation", "location": 23})
         self.assertEqual(changed["game"]["location"], 23)
-        for lesson in lessons[48:-1]:
+        self.assertIn(47, changed["game"]["eggs"])
+        unlocked = await self.api("/api/game", {"op": "hatch", "pet": 47})
+        self.assertIn(47, unlocked["game"]["owned"])
+        for completed, lesson in enumerate(lessons[48:-1], start=49):
+            if completed in (156, 204):
+                pet = 48 if completed == 156 else 49
+                self.assertNotIn(pet, (await self.api("/api/game"))["game"]["eggs"])
             await database.save_lesson_result(101, lesson, 3, 3, passed=True)
+            if completed in (156, 204):
+                self.assertIn(pet, (await self.api("/api/game"))["game"]["eggs"])
         state = await self.api("/api/game")
         self.assertNotIn(38, state["game"]["eggs"])
         await database.save_lesson_result(101, lessons[-1], 3, 3, passed=True)

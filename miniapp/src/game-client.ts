@@ -56,7 +56,7 @@ function demoSave(state:Snapshot) {
 }
 export function goalCounts(game:Game,study:StudyProgress) {
   const n=study.completed;
-  return [study.perfectExams,game.foods.length,game.cleans,game.balls,game.drinks,n,game.grooms,n,n,n,n,n,n,n,n,study.exams,n];
+  return [study.perfectExams,game.foods.length,game.cleans,game.balls,game.drinks,n,game.grooms,n,n,n,n,n,n,n,n,study.exams,n,n,n,n];
 }
 function demoRewards(state:Snapshot) {
   const {game,study}=state;

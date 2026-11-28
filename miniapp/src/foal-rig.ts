@@ -106,9 +106,11 @@ function articulation(rig:Rig,state:MotionState,action:string,motion:ReturnType<
   const head=clamp(pitch*.51+Math.sin(phase-.48)*headMovement+take.head*.61,-17,22)*(young?.84:1);
   const earGain=rig.special==="donkey"?1.65:rig.special==="mule"?1.23:1;
   const ear=earGain*(take.ear+Math.sin(phase*(sleepingTouch?6:1.71)-1.26)*(sleepingTouch||action==="ears"||action==="perk"?6:2.5));
-  const tailAngle=Math.sin(phase*.82-1.1)*tail+take.tail;
+  const fiery=rig.special==="fire-steed",symbiont=rig.special==="symbiont";
+  const ripples=fiery||symbiont?Math.sin(phase*1.58-.68)*(fiery?3.6:2.8):0;
+  const tailAngle=Math.sin(phase*.82-1.1)*tail+take.tail+ripples;
   const wing=Math.sin(phase*.72-.45)*(action==="gallop"||action==="play"?12:4)+take.wing;
-  const pose={rootY,flight:take.flight*(1-sleep),body,neck,head,ear,tail:tailAngle,wing,mane:Math.sin(phase*.76-1.44)*mane,legs:[] as LegPose[]};
+  const pose={rootY,flight:take.flight*(1-sleep),body,neck,head,ear,tail:tailAngle,wing,mane:Math.sin(phase*.76-1.44)*mane+ripples,legs:[] as LegPose[]};
   const previous=state.pose;
   if(previous){
     const mixAngles=1-Math.exp(-dt/46);
@@ -145,6 +147,19 @@ function drawJoints(ctx:CanvasRenderingContext2D,groups:readonly {color:string;p
       ctx.beginPath();ctx.arc(x,y,1.65,0,Math.PI*2);
       ctx.strokeStyle="#241b30";ctx.stroke();ctx.fill();
     }
+  }
+  ctx.restore();
+}
+
+function paintSparks(ctx:CanvasRenderingContext2D,origin:Point,phase:number,charge:number,fire:boolean){
+  ctx.save();
+  for(let i=0;i<3;i++){
+    const time=phase/(Math.PI*2)+i*.32;
+    const age=time-Math.floor(time);
+    const x=origin[0]-(4+i*2)*age,y=origin[1]-(4+charge*9)*age;
+    ctx.globalAlpha=Math.sin(age*Math.PI)*(fire?.83:.65);
+    ctx.fillStyle=i===0?"#fff0a6":fire?"#fd873d":"#efbf61";
+    ctx.fillRect(Math.round(x),Math.round(y),i===0?2:1,i===0?2:1);
   }
   ctx.restore();
 }
@@ -205,6 +220,11 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
     return {x:X+dx,y:dy+(worldY>floor-2?floor-2*Math.exp((floor-2-worldY)/2):worldY)};
   });
   drawMesh(ctx,rig.mesh,points,rig.texture,overlay,rig.frame);
+  const fire=rig.special==="fire-steed";
+  if(sleepPose<.2&&(fire||rig.special==="sivka"&&(action==="happy"||action==="victory"))){
+    const [x,y]=fire?aroundBody(aroundTail([rig.tail[0]-rig.height*.13,rig.tail[1]])):aroundBody(aroundNeck(rig.poll));
+    paintSparks(ctx,[x+dx,y+dy+pose.rootY+pose.flight],phase,fire&&motion.stride>4?1:0,fire);
+  }
   if(showJoints){
     const muzzle:Point=rig.face.mouth?[rig.face.mouth.x,rig.face.mouth.y]:[rig.poll[0]+rig.height*.18,rig.poll[1]+rig.height*.09];
     const headPoint=(point:Point)=>aroundBody(aroundNeck(aroundPoll(point)));
