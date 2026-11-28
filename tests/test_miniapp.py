@@ -204,7 +204,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         fed = await self.api(game_path, {"op": "care", "action": "feed", "food": "hay"})
         self.assertNotIn(31, fed["game"]["eggs"])
         self.assertIsNone((await self.api(game_path, user=102))["game"]["active"])
-        started = await self.api(study_path, {"op": "start", "mode": "course"})
+        started = await self.api(study_path, {"op": "start", "mode": "daily"})
         quiz = started["study"]
         self.assertEqual(quiz["card"]["kind"], "choice")
         self.assertEqual(len(quiz["intro"]["examples"]), 2)
@@ -265,6 +265,47 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
                 self.assertGreater(len(card["wordBank"]), 2)
             else:
                 self.assertNotIn("wordBank", card)
+
+    async def test_daily_study_resumes_recall_then_grants_food_once(self):
+        from datetime import date, timedelta
+
+        from app import cards
+        from app.course import LEVELS
+        from app.db import Database
+        from app.miniapp import user_day
+        from app.miniapp_study import lesson_cards
+
+        game_path, path = "/api/game", "/api/study"
+        initial = await self.api(game_path)
+        await self.api(game_path, {"op": "hatch", "pet": initial["game"]["eggs"][0]})
+        db = Database(self.settings.db_path)
+        await db.connect()
+        self.addAsyncCleanup(db.close)
+        first_lesson = LEVELS["A1"][0]["id"]
+        review_id = next(uid for uid in lesson_cards(first_lesson) if cards.card(uid)["kind"] == "choice")
+        yesterday = (date.fromisoformat(user_day(await db.get_user(101))) - timedelta(days=1)).isoformat()
+        await db.record_answer(101, review_id, False, yesterday)
+        start = {"op": "start", "mode": "daily"}
+        review = (await self.api(path, start))["study"]
+        self.assertTrue(review["daily"])
+        self.assertFalse(review["dailyLast"])
+        self.assertEqual(review["kind"], "review")
+        self.assertEqual((await self.api(path, start))["study"]["id"], review["id"])
+        await self.api(path, {"op": "answer", "id": review["id"], "position": 0, "answer": cards.card(review_id)["answer"]})
+        midway = await self.api(game_path)
+        self.assertTrue(midway["study"]["dailyReviewDone"])
+        self.assertEqual(midway["game"]["inventory"]["carrot"], 0)
+        lesson = (await self.api(path, start))["study"]
+        self.assertTrue(lesson["dailyLast"])
+        for position, answer in ((0, 0), (1, 1), (2, "Guten Morgen!")):
+            response = await self.api(path, {"op": "answer", "id": lesson["id"], "position": position, "answer": answer})
+        self.assertEqual(response["study"]["reward"]["foods"], ["carrot"])
+        await self.api(path, start, expected=409)
+        self.assertTrue((await self.api(game_path))["study"]["dailyComplete"])
+        repeated = (await self.api(path, {"op": "start", "mode": "lesson", "lesson": first_lesson}))["study"]
+        for position, answer in ((0, 0), (1, 1), (2, "Guten Morgen!")):
+            await self.api(path, {"op": "answer", "id": repeated["id"], "position": position, "answer": answer})
+        self.assertEqual((await self.api(game_path))["game"]["inventory"]["carrot"], 1)
 
     async def test_study_answer_can_retry_after_database_failure(self):
         from unittest.mock import patch

@@ -72,30 +72,55 @@ async def save_study(database: Database, telegram_id: int, quiz: dict, *, commit
         await database.db.commit()
 
 
+async def review_cards(database: Database, telegram_id: int, today: str, limit: int) -> tuple[list[str], dict]:
+    ids = []
+    custom = {}
+    for uid in await database.review_ids(telegram_id, limit, today):
+        if cards.card(uid) is not None:
+            ids.append(uid)
+        elif uid.startswith("p.") and uid[2:].isdigit():
+            phrase = await database.get_phrase(telegram_id, int(uid[2:]))
+            if phrase is not None:
+                custom[uid] = cards.phrase_card(phrase)
+                ids.append(uid)
+    return ids, custom
+
+
 async def start_study(database: Database, user: dict, mode: str, today: str, *,
     requested_lesson: str | None = None, requested_level: str | None = None,
     requested_week: int | None = None, difficulty: str = "guided",
+    daily_reviewed: bool = False, recall_index: int = 0,
 ) -> dict:
     telegram_id = user["telegram_id"]
     level = level_name(user.get("level"))
     lesson = None
     week = None
     custom = {}
+    daily = {}
     if difficulty not in DIFFICULTIES:
         raise StudyError("Выбери режим занятия.")
     if requested_level is not None and requested_level not in LEVELS:
         raise StudyError("Выбери уровень A1, A2 или B1.")
-    if mode == "review":
+    if mode == "daily":
+        done = await database.done_lesson_ids(telegram_id)
+        selected = requested_level or level
+        offset = LEVEL_ORDER.index(selected)
+        ordered = [item["id"] for candidate in (*LEVEL_ORDER[offset:], *LEVEL_ORDER[:offset]) for item in LEVELS[candidate]]
+        next_lesson = next((uid for uid in ordered if uid not in done), None)
+        ids, custom = ([], {}) if daily_reviewed else await review_cards(database, telegram_id, today, 3)
+        if ids:
+            kind = "review"
+        else:
+            kind = "lesson"
+            course_order = [item["id"] for candidate in LEVEL_ORDER for item in LEVELS[candidate]]
+            lesson = next_lesson or course_order[recall_index % len(course_order)]
+            level = BY_ID[lesson]["level"]
+            if next_lesson is None:
+                difficulty = "independent"
+        daily = {"dailyDay": today, "dailyLast": kind == "lesson" or next_lesson is None}
+    elif mode == "review":
         kind = "review"
-        ids = []
-        for uid in await database.review_ids(telegram_id, 5, today):
-            if cards.card(uid) is not None:
-                ids.append(uid)
-            elif uid.startswith("p.") and uid[2:].isdigit():
-                phrase = await database.get_phrase(telegram_id, int(uid[2:]))
-                if phrase is not None:
-                    custom[uid] = cards.phrase_card(phrase)
-                    ids.append(uid)
+        ids, custom = await review_cards(database, telegram_id, today, 5)
         if not ids:
             raise StudyError("На сегодня повторений нет.")
     elif mode == "lesson":
@@ -136,6 +161,7 @@ async def start_study(database: Database, user: dict, mode: str, today: str, *,
         "id": secrets.token_urlsafe(15), "kind": kind, "level": level, "week": week, "lesson": lesson,
         "cards": ids, "custom": custom, "position": 0, "score": 0, "feedback": None,
         "difficulty": difficulty, "mistakes": [], "change_level": mode == "course",
+        **daily,
     }
 
 
@@ -186,6 +212,8 @@ def study_view(quiz: dict | None) -> dict | None:
         result["intro"] = lesson_guide(quiz["lesson"])
     if complete and "reward" in quiz:
         result["reward"] = quiz["reward"]
+    if "dailyDay" in quiz:
+        result.update(daily=True, dailyLast=quiz["dailyLast"])
     if not complete:
         item = quiz_card(quiz, ids[index])
         if item is not None:

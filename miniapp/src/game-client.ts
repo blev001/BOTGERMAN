@@ -18,11 +18,11 @@ const todayKey=()=>new Date().toLocaleDateString("en-CA");
 export type CareAction = "feed"|"play"|"pet"|"drink"|"clean"|"wash"|"groom"|"sleep"|"wake"|"walk"|"checkup";
 export type Dropping = {id:number;x:number;y:number};
 export type Needs = {satiety:number;mood:number;hydration:number;hygiene:number;energy:number;at:number;sleepUntil:number};
-export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;completedIds?:string[];passedWeeks?:Record<string,number[]>};
+export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;completedIds?:string[];passedWeeks?:Record<string,number[]>;dailyComplete?:boolean;dailyReviewDone?:boolean};
 export type Game = {
   owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;
   care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
-  foodBoosts?:Partial<Record<number,FoodBoost>>;foodStudyDay?:string;foodStudyDays?:number;lastRestock?:string;
+  foodBoosts?:Partial<Record<number,FoodBoost>>;foodStudyDay?:string;foodStudyDays?:number;dailyReviewDay?:string;lastRestock?:string;
 };
 export type Snapshot = {game:Game;study:StudyProgress;notifications:boolean;serverTime:number};
 type Operation =
@@ -81,6 +81,8 @@ export function goalCounts(game:Game,study:StudyProgress) {
 function demoRewards(state:Snapshot) {
   const {game,study}=state;
   const today=todayKey();
+  study.dailyComplete=game.foodStudyDay===today;
+  study.dailyReviewDone=game.dailyReviewDay===today;
   if(game.lastRestock!==today){
     game.inventory.hay=Math.max(game.inventory.hay,3);
     game.lastRestock=today;
@@ -204,7 +206,8 @@ export function useGame() {
     const pet=game.active;
     const today=todayKey();
     const reward:StudyReward={foods:[],growth:0,pet,multiplier:1};
-    if(lesson.kind!=="exam"&&game.foodStudyDay!==today){
+    if(lesson.daily&&lesson.kind==="review")game.dailyReviewDay=today;
+    if(lesson.daily&&lesson.dailyLast&&game.foodStudyDay!==today){
       game.foodStudyDay=today;
       game.foodStudyDays=(game.foodStudyDays??0)+1;
       for(const food of Object.keys(foodRewards) as Treat[]){

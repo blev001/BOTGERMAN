@@ -5,7 +5,7 @@ declare const __BREZEL_PREVIEW__:boolean;
 export const levels=["A1","A2","B1"] as const;
 export type Level=typeof levels[number];
 export type Difficulty="guided"|"independent";
-export type Mode="course"|"lesson"|"exam"|"review";
+export type Mode="daily"|"course"|"lesson"|"exam"|"review";
 export type Card={kind:"choice"|"type"|"dictation"|"order";prompt:string;instruction:string;scene:string;speaker:string;goal:string;options:string[];listen:string;hint:string;wordBank?:string[]};
 export type Intro={scene:string;opening:string;rule:string;application:string;examples:{de:string;ru:string}[]};
 export type Feedback={correct:boolean;sample:string;comment:string;language?:string;prompt?:string;answer?:string;reply?:string};
@@ -15,6 +15,7 @@ export type Lesson={
   week?:number|null;difficulty?:Difficulty;position:number;total:number;score:number;ended:boolean;
   passed:boolean;title:string;card:Card|null;feedback:Feedback|null;mistakes?:Feedback[];
   reward?:StudyReward;
+  daily?:boolean;dailyLast?:boolean;
 };
 export type Catalog={levels:typeof curriculum;completed:string[];exams:Record<string,number[]>};
 type PreviewCard=Card&{correct:number|string|string[];ruleFeedback:string;reply:string};
@@ -26,8 +27,18 @@ export function previewCatalog(study:StudyProgress):Catalog {
   const ids=curriculum.flatMap(level=>level.weeks.flatMap(week=>week.lessons.map(lesson=>lesson.id)));
   return {levels:curriculum,completed:study.completedIds??ids.slice(0,study.completed),exams:study.passedWeeks??{}};
 }
-export function previewStart(catalog:Catalog,mode:Mode,level:Level,difficulty:Difficulty,key?:string,week?:number):Lesson|undefined{
+export function previewStart(catalog:Catalog,mode:Mode,level:Level,difficulty:Difficulty,key?:string,week?:number,daily?:{review:boolean;recallIndex:number}):Lesson|undefined{
   if(!__BREZEL_PREVIEW__)throw Error("Открой Brezel из чата с ботом Telegram.");
+  if(mode==="daily"){
+    const offset=levels.indexOf(level);
+    const ordered=[...levels.slice(offset),...levels.slice(0,offset)].flatMap(candidate=>
+      catalog.levels.find(item=>item.level===candidate)?.weeks.flatMap(group=>group.lessons.map(lesson=>({id:lesson.id,level:candidate})))??[]);
+    const unlearned=ordered.find(lesson=>!catalog.completed.includes(lesson.id));
+    const target=unlearned??ordered[(daily?.recallIndex??0)%ordered.length];
+    const lesson=daily?.review?previewStart(catalog,"review",level,difficulty)
+      :target&&previewStart(catalog,"lesson",target.level,unlearned?difficulty:"independent",target.id);
+    return lesson?{...lesson,daily:true,dailyLast:!daily?.review||!unlearned}:undefined;
+  }
   const structure=catalog.levels.find(item=>item.level===level);
   const weeks=structure?.weeks??[];
   const completed=new Set(catalog.completed);

@@ -33,6 +33,11 @@ html,body{background:#463077;color:var(--ink)}
 .primary-action small{color:inherit;opacity:.86}
 .next-reward{display:grid;gap:3px;margin:0;padding:9px 12px;background:var(--tile);border-radius:12px;color:var(--muted);font-size:12px;line-height:1.4}
 .next-reward strong{color:var(--ink);font-size:13px}
+.daily-study{display:grid;gap:6px;color:var(--muted)}
+.daily-study small{font-size:12px}
+.celebration{max-height:min(76dvh,600px);overflow:auto;text-align:center}
+.celebration ul{width:100%;box-sizing:border-box;display:grid;gap:6px;margin:2px 0;padding:0;list-style:none;text-align:left}
+.celebration li{padding:8px 12px;border-radius:9px;background:var(--tile);color:var(--ink);font-size:13px;font-weight:750}
 .growth-bonus{margin:0;padding:8px 10px;border-radius:10px;background:var(--sky);color:var(--ink);font-size:12px;font-weight:750}
 .feed-explainer{flex-basis:100%;margin:0;padding:2px 4px;color:var(--muted);font-size:12px;line-height:1.4}
 .phone-preview .feed-menu button{flex-basis:45%;display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left}

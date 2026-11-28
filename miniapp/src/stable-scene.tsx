@@ -312,7 +312,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       <button type="button" disabled={sleeping||!localDroppings.length} onClick={()=>interact("clean")}><i className="care-icon" data-icon="clean" aria-hidden="true">✦</i>Убрать{localDroppings.length>0&&<b aria-label={String(localDroppings.length)}>{localDroppings.length}</b>}</button>
     </div>
     {feedMenu&&<div className="feed-menu" role="group" aria-label="Корм и лакомства">
-      <p className="feed-explainer">Первый успешный урок или повторение за день приносит угощение. Угощение ускоряет рост на {foodBoostUses} занятия.</p>
+      <p className="feed-explainer">Выполни «Занятие на сегодня» в учебнике, чтобы заработать угощение. Оно ускоряет рост на {foodBoostUses} занятия.</p>
       {(["hay",...treatIds] as Food[]).map(id=>{
         const count = inventory[id];
         const reward=id==="hay"?null:foodRewards[id];

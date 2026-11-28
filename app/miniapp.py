@@ -290,6 +290,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             progress = await study_progress(database, profile, now)
             game, notifications = await read_game(database, telegram_id)
             day = local_now(profile, now).date().isoformat()
+            progress["dailyComplete"] = game["foodStudyDay"] == day
+            progress["dailyReviewDone"] = game["dailyReviewDay"] == day
             refresh_rewards(game, progress, day)
             if request.method == "POST":
                 if body.get("op") == "notify":
@@ -335,13 +337,23 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                     requested_lesson, requested_level = body.get("lesson"), body.get("level")
                     requested_week = body.get("week")
                     difficulty = body.get("difficulty", "guided")
-                    if (mode not in ("course", "review", "lesson", "exam") or not isinstance(difficulty, str)
+                    if (mode not in ("daily", "course", "review", "lesson", "exam") or not isinstance(difficulty, str)
                         or requested_lesson is not None and not isinstance(requested_lesson, str)
                         or requested_level is not None and not isinstance(requested_level, str)
                         or requested_week is not None and type(requested_week) is not int):
                         raise StudyError("Выбери занятие.")
+                    options = {}
+                    if mode == "daily":
+                        game, _ = await read_game(database, telegram_id)
+                        if game["foodStudyDay"] == today:
+                            raise StudyError("Занятие на сегодня уже выполнено. Следующее будет завтра.")
+                        if quiz and quiz.get("dailyDay") == today and quiz["position"] < len(quiz["cards"]):
+                            return web.json_response({"study": study_view(quiz)}, headers={"Cache-Control": "no-store"})
+                        options = {"daily_reviewed": game["dailyReviewDay"] == today,
+                                   "recall_index": game["foodStudyDays"]}
                     quiz = await start_study(database, profile, mode, today, requested_lesson=requested_lesson,
-                                             requested_level=requested_level, requested_week=requested_week, difficulty=difficulty)
+                                             requested_level=requested_level, requested_week=requested_week,
+                                             difficulty=difficulty, **options)
                     await save_study(database, telegram_id, quiz)
                 elif body.get("op") == "answer":
                     if not quiz or body.get("id") != quiz["id"] or type(body.get("position")) is not int or body["position"] != quiz["position"]:
@@ -359,7 +371,11 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                             key = str(pet)
                             before = game["growth"].get(key, 0)
                             boost = game["foodBoosts"].get(key)
-                            earned = credit_food(game, quiz["kind"], today)
+                            daily = quiz.get("dailyDay") == today
+                            reviewed = daily and quiz["kind"] == "review"
+                            if reviewed:
+                                game["dailyReviewDay"] = today
+                            earned = credit_food(game, quiz["kind"], today) if daily and quiz["dailyLast"] else []
                             credited = credit_activity(game, quiz["kind"], credit, today)
                             grown = game["growth"].get(key, 0) - before
                             if earned or grown:
@@ -367,7 +383,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                                     "foods": earned, "growth": grown, "pet": pet,
                                     "multiplier": FOOD_REWARDS[boost["food"]][1] if boost and grown else 1,
                                 }
-                            if earned or credited:
+                            if earned or credited or reviewed:
                                 await save_game(answers, telegram_id, game, notifications, commit=False)
                         await save_study(answers, telegram_id, quiz, commit=False)
                         await answers.db.commit()

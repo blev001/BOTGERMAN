@@ -55,6 +55,8 @@ class StudyProgress(TypedDict):
     perfectExams: int
     due: int
     streak: int
+    dailyComplete: bool
+    dailyReviewDone: bool
 
 
 class FoodBoost(TypedDict):
@@ -88,6 +90,7 @@ class Game(TypedDict):
     foodBoosts: dict[str, FoodBoost]
     foodStudyDay: str
     foodStudyDays: int
+    dailyReviewDay: str
 
 
 async def init_game_tables(database: Database) -> None:
@@ -132,6 +135,8 @@ async def study_progress(database: Database, user: dict, at: int) -> StudyProgre
         "perfectExams": sum(score["total"] > 0 and score["score"] >= score["total"] for score in scores),
         "due": await database.review_count(telegram_id, local_now(user, at).date().isoformat()),
         "streak": user.get("streak", 0),
+        "dailyComplete": False,
+        "dailyReviewDone": False,
     }
 
 
@@ -140,7 +145,7 @@ def new_game() -> Game:
         "owned": [], "eggs": [secrets.randbelow(ORDINARY_PETS)], "active": None, "location": 0,
         "skins": {}, "care": {}, "growth": {}, "mastery": {}, "mentor": None, "mentorDay": "", "growthDay": "", "growthCredits": [], "mess": {}, "readyForMess": {}, "foods": [], "cleans": 0, "balls": 0, "drinks": 0, "grooms": 0, "sleeps": 0,
         "inventory": {food: 3 if food == "hay" else 0 for food in FOODS}, "lastRestock": "",
-        "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0,
+        "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0, "dailyReviewDay": "",
     }
 
 
@@ -392,6 +397,7 @@ async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
     state.setdefault("foodBoosts", {})
     state.setdefault("foodStudyDay", "")
     state.setdefault("foodStudyDays", 0)
+    state.setdefault("dailyReviewDay", "")
     return state, bool(row["notifications"])
 
 
