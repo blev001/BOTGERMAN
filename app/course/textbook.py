@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from random import Random
+
 from app.course import BY_ID
 from app.course.textbook_notes import APPLICATION_NOTES
 from app.course.weekly_scenes import SCENES
@@ -52,6 +54,14 @@ def exercise_view(card: dict) -> dict:
             prompt = "Вырази эту мысль по-немецки"
             goal = card["ru"]
         instruction = "Напиши ответ по-немецки."
+    words = card.get("de", "").split() if kind == "type" else []
+    word_bank = []
+    if 2 <= len(words) <= 12:
+        used = {word.casefold().strip(".,!?;:") for word in words}
+        distractors = [word for word in ("heute", "bitte", "schon", "dort", "jetzt") if word not in used]
+        rng = Random(uid)
+        word_bank = words + rng.sample(distractors, min(2, len(distractors)))
+        rng.shuffle(word_bank)
     return {
         "kind": kind,
         "prompt": prompt,
@@ -60,6 +70,7 @@ def exercise_view(card: dict) -> dict:
         "speaker": speaker,
         "goal": goal,
         "options": card.get("options", card.get("shuffled", [])),
+        **({"wordBank": word_bank} if word_bank else {}),
         "listen": listen,
         "hint": "" if kind == "dictation" else card.get("rule") or card.get("why_ru", ""),
     }

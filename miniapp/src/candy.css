@@ -125,7 +125,10 @@ html,body{background:#463077;color:var(--ink)}
 .reaction-icon{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;color:var(--cream);background:var(--accent);flex:none}
 .card-status{font-size:12px;font-weight:950}
 .exercise-prompt{white-space:pre-line;font-weight:850}
-.choice-answer{text-align:left}
+.choice-grid{display:grid;gap:8px}
+.choice-answer{text-align:left;min-height:44px}
+.choice-answer[aria-pressed="true"]{background:var(--sky);border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.letter-tray>.soft-action{min-width:40px;padding-inline:8px;font-weight:900}
 .exercise-hint,.ordered-words{padding:8px;border:1px dashed var(--stroke);border-radius:9px}
 .mistake{margin:6px 0;padding:6px;border-left:3px solid var(--coral)}
 .reward-hint{color:var(--ink)!important;font-weight:850}

@@ -6,7 +6,7 @@ export const levels=["A1","A2","B1"] as const;
 export type Level=typeof levels[number];
 export type Difficulty="guided"|"independent";
 export type Mode="course"|"lesson"|"exam"|"review";
-export type Card={kind:"choice"|"type"|"dictation"|"order";prompt:string;instruction:string;scene:string;speaker:string;goal:string;options:string[];listen:string;hint:string};
+export type Card={kind:"choice"|"type"|"dictation"|"order";prompt:string;instruction:string;scene:string;speaker:string;goal:string;options:string[];listen:string;hint:string;wordBank?:string[]};
 export type Intro={scene:string;opening:string;rule:string;application:string;examples:{de:string;ru:string}[]};
 export type Feedback={correct:boolean;sample:string;comment:string;language?:string;prompt?:string;answer?:string;reply?:string};
 export type Lesson={
@@ -17,6 +17,7 @@ export type Lesson={
 export type Catalog={levels:typeof curriculum;completed:string[];exams:Record<string,number[]>};
 type PreviewCard=Card&{correct:number|string|string[];ruleFeedback:string;reply:string};
 type PreviewUnit={intro?:Intro;cards:PreviewCard[]};
+const previewCard=(card:PreviewCard,guided:boolean):Card=>guided?card:{...card,hint:"",wordBank:undefined};
 declare function require(path:string):Record<string,PreviewUnit>;
 const previewLessons=__BREZEL_PREVIEW__?require("./preview-lessons.json"):{};
 export function previewCatalog(study:StudyProgress):Catalog {
@@ -38,7 +39,7 @@ export function previewStart(catalog:Catalog,mode:Mode,level:Level,difficulty:Di
   if(!unit)return;
   const kind=mode==="review"?"review":examWeek===undefined?"lesson":"exam";
   return {id,kind,level,lessonId:kind==="lesson"?id:null,week:examWeek,difficulty,
-    position:0,total:unit.cards.length,score:0,ended:false,passed:false,card:difficulty==="guided"&&kind!=="exam"?unit.cards[0]:{...unit.cards[0],hint:""},feedback:null,mistakes:[],
+    position:0,total:unit.cards.length,score:0,ended:false,passed:false,card:previewCard(unit.cards[0],difficulty==="guided"&&kind!=="exam"),feedback:null,mistakes:[],
     title:kind==="review"?"Повторение":kind==="exam"?"Зачёт · Неделя "+examWeek:info?.title??"Немецкий",
     intro:difficulty==="guided"&&kind==="lesson"?unit.intro:null};
 }
@@ -57,5 +58,5 @@ export function previewAnswer(lesson:Lesson,value:number|string|number[]):Lesson
     answer:typeof selected==="number"?question.options[selected]:selected,reply:correct?question.reply:""};
   const mistakes=correct?lesson.mistakes:[...(lesson.mistakes??[]),feedback];
   const passed=ended&&(lesson.kind==="lesson"?correct&&score>=2:score>=Math.ceil(lesson.total*.75));
-  return {...lesson,position,score,ended,passed,mistakes,feedback,card:unit.cards[position]?(lesson.difficulty==="guided"&&lesson.kind!=="exam"?unit.cards[position]:{...unit.cards[position],hint:""}):null};
+  return {...lesson,position,score,ended,passed,mistakes,feedback,card:unit.cards[position]?previewCard(unit.cards[position],lesson.difficulty==="guided"&&lesson.kind!=="exam"):null};
 }

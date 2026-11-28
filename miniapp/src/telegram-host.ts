@@ -4,7 +4,7 @@ type Host = {
   initData?:string;
   MainButton?:HostButton;
   BackButton?:Omit<HostButton,"setText">;
-  HapticFeedback?:{impactOccurred:(style:"light"|"medium"|"heavy")=>void;notificationOccurred:(kind:"success"|"error"|"warning")=>void};
+  HapticFeedback?:{impactOccurred:(style:"light"|"medium"|"heavy")=>void;notificationOccurred:(kind:"success"|"error"|"warning")=>void;selectionChanged?:()=>void};
   requestWriteAccess?:(callback:(allowed:boolean)=>void)=>void;
   ready?:()=>void;expand?:()=>void;onEvent?:(event:string,handler:()=>void)=>void;
   viewportStableHeight?:number;safeAreaInset?:Insets;contentSafeAreaInset?:Insets;colorScheme?:"light"|"dark";

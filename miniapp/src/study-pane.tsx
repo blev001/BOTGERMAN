@@ -7,7 +7,7 @@ import {telegram} from "./telegram-host";
 
 type Response={study:Lesson|null};
 const levelLabels:Record<Level,string>={A1:"Основы",A2:"Повседневность",B1:"Общение"};
-const cardLabels={choice:"Понять смысл",type:"Ответить своими словами",dictation:"Диктант",order:"Собрать фразу"};
+const cardLabels={choice:"Понять смысл",type:"Ответить по-немецки",dictation:"Диктант",order:"Собрать фразу"};
 type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;onFinish:(lesson:Lesson)=>void};
 export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
   const [lesson,setLesson]=useState<Lesson|null>(null);
@@ -20,6 +20,8 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
   const [loading,setLoading]=useState(live);
   const [error,setError]=useState("");
   const [chosen,setChosen]=useState<number[]>([]);
+  const [choice,setChoice]=useState<number|null>(null);
+  const [keyboard,setKeyboard]=useState(false);
   const [answer,setAnswer]=useState("");
   const [showFeedback,setShowFeedback]=useState(false);
   const [hint,setHint]=useState(false);
@@ -27,6 +29,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
   const [showGuide,setShowGuide]=useState(false);
   const busy=useRef(false);
   const section=useRef<HTMLElement>(null);
+  const answerInput=useRef<HTMLInputElement>(null);
   const refreshCatalog=()=>request<Catalog>("/api/study?catalog=1").then(setCatalog).catch(()=>{});
 
   useEffect(()=>{
@@ -40,7 +43,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
   useEffect(()=>{if(!live)setCatalog(previewCatalog(progress));},[live,progress]);
   useEffect(()=>{section.current?.scrollIntoView({block:"start"});},[lesson?.id,showFeedback]);
   function resetView(){
-    setShowFeedback(false);setAnswer("");setChosen([]);setHint(false);setIntroRead(false);setShowGuide(false);setError("");
+    setShowFeedback(false);setAnswer("");setChosen([]);setChoice(null);setKeyboard(false);setHint(false);setIntroRead(false);setShowGuide(false);setError("");
   }
   async function start(mode:Mode,key?:string,weekNumber?:number,targetLevel:Level=level,targetDifficulty=difficulty) {
     if(busy.current)return;
@@ -59,7 +62,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
     try{
       const next=live?(await request<Response>("/api/study",{op:"answer",id:lesson.id,position:lesson.position,answer:value})).study:previewAnswer(lesson,value);
       if(next){
-        setLesson(next);setResume(next.ended?null:next);setAnswer("");setChosen([]);setHint(false);setShowGuide(false);setShowFeedback(true);
+        setLesson(next);setResume(next.ended?null:next);setAnswer("");setChosen([]);setChoice(null);setKeyboard(false);setHint(false);setShowGuide(false);setShowFeedback(true);
         const correct=Boolean(next.feedback?.correct);
         playCue(correct?"correct":"retry");
         telegram()?.HapticFeedback?.notificationOccurred(correct?"success":"error");
@@ -68,7 +71,24 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
     }catch(problem){setError((problem as Error).message);}
     finally{setLoading(false);busy.current=false;}
   }
+  function insertLetter(letter:string){
+    const input=answerInput.current;
+    if(!input)return;
+    const start=input.selectionStart??answer.length,end=input.selectionEnd??start;
+    if(answer.length-(end-start)>=500)return;
+    setAnswer(answer.slice(0,start)+letter+answer.slice(end));
+    input.focus();
+    requestAnimationFrame(()=>input.setSelectionRange(start+letter.length,start+letter.length));
+  }
+  function toggleWord(index:number){
+    setChosen(picked=>picked.includes(index)?picked.filter(item=>item!==index):[...picked,index]);
+    playCue("tap");
+    telegram()?.HapticFeedback?.selectionChanged?.();
+  }
   const card=lesson?.card;
+  const bank=card?.kind==="type"?card.wordBank:undefined;
+  const bankActive=Boolean(bank&&!keyboard);
+  const tiles=card?.kind==="order"?card.options:bankActive?bank:undefined;
   const intro=lesson?.intro&&(showGuide||!introRead&&lesson.position===0)?lesson.intro:null;
   const feedback=showFeedback?lesson?.feedback:null;
   const group=catalog.levels.find(item=>item.level===level);
@@ -156,15 +176,32 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
       {card.goal&&<blockquote className="exercise-goal">{card.goal}</blockquote>}
       {card.listen&&<div className="word-tray"><button className="soft-action" onClick={()=>speakGerman(card.listen)}>♫ Прослушать</button>
         {card.kind==="dictation"&&<button className="soft-action" onClick={()=>speakGerman(card.listen,true)}>Медленнее</button>}</div>}
-      {card.kind==="choice"&&card.options.map((value,i)=><button className="soft-action choice-answer" key={i} disabled={loading} onClick={()=>void submit(i)}>{value}</button>)}
-      {(card.kind==="type"||card.kind==="dictation")&&<form onSubmit={e=>{e.preventDefault();void submit(answer.trim());}}>
-        <input lang="de" aria-label="Ответ на немецком" placeholder="Напиши по-немецки" value={answer} onChange={e=>setAnswer(e.currentTarget.value)} autoComplete="off" maxLength={500}/>
+      {card.kind==="choice"&&<>
+        <div className="choice-grid" aria-label="Варианты ответа">
+          {card.options.map((value,i)=><button className="soft-action choice-answer" key={i} disabled={loading} aria-pressed={choice===i}
+            onClick={()=>{setChoice(i);playCue("tap");telegram()?.HapticFeedback?.selectionChanged?.();}}>{value}</button>)}
+        </div>
+        <button className="primary-action" disabled={loading||choice===null} onClick={()=>{if(choice!==null)void submit(choice);}}>Проверить ответ</button>
+      </>}
+      {bank&&<div className="segmented" aria-label="Как отвечать">
+        <button aria-pressed={!keyboard} onClick={()=>setKeyboard(false)}>Собрать из слов</button>
+        <button aria-pressed={keyboard} onClick={()=>setKeyboard(true)}>Написать самому</button>
+      </div>}
+      {(card.kind==="dictation"||card.kind==="type"&&!bankActive)&&<form onSubmit={e=>{e.preventDefault();void submit(answer.trim());}}>
+        <input ref={answerInput} lang="de" aria-label="Ответ на немецком" placeholder="Напиши по-немецки" value={answer} onChange={e=>setAnswer(e.currentTarget.value)} autoComplete="off" maxLength={500}/>
+        <div className="word-tray letter-tray" aria-label="Немецкие буквы">
+          {["ä","ö","ü","ß","Ä","Ö","Ü"].map(letter=><button type="button" className="soft-action" key={letter} onClick={()=>insertLetter(letter)}>{letter}</button>)}
+        </div>
         <button className="primary-action" disabled={loading||!answer.trim()}>Проверить ответ</button>
       </form>}
-      {card.kind==="order"&&<>
-        <div className="word-tray ordered-words" aria-label="Выбранные слова">{chosen.length?chosen.map(index=><button key={index} className="soft-action" onClick={()=>setChosen(chosen.filter(i=>i!==index))}>{card.options[index]}</button>):<small>Нажимай слова, чтобы собрать фразу</small>}</div>
-        <div className="word-tray" aria-label="Доступные слова">{card.options.map((value,i)=><button key={i} className="soft-action" disabled={chosen.includes(i)} onClick={()=>setChosen([...chosen,i])}>{value}</button>)}</div>
-        <button className="primary-action" disabled={loading||chosen.length!==card.options.length} onClick={()=>void submit(chosen)}>Проверить</button>
+      {tiles&&<>
+        <div className="word-tray ordered-words" lang="de" aria-label="Выбранные слова">{chosen.length
+          ?chosen.map(index=><button key={index} className="soft-action" disabled={loading} onClick={()=>toggleWord(index)}>{tiles[index]}</button>)
+          :<small lang="ru">{bankActive?"Нажимай слова в нужном порядке. Среди них могут быть лишние.":"Нажимай слова, чтобы собрать фразу."}</small>}</div>
+        <div className="word-tray" lang="de" aria-label="Доступные слова">{tiles.map((value,i)=><button key={i} className="soft-action"
+          disabled={loading||chosen.includes(i)} onClick={()=>toggleWord(i)}>{value}</button>)}</div>
+        <button className="primary-action" disabled={loading||!chosen.length||!bankActive&&chosen.length!==tiles.length}
+          onClick={()=>void submit(bankActive?chosen.map(index=>tiles[index]).join(" "):chosen)}>Проверить ответ</button>
       </>}
       {lesson.intro&&<button className="soft-action" onClick={()=>setShowGuide(true)}>К объяснению</button>}
       {card.hint&&<><button className="soft-action" onClick={()=>setHint(!hint)} aria-expanded={hint}>Подсказка</button>{hint&&<p className="exercise-hint">{card.hint}</p>}</>}

@@ -203,6 +203,23 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(new_pet["game"]["growth"][str(first_egg)], 1)
         self.assertEqual(new_pet["game"]["growth"]["31"], 0)
 
+    async def test_word_bank_only_for_guided_practice(self):
+        for user, difficulty in ((101, "guided"), (102, "independent")):
+            payload = await self.api("/api/study", {"op": "start", "mode": "course", "difficulty": difficulty}, user=user)
+            quiz = payload["study"]
+            for position, answer in ((0, 0), (1, 1)):
+                payload = await self.api("/api/study", {
+                    "op": "answer", "id": quiz["id"], "position": position, "answer": answer,
+                }, user=user)
+            card = payload["study"]["card"]
+            self.assertEqual(card["kind"], "type")
+            if difficulty == "guided":
+                self.assertIn("Guten", card["wordBank"])
+                self.assertIn("Morgen!", card["wordBank"])
+                self.assertGreater(len(card["wordBank"]), 2)
+            else:
+                self.assertNotIn("wordBank", card)
+
     async def test_berghain_and_lesson_reward_gates(self):
         from app.course import LEVELS
         from app.db import Database

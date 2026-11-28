@@ -190,6 +190,7 @@ def study_view(quiz: dict | None) -> dict | None:
             exercise = exercise_view(item)
             if quiz["kind"] == "exam" or quiz.get("difficulty", "guided") != "guided":
                 exercise["hint"] = ""
+                exercise.pop("wordBank", None)
             result["card"] = exercise
     return result
 

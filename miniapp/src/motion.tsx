@@ -29,14 +29,14 @@ type RegisteredFrame = {
 };
 const registered = new WeakMap<HTMLImageElement, Map<string, RegisteredFrame>>();
 
-function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,rigStyle?:string, preserveAlpha=false,matte=false) {
+function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,growth:number,rigStyle?:string, preserveAlpha=false,matte=false) {
   const [x,y,w,h]=cell;
   let frames=registered.get(image);
   if(!frames){
     frames=new Map();
     registered.set(image,frames);
   }
-  const key=[...cell,scale,rigStyle,preserveAlpha,matte].join(":");
+  const key=[...cell,scale,growth,rigStyle,preserveAlpha,matte].join(":");
   const cached=frames.get(key);
   if(cached)return cached;
   const width=Math.round(w*scale),height=Math.round(h*scale);
@@ -67,7 +67,7 @@ function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,rigStyle?:s
   // The right-facing muzzle needs extra room when the neck reaches forward.
   const originX=Math.round(clamp((size-width)/2,7,size-width-22));
   const originY=ground-bottom;
-  const frame={texture,originX,originY,rig:buildRig(pixels,{left,top,right,bottom},rigStyle)};
+  const frame={texture,originX,originY,rig:buildRig(pixels,{left,top,right,bottom},rigStyle,growth)};
   frames.set(key,frame);
   return frame;
 }
@@ -96,7 +96,7 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
       if(disposed)return;
       const [, ,width,height]=source.cell;
       const scale=ageScale[growth]??1;
-      const still=registerFrame(portrait,source.cell,scale*Math.min(nominalWidth/width,nominalHeight/height),special??"horse",special==="ghost",source.matte);
+      const still=registerFrame(portrait,source.cell,scale*Math.min(nominalWidth/width,nominalHeight/height),growth,special??"horse",special==="ghost",source.matte);
       element.dataset.stage=String(growth);
       element.dataset.art=ages[index]?"age-sheet":"portrait";
       let previousAction="",elapsed=0,previousRender=-40,lastPose="",phase=0;
