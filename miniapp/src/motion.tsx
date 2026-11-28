@@ -4,6 +4,7 @@ import { clearMatte, loadSprite } from "./sprite-image";
 import { horseArt } from "./horse-art";
 import { collection } from "./catalog";
 import { buildRig, channelValues, idleMotion, paintRig } from "./foal-rig";
+import {paintFittedBlanket} from "./blanket-fit";
 import type { MotionState, Rig } from "./foal-rig";
 
 type Cell = readonly [number,number,number,number];
@@ -102,10 +103,18 @@ function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,growth:numb
   return frame;
 }
 
-function paint(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,scale:number){
+function paintStill(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,scale:number,skin:string){
   ctx.clearRect(0,0,size,size);
   if(frame.detail)ctx.putImageData(frame.detail,Math.round(frame.originX*scale),Math.round(frame.originY*scale));
   else ctx.drawImage(frame.texture,frame.originX,frame.originY);
+  if(skin==="classic")return;
+  // Draw clothing in sprite space and clip it to the still silhouette, just as the mesh does.
+  const {overlay,blanket,texture}=frame.rig;
+  overlay.clearRect(0,0,texture.width,texture.height);
+  paintFittedBlanket(overlay,skin,blanket);
+  ctx.globalCompositeOperation="source-atop";
+  ctx.drawImage(overlay.canvas,frame.originX,frame.originY);
+  ctx.globalCompositeOperation="source-over";
 }
 
 export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1,showJoints=false,frameInterval=30}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean;playback?:number;showJoints?:boolean;frameInterval?:number}) {
@@ -149,6 +158,7 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
         const facing=element.parentElement?.dataset.face??"right";
         if(element.dataset.facing!==facing)element.dataset.facing=facing;
         if(!reduced.matches){
+          lastPose="";
           const motion=channelValues(action,snack,dt*(ageEnergy[growth]??1)*playback,phase,settings,1-Math.exp(-dt*playback/115));
           settings=motion.settings;
           phase=motion.phase;
@@ -162,9 +172,9 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
           element.dataset.fur=Math.sin(phase).toFixed(2);
           return;
         }
-        const stamp=action;
+        const stamp=action+":"+skin;
         if(stamp!==lastPose){
-          paint(ctx,still,pixelRatio);
+          paintStill(ctx,still,pixelRatio,skin);
           element.dataset.pose=action;
           element.dataset.motion="still";
           lastPose=stamp;

@@ -10,10 +10,10 @@ export const adultGoals=[
 ] as const;
 
 type Props={
-  id:number;firstPet:number|undefined;points:number;career:Record<string,number>;mentor:boolean;
+  id:number;firstPet:number|undefined;points:number;career:Record<string,number>;mentor:boolean;skin?:string;
   close:()=>void;activate:()=>Promise<void>;setMentor:()=>void;
 };
-export function PetCollectionPreview({id,firstPet,points,career,mentor,close,activate,setMentor}:Props){
+export function PetCollectionPreview({id,firstPet,points,career,mentor,skin,close,activate,setMentor}:Props){
   const max=lifeIndex(points);
   const [stage,setStage]=useState(max);
   const [activating,setActivating]=useState(false);
@@ -25,7 +25,7 @@ export function PetCollectionPreview({id,firstPet,points,career,mentor,close,act
       if(startX.current!==null&&Math.abs(event.clientX-startX.current)>32)move(event.clientX<startX.current?1:-1);
       startX.current=null;
     }}>
-      <HorseMotion index={id} action={stage===max?"happy":"look"} growth={stage} frameInterval={50}/>
+      <HorseMotion index={id} action={stage===max?"happy":"look"} growth={stage} skin={skin} frameInterval={50}/>
     </div>
     <div className="showcase-arrows">
       <button className="soft-action" aria-label="Предыдущая стадия" disabled={stage===0} onClick={()=>move(-1)}>‹</button>

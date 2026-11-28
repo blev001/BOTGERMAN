@@ -5,6 +5,7 @@ import {EggVisual} from "./egg-visual";
 import {stageName,stages} from "./growth";
 import {petActions,type PetAction} from "./pet-actions";
 import {HorseMotion} from "./motion";
+import {blankets} from "./blankets";
 import {destinations,locationGround,LocationArt,LocationMotion} from "./places";
 
 const groups = {
@@ -19,6 +20,7 @@ export function AgePreview(){
   const [playback,setPlayback]=useState(1);
   const [location,setLocation]=useState(0);
   const [showJoints,setShowJoints]=useState(false);
+  const [skin,setSkin]=useState("classic");
   const place=destinations[location];
   const [left,right,ground]=locationGround(place);
   return <main className="preview-review">
@@ -27,14 +29,17 @@ export function AgePreview(){
     <label>Локация<select value={location} onChange={event=>setLocation(Number(event.currentTarget.value))}>{destinations.map(([name],id)=><option key={id} value={id}>{name}</option>)}</select></label>
     <section className="review-stage" style={{"--ground-y":ground+"%","--origin-x":(left+right)/2+"%"} as CSSProperties}>
       <div className="scenery"><LocationArt place={place}/></div><LocationMotion place={place}/>
-      <div className="review-actor"><HorseMotion index={pet} action={action} growth={stage} playback={playback} showJoints={showJoints}/></div>
+      <div className="review-actor"><HorseMotion index={pet} action={action} growth={stage} skin={skin} playback={playback} showJoints={showJoints}/></div>
     </section>
     <label>Действие<select value={action} onChange={event=>setAction(event.currentTarget.value)}>{Object.entries(groups).map(([label,actions])=><optgroup label={label} key={label}>{actions.map(id=><option key={id} value={id}>{petActions[id]}</option>)}</optgroup>)}</select></label>
+    <label>Попона<select value={skin} onChange={event=>setSkin(event.currentTarget.value)}>
+      <option value="classic">Без попоны</option>{blankets.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+    </select></label>
     <label>Скорость анимации<select value={playback} onChange={event=>setPlayback(Number(event.currentTarget.value))}>
       <option value={1}>Обычная</option><option value={.5}>Половина скорости</option><option value={.25}>Четверть скорости</option>
     </select></label>
     <button className="soft-action" type="button" aria-pressed={showJoints} onClick={()=>setShowJoints(value=>!value)}>Показать суставы</button>
-    <div className="age-options">{stages.map(([count],i)=><button className="soft-action" key={count} aria-pressed={stage===i} onClick={()=>setStage(i)}><HorseMotion index={pet} action="look" growth={i}/>{stageName(pet,i)}</button>)}</div>
+    <div className="age-options">{stages.map(([count],i)=><button className="soft-action" key={count} aria-pressed={stage===i} onClick={()=>setStage(i)}><HorseMotion index={pet} action="look" growth={i} skin={skin}/>{stageName(pet,i)}</button>)}</div>
     <div className="review-egg"><EggVisual index={pet} opening={false}/></div>
     <a href="brezel-preview.html">Открыть макет игры</a>
   </main>;

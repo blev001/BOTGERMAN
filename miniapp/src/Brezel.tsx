@@ -142,7 +142,7 @@ export default function Brezel() {
             </figure>
             <button className="primary-action" disabled={opening!==null} onClick={()=>void hatch(egg)}>{opening===egg?"Скорлупа трещит…":"Открыть яйцо"}</button>
           </>)}
-          {data&&view==="Учебник"&&<StudyPane live={session.live} progress={data.study} pet={current} growth={growth} foodBoost={foodBoost}
+          {data&&view==="Учебник"&&<StudyPane live={session.live} progress={data.study} pet={current} growth={growth} skin={current===null?undefined:data.game.skins[current]} foodBoost={foodBoost}
             onFinish={lesson=>{
               const reward=session.live?lesson.reward:session.completeDemo(lesson,previewCatalog(data.study).completed);
               if(reward&&(reward.growth||reward.foods.length)){
@@ -183,7 +183,7 @@ export default function Brezel() {
       </div>
       {toast&&<div className="game-toast" role="status">{toast}</div>}
       {data&&petPreview!==null&&<PetCollectionPreview key={petPreview} id={petPreview} firstPet={data.game.owned[0]} points={data.game.growth?.[petPreview]??0}
-        career={data.game.mastery?.[petPreview]??{}} mentor={data.game.mentor===petPreview} close={()=>setPetPreview(null)}
+        career={data.game.mastery?.[petPreview]??{}} mentor={data.game.mentor===petPreview} skin={data.game.skins[petPreview]} close={()=>setPetPreview(null)}
         activate={async()=>{if(await session.apply({op:"selectPet",pet:petPreview})){setPetPreview(null);change("Домик");}}}
         setMentor={()=>void session.apply({op:"mentor",pet:data.game.mentor===petPreview?null:petPreview})}/>}
       {newPet!==null&&<div className="reward-layer"><section className="reward-card" role="dialog" aria-modal="true" aria-label="Новый питомец" data-hatch="true">

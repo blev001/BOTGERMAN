@@ -8,8 +8,8 @@ import {telegram} from "./telegram-host";
 type Response={study:Lesson|null};
 const levelLabels:Record<Level,string>={A1:"Основы",A2:"Повседневность",B1:"Общение"};
 const cardLabels={choice:"Понять смысл",type:"Ответить по-немецки",dictation:"Диктант",order:"Собрать фразу"};
-type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;foodBoost?:FoodBoost;onFinish:(lesson:Lesson)=>StudyReward|void};
-export function StudyPane({live,progress,pet,growth,foodBoost,onFinish}:Props) {
+type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;skin?:string;foodBoost?:FoodBoost;onFinish:(lesson:Lesson)=>StudyReward|void};
+export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Props) {
   const [lesson,setLesson]=useState<Lesson|null>(null);
   const [resume,setResume]=useState<Lesson|null>(null);
   const [catalog,setCatalog]=useState(()=>previewCatalog(progress));
@@ -157,7 +157,7 @@ export function StudyPane({live,progress,pet,growth,foodBoost,onFinish}:Props) {
     {boostLabel&&!lesson.ended&&lesson.kind!=="exam"&&<p className="growth-bonus">{boostLabel}</p>}
     {error&&<p role="alert">{error}</p>}
     {feedback&&<div className="lesson-feedback" data-correct={feedback.correct} role="status">
-      <div className="study-reaction">{pet!==null&&<div className="study-pet"><HorseMotion index={pet} growth={growth} action={feedback.correct?"victory":"worry"}/></div>}
+      <div className="study-reaction">{pet!==null&&<div className="study-pet"><HorseMotion index={pet} growth={growth} skin={skin} action={feedback.correct?"victory":"worry"}/></div>}
         <span className="reaction-icon" aria-hidden="true">{feedback.correct?"✓":"↻"}</span>
         <strong>{feedback.correct?"Верно!":"Пока не получилось"}</strong></div>
       {!feedback.correct&&feedback.answer&&<div><small>Твой ответ</small><p lang={feedback.language??"de"}>{feedback.answer}</p></div>}

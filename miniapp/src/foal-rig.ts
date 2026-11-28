@@ -1,4 +1,4 @@
-import {paintBlanket} from "./blankets";
+import {fitBlanket,paintFittedBlanket,type BlanketFit} from "./blanket-fit";
 import {petTake} from "./pet-choreography";
 import {isCat} from "./catalog";
 import {clamp,ease,hoofRig,mix,solveLeg,type Leg,type LegPose,type Point} from "./hoof-rig";
@@ -13,7 +13,7 @@ type Articulation={rootY:number;flight:number;body:number;neck:number;head:numbe
 export type MotionState={pose?:Articulation};
 export type Rig={
   height:number;bottom:number;newborn:boolean;neckRange:number;strideScale:number;settleScale:number;texture:ImageData;face:PetFace;legs:Leg[];mesh:ReturnType<typeof spriteMesh>;
-  skin:Skin[];faceChecks:MeshCheck[];faceProtection:number[];pelvis:Point;chest:Point;poll:Point;jaw:Point;ears:Point;earTip:Point;tail:Point;tailTip:Point;tailLimit:number;wing:Point;special?:string;blanket:readonly [number,number,number,number];
+  skin:Skin[];surfaceChecks:MeshCheck[];faceProtection:number[];torsoProtection?:number[];pelvis:Point;chest:Point;poll:Point;jaw:Point;ears:Point;earTip:Point;tail:Point;tailTip:Point;tailLimit:number;wing:Point;special?:string;blanket:BlanketFit;
   overlay:CanvasRenderingContext2D;frame:ImageData;
 };
 
@@ -98,13 +98,17 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
   const tailLimit=clamp(Math.atan2(free*.44,Math.max(3,tailTip[1]-tail[1]))*180/Math.PI,2.5,14);
   const faceProtection=mesh.points.map(({x,y})=>ease(left+width*.28,left+width*.48,x)
     *(1-ease(top+height*.77,top+height*.91,y)));
-  const faceChecks:MeshCheck[]=[];
+  const surfaceChecks:MeshCheck[]=[];
   for(const triangle of mesh.triangles){
     const [a,b,c]=triangle.map(i=>mesh.points[i]);
     const x=Math.round((a.x+b.x+c.x)/3),y=Math.round((a.y+b.y+c.y)/3);
     const area=signedArea(a,b,c);
+    if(special==="secret"&&area>0){
+      surfaceChecks.push({triangle,minArea:area*.38});
+      continue;
+    }
     if(area<=0||x<left+width*.42||y<top+height*.12||y>top+height*.79||source.data[(y*source.width+x)*4+3]<=140)continue;
-    faceChecks.push({triangle,minArea:area*.50});
+    surfaceChecks.push({triangle,minArea:area*.50});
     for(const index of triangle)faceProtection[index]=1;
   }
   const hasWings=special==="pegasus";
@@ -144,10 +148,17 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
   canvas.width=source.width;canvas.height=source.height;
   const overlay=canvas.getContext("2d",{willReadFrequently:true});
   if(!overlay)throw new Error("Canvas unavailable");
-  const [x,y]=at(.35,.445);
+  const blanket=fitBlanket(source,bounds,stage,special);
+  const torsoProtection=special==="secret"?mesh.points.map(({x,y})=>{
+    const {back,front,depth}=blanket;
+    const margin=Math.max(4,height*.055);
+    const upper=mix(back[1],front[1],clamp((x-back[0])/(front[0]-back[0]),0,1));
+    return ease(back[0]-margin,back[0],x)*(1-ease(front[0],front[0]+margin,x))
+      *ease(upper-margin,upper,y)*(1-ease(upper+depth,upper+depth+margin,y));
+  }):undefined;
   return {
-    height,bottom,newborn,neckRange,strideScale,settleScale:clamp(height/102,.64,1.12),texture:source,face,legs,mesh,skin,faceChecks,faceProtection,pelvis:at(.39,.53),chest,poll,jaw,ears,earTip,special,tail,tailTip,tailLimit,wing:at(.49,.37),
-    blanket:[x,y,width*.27,height*.19],overlay,frame:new ImageData(144,144),
+    height,bottom,newborn,neckRange,strideScale,settleScale:clamp(height/102,.64,1.12),texture:source,face,legs,mesh,skin,surfaceChecks,faceProtection,pelvis:at(.39,.53),chest,poll,jaw,ears,earTip,special,tail,tailTip,tailLimit,wing:at(.49,.37),
+    blanket,torsoProtection,overlay,frame:new ImageData(144,144),
   };
 }
 
@@ -166,7 +177,7 @@ function articulation(rig:Rig,state:MotionState,action:string,motion:ReturnType<
   const young=growth<2;
   const longNeck=rig.special==="camel";
   const body=take.lean*(1-sleep)+sleep*2.6;
-  const fold=Math.max(sleep,take.crouch);
+  const fold=Math.max(sleep,take.crouch)*(rig.special==="secret"?(rig.newborn?.24:.45):1);
   const rootY=((take.body+take.drop)*rig.settleScale+take.crouch*rig.height*.085)*(1-sleep)+sleep*rig.height*.057;
   const neckTilt=clamp(pitch*.49+take.head*.61+take.reach,-15,21)*rig.neckRange*(longNeck?1.09:1)+sleep*5*rig.neckRange;
   const headTilt=clamp(pitch*.51+Math.sin(phase-.48)*headMovement+take.head*.61,-17,22)*(young?.84:1)*(.81+rig.neckRange*.19);
@@ -256,7 +267,7 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
   });
   const decoration=rig.overlay;
   decoration.clearRect(0,0,rig.texture.width,rig.texture.height);
-  if(skin!=="classic")paintBlanket(decoration,skin,...rig.blanket);
+  if(skin!=="classic")paintFittedBlanket(decoration,skin,rig.blanket);
   paintFace(decoration,rig.face,action,phase,elapsed,growth);
   const overlay=decoration.getImageData(0,0,rig.texture.width,rig.texture.height);
   const points=rig.mesh.points.map(({x,y},i)=>{
@@ -284,12 +295,26 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
       X+=(aX-base[0])*weight;
       Y+=(aY-base[1])*weight;
     }
+    const torsoWeight=rig.torsoProtection?.[i]??0;
+    if(torsoWeight){
+      const [bodyX,bodyY]=aroundBody(original);
+      X=mix(X,bodyX,torsoWeight);
+      Y=mix(Y,bodyY,torsoWeight);
+    }
     const worldY=Y+pose.rootY+pose.flight;
     // A deep bow or folded sleep pose can move decorative fringe past the support plane.
     const floor=rig.bottom+6;
     return {x:X+dx,y:dy+(worldY>floor-2?floor-2*Math.exp((floor-2-worldY)/2):worldY)};
   });
-  const safePoints=keepSurfaceOpen(points,rig.faceChecks,()=>{
+  const safePoints=keepSurfaceOpen(points,rig.surfaceChecks,()=>{
+    if(rig.special==="secret"){
+      // Blend toward a rigid pose if the short legs or upright torso fold the mesh.
+      const root=Math.min(pose.rootY+pose.flight,3);
+      return rig.mesh.points.map(({x,y})=>{
+        const [targetX,targetY]=aroundBody([x,y]);
+        return {x:targetX+dx,y:targetY+dy+root};
+      });
+    }
     const safeHead=rotator(rig.poll,radians((pose.head+pose.neck)*.78));
     return rig.mesh.points.map(({x,y},i)=>{
       const weight=rig.faceProtection[i];
