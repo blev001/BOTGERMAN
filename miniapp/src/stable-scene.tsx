@@ -43,6 +43,7 @@ type Ball = {phase:"ready"|"rolling"|"caught";x:number;start:number;target:numbe
 type Command = {action:Action;until:number;food?:Food};
 const movement:Partial<Record<Action,number>>={walk:8,trot:14,gallop:23,play:19,call:10,sidestep:4,prance:2.5,paw:0};
 const serverActions:Partial<Record<Action,CareAction>>={walk:"walk",clean:"clean",groom:"groom",drink:"drink",pet:"pet",nap:"sleep"};
+const careMeters=[["satiety","Сытость"],["mood","Настроение"],["hydration","Вода"],["energy","Энергия"],["hygiene","Чистота"]] as const;
 
 export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,serverTime,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory}:StableProps) {
   const [care,setCare] = useState(() => memory[horse] ?? initialCare());
@@ -292,11 +293,13 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       <span>{mood}</span>
     </div>
     <div className="care-meters">
-      <label>Сытость <meter aria-label="Сытость" min="0" max="100" value={needs.satiety}/></label>
-      <label>Настроение <meter aria-label="Настроение" min="0" max="100" value={needs.mood}/></label>
-      <label>Вода <meter aria-label="Вода" min="0" max="100" value={needs.hydration}/></label>
-      <label>Энергия <meter aria-label="Энергия" min="0" max="100" value={needs.energy}/></label>
-      <label>Чистота <meter aria-label="Чистота" min="0" max="100" value={needs.hygiene}/></label>
+      {careMeters.map(([key,label])=>{
+        const value=needs[key];
+        const severity=value<=30?"critical":value<=60?"low":"good";
+        const status=severity==="critical"?"Критично":severity==="low"?"Низкий уровень":"В норме";
+        return <label key={key}>{label} <meter min="0" max="100" value={value}
+          data-severity={severity} aria-valuetext={`${value}% · ${status}`}/></label>;
+      })}
       <div className="growth-chip">{growthLabel}</div>
     </div>
     <div className="care-buttons care-primary">

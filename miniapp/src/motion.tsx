@@ -77,7 +77,7 @@ function paint(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,dx=0,dy=0){
   ctx.drawImage(frame.texture,frame.originX+dx,frame.originY+dy);
 }
 
-export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1,showJoints=false}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean;playback?:number;showJoints?:boolean}) {
+export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1,showJoints=false,frameInterval=30}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean;playback?:number;showJoints?:boolean;frameInterval?:number}) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const inputs=useRef({action,snack,skin,sleepingTouch,playback,showJoints});
   inputs.current={action,snack,skin,sleepingTouch,playback,showJoints};
@@ -105,8 +105,8 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
       function render(now:number){
         if(disposed||!ctx||!element)return;
         raf=window.requestAnimationFrame(render);
-        if(!visible||document.hidden||now-previousRender<30)return;
-        const dt=Math.min(55,now-previousRender);
+        if(!visible||document.hidden||now-previousRender<frameInterval)return;
+        const dt=Math.min(Math.max(55,frameInterval+16),now-previousRender);
         previousRender=now;
         const {action,snack,skin,sleepingTouch,playback,showJoints}=inputs.current;
         const cue=action+"-"+(snack??"");
@@ -139,6 +139,6 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
       raf=window.requestAnimationFrame(render);
     }).catch(()=>{if(element)element.dataset.pose="image-unavailable";});
     return ()=>{disposed=true;observer.disconnect();window.cancelAnimationFrame(raf);};
-  },[index,growth]);
+  },[index,growth,frameInterval]);
   return <canvas className="animated-foal" ref={canvas} width={size} height={size} aria-hidden="true"/>;
 }

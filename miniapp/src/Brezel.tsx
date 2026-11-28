@@ -162,7 +162,7 @@ export default function Brezel() {
                 const goal=entry.special?rareGoals[id-30]:undefined;
                 const gate=goal?lessonGate(goal):0;
                 return <button className="collection-tile" key={entry.name} aria-disabled="true">
-                  <span className="collection-image pet-image">{secret?<span className="secret-mark">?</span>:<HorseArt index={id} stage={6}/>}</span>
+                  <span className="collection-image pet-image">{secret?<span className="secret-mark">?</span>:<HorseArt index={id} stage={6} thumbnail/>}</span>
                   <span className="tile-copy"><strong>{secret?"Секретный питомец":entry.name}</strong><small>{hasEgg?"Яйцо получено":goal?goal.label+(gate?" · "+gate+" уроков":""):"Учебное яйцо"}</small></span>
                 </button>;
               })}</div>

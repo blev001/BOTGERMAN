@@ -11,11 +11,12 @@ export const adultGoals=[
 
 type Props={
   id:number;points:number;career:Record<string,number>;mentor:boolean;
-  close:()=>void;activate:()=>void;setMentor:()=>void;
+  close:()=>void;activate:()=>Promise<void>;setMentor:()=>void;
 };
 export function PetCollectionPreview({id,points,career,mentor,close,activate,setMentor}:Props){
   const max=lifeIndex(points);
   const [stage,setStage]=useState(max);
+  const [activating,setActivating]=useState(false);
   const startX=useRef<number|null>(null);
   const move=(direction:number)=>setStage(value=>Math.max(0,Math.min(max,value+direction)));
   return <div className="reward-layer"><section className="reward-card pet-showcase" role="dialog" aria-modal="true" aria-label="Стадии питомца">
@@ -24,7 +25,7 @@ export function PetCollectionPreview({id,points,career,mentor,close,activate,set
       if(startX.current!==null&&Math.abs(event.clientX-startX.current)>32)move(event.clientX<startX.current?1:-1);
       startX.current=null;
     }}>
-      <HorseMotion index={id} action={stage===max?"happy":"look"} growth={stage}/>
+      <HorseMotion index={id} action={stage===max?"happy":"look"} growth={stage} frameInterval={50}/>
     </div>
     <div className="showcase-arrows">
       <button className="soft-action" aria-label="Предыдущая стадия" disabled={stage===0} onClick={()=>move(-1)}>‹</button>
@@ -38,6 +39,10 @@ export function PetCollectionPreview({id,points,career,mentor,close,activate,set
         <small>{Math.min(career[key]??0,target)}/{target} · {task}</small><small>{reward}</small></div>)}
       {(career.lesson??0)>=6&&<button className="soft-action" aria-pressed={mentor} onClick={setMentor}>{mentor?"Снять роль наставника":"Назначить наставником"}</button>}
     </section>}
-    <button className="primary-action" onClick={activate}>Взять во двор</button>
+    <button className="primary-action" disabled={activating} onClick={async()=>{
+      setActivating(true);
+      try {await activate();}
+      finally {setActivating(false);}
+    }}>{activating?"Переводим во двор…":"Взять во двор"}</button>
   </section></div>;
 }
