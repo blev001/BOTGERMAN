@@ -433,6 +433,9 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         midday = int((datetime.now(timezone.utc) + timedelta(days=2)).replace(hour=9).timestamp())
         self.assertEqual(await pending_notifications(database, midday), [])
         await self.api("/api/game", {"op": "notify", "enabled": True})
+        game, notifications = await read_game(database, 101)
+        game["care"][str(game["active"])].update(at=midday, mood=25)
+        await save_game(database, 101, game, notifications)
         self.assertEqual(await pending_notifications(database, midday + 12 * 3600), [])
         reminders = await pending_notifications(database, midday)
         self.assertEqual(len(reminders), 1)
@@ -443,7 +446,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         tomorrow = midday + 24 * 3600
         game, notifications = await read_game(database, 101)
         needs = game["care"][str(game["active"])]
-        needs.update(at=tomorrow, energy=30)
+        needs.update(at=tomorrow, energy=30, mood=70)
         await save_game(database, 101, game, notifications)
         self.assertIn("устал", (await pending_notifications(database, tomorrow))[0][1])
         needs["sleepUntil"] = tomorrow + 1800
@@ -469,6 +472,21 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
 
 
 class AdultPetTests(unittest.TestCase):
+    def test_secret_blanket_requires_full_course_and_perfect_exams(self):
+        from app.miniapp_game import award_blankets, new_game
+
+        game = new_game()
+        progress = {"completed": 215, "perfectExams": 18, "exams": 18, "streak": 0,
+                    "levels": {"A1": 72, "A2": 72}}
+        award_blankets(game, progress)
+        self.assertNotIn("engraving", game["blankets"])
+        progress.update(completed=216, perfectExams=17)
+        award_blankets(game, progress)
+        self.assertNotIn("engraving", game["blankets"])
+        progress["perfectExams"] = 18
+        award_blankets(game, progress)
+        self.assertIn("engraving", game["blankets"])
+
     def test_streak_blanket_stays_unlocked_after_streak_resets(self):
         from app.miniapp_game import new_game, refresh_rewards
 

@@ -22,5 +22,6 @@
   {"id": "constellation", "name": "Созвездие", "metric": "pets", "target": 12, "label": "Вылупить 12 питомцев", "base": "#302e50", "trim": "#eedd9a", "accent": "#a793e5", "pattern": "stars"},
   {"id": "edelweiss", "name": "Эдельвейс", "metric": "A2", "target": 72, "label": "Завершить уровень A2", "base": "#264b51", "trim": "#fcf3dc", "accent": "#e6c568", "pattern": "flowers"},
   {"id": "ruby", "name": "Рубиновая корона", "metric": "perfectExams", "target": 10, "label": "Сдать 10 зачётов без ошибок", "base": "#781c3f", "trim": "#ffe3a3", "accent": "#f7af60", "pattern": "medal"},
-  {"id": "summit", "name": "Золотой горизонт", "metric": "lessons", "target": 216, "label": "Пройти все 216 уроков", "base": "#3d2e42", "trim": "#ffe290", "accent": "#d89241", "pattern": "peaks"}
+  {"id": "summit", "name": "Золотой горизонт", "metric": "lessons", "target": 216, "label": "Пройти все 216 уроков", "base": "#3d2e42", "trim": "#ffe290", "accent": "#d89241", "pattern": "peaks"},
+  {"id": "engraving", "name": "Багровая гравюра", "metric": "perfectExams", "target": 18, "minLessons": 216, "secret": true, "label": "Пройти все 216 уроков и сдать 18 зачётов без ошибок", "base": "#842d3c", "trim": "#e8d8bd", "accent": "#26202b", "pattern": "engraving"}
 ]

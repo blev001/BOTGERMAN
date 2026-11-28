@@ -199,7 +199,9 @@ def award_blankets(game: Game, progress: StudyProgress) -> None:
     owned = set(game["blankets"]) | set(game["skins"].values())
     game["blankets"] = [
         entry["id"] for entry in BLANKETS
-        if entry["id"] in owned or counts[entry["metric"]] >= entry["target"]
+        if entry["id"] in owned or (
+            counts[entry["metric"]] >= entry["target"] and counts["lessons"] >= entry.get("minLessons", 0)
+        )
     ]
 
 

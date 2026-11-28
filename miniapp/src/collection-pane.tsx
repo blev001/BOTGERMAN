@@ -84,13 +84,18 @@ export function CollectionPane({data,tab,setTab,locationProgress,opening,hatch,p
           onClick={()=>void select("skin:classic",{op:"selectSkin",skin:"classic"})}>Снять попону</button>}
       </>}
       <div className="collection-grid">{[...unlocked,...locked].map(item=><article key={item.id}
-        className="collection-tile blanket-tile" data-selected={worn===item.id}>
-        <span className="collection-image blanket-image"><BlanketPreview id={item.id}/></span>
-        <div className="tile-copy"><strong>{item.name}</strong>
+        className="collection-tile blanket-tile" aria-disabled={!item.unlocked||undefined} data-selected={worn===item.id}>
+        <span className="collection-image blanket-image">{item.secret&&!item.unlocked
+          ?<span className="secret-mark" aria-hidden="true">?</span>:<BlanketPreview id={item.id}/>}</span>
+        <div className="tile-copy"><strong>{item.secret&&!item.unlocked?"Секретная попона":item.name}</strong>
           {item.unlocked?<small className="collection-origin"><b>Как получено</b><span>{item.label}</span></small>:<small>{item.label}</small>}
           {!item.unlocked&&<div className="blanket-progress">
-            <progress value={item.current} max={item.target} aria-label={item.label}/>
-            <small>{item.current}/{item.target}</small>
+            <progress value={item.current} max={item.target} aria-label={item.minLessons?"Зачёты без ошибок":item.label}/>
+            <small>{item.current}/{item.target}{item.minLessons?" зачётов":""}</small>
+          </div>}
+          {!item.unlocked&&item.minLessons!==undefined&&<div className="blanket-progress">
+            <progress value={study.completed} max={item.minLessons} aria-label="Пройдено уроков"/>
+            <small>{Math.min(study.completed,item.minLessons)}/{item.minLessons} уроков</small>
           </div>}
         </div>
         {worn===item.id?<span className="collection-active">На питомце</span>:

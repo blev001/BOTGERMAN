@@ -9,7 +9,9 @@ function counts(game:Game,study:StudyProgress) {
     adults:game.owned.filter(id=>(game.growth?.[id]??0)>=126).length,A1:study.levels.A1,A2:study.levels.A2,
   };
 }
-type Blanket=Omit<(typeof catalog)[number],"metric">&{metric:keyof ReturnType<typeof counts>};
+type Blanket=Omit<(typeof catalog)[number],"metric">&{
+  metric:keyof ReturnType<typeof counts>;minLessons?:number;secret?:boolean;
+};
 export const blankets:readonly Blanket[]=catalog as Blanket[];
 const byId=new Map(blankets.map(item=>[item.id,item]));
 export function blanketProgress(game:Game,study:StudyProgress) {
@@ -19,7 +21,8 @@ export function blanketProgress(game:Game,study:StudyProgress) {
 }
 export function awardDemoBlankets(game:Game,study:StudyProgress) {
   game.blankets=blanketProgress(game,study)
-    .filter(item=>item.unlocked||item.current>=item.target||Object.values(game.skins).includes(item.id))
+    .filter(item=>item.unlocked||Object.values(game.skins).includes(item.id)||
+      (item.current>=item.target&&study.completed>=(item.minLessons??0)))
     .map(item=>item.id);
 }
 
@@ -42,6 +45,16 @@ function pattern(ctx:CanvasRenderingContext2D,item:Blanket) {
   ctx.fillStyle=accent;
   ctx.strokeStyle=accent;
   ctx.lineWidth=.8;
+  if(pattern==="engraving"){
+    ctx.fillStyle=accent;
+    ctx.beginPath();ctx.moveTo(0,13);ctx.lineTo(50,43);ctx.lineTo(100,13);
+    ctx.lineTo(100,26);ctx.lineTo(50,58);ctx.lineTo(0,26);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=trim;ctx.lineWidth=1.2;
+    for(const y of [11,15,28,31]){
+      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(50,y+31);ctx.lineTo(100,y);ctx.stroke();
+    }
+    return;
+  }
   if(pattern==="plaid"||pattern==="checker"){
     for(let i=5;i<100;i+=10){
       if(pattern==="plaid"){
