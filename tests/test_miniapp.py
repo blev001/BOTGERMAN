@@ -60,6 +60,13 @@ class TelegramLaunchTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(first.kwargs["reply_markup"], ReplyKeyboardRemove)
         button = second.kwargs["reply_markup"].inline_keyboard[0][0]
         self.assertEqual(button.web_app.url, url)
+        legacy = next(handler.callback for handler in router.message.handlers if handler.callback.__name__ == "legacy_menu")
+        message.answer.reset_mock()
+        message.text = "Сегодня"
+        await legacy(message, None)
+        first, second = message.answer.await_args_list
+        self.assertIsInstance(first.kwargs["reply_markup"], ReplyKeyboardRemove)
+        self.assertEqual(second.kwargs["reply_markup"].inline_keyboard[0][0].web_app.url, url)
 
     async def test_chat_settings_control_the_same_notification_flag(self):
         from types import SimpleNamespace
@@ -105,6 +112,19 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
 
     def auth(self, user: int) -> dict:
         return {"X-Telegram-Init-Data": signed(user)}
+
+    async def test_speech_returns_audio_only_to_signed_sessions(self):
+        from unittest.mock import patch
+
+        path = "/api/speech"
+        payload = {"text": "Guten Morgen!", "slow": True}
+        denied = await self.client.post(path, json=payload)
+        self.assertEqual(denied.status, 401)
+        with patch("app.miniapp.web_audio", new_callable=AsyncMock, return_value=b"ID3-speech") as synth:
+            valid = await self.client.post(path, headers=self.auth(1), json=payload)
+            self.assertEqual(valid.content_type, "audio/mpeg")
+            self.assertEqual(await valid.read(), b"ID3-speech")
+            synth.assert_awaited_once_with("Guten Morgen!", True)
 
     async def test_scene_persists_and_quota_is_shared(self):
         scene = "/api/horse-talk/bakery"
@@ -433,6 +453,26 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
 
 
 class AdultPetTests(unittest.TestCase):
+    def test_named_ordinary_egg_and_dirty_yard_thresholds(self):
+        from app.miniapp_game import age_yard_mess, apply_game, new_game, refresh_rewards
+
+        game = new_game()
+        game["eggs"] = [10]
+        apply_game(game, {}, {"op": "hatch", "pet": 10}, 1)
+        progress = {"completed": 13, "total": 216, "exams": 0, "perfectExams": 0}
+        refresh_rewards(game, progress, "2026-11-28")
+        self.assertIn(0, game["eggs"])
+        self.assertNotIn(1, game["eggs"])
+        game["balls"] = 3
+        refresh_rewards(game, progress, "2026-11-28")
+        self.assertEqual(game["eggs"], [0, 1, 33])
+        apply_game(game, {}, {"op": "drop", "x": 49, "y": 90}, 50)
+        age_yard_mess(game, 50 + 6 * 3600)
+        self.assertEqual(len(game["mess"]["10:0"]), 3)
+        self.assertLess(game["care"]["10"]["mood"], 70)
+        apply_game(game, {}, {"op": "care", "action": "clean"}, 50 + 6 * 3600)
+        self.assertNotIn("10:0", game["mess"])
+
     def test_treats_reward_practice_days_and_boost_only_credited_growth(self):
         from datetime import date, timedelta
 

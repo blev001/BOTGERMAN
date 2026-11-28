@@ -5,14 +5,22 @@ import {AtlasImage,exoticSource} from "./egg-visual";
 import {legacyArt} from "./phone-art";
 import {legacyFrames} from "./motion-layout";
 import collectionAdults from "../art/collection-adults.webp";
+import stage0 from "../art/collection-stage-0.webp";
+import stage1 from "../art/collection-stage-1.webp";
+import stage2 from "../art/collection-stage-2.webp";
+import stage3 from "../art/collection-stage-3.webp";
+import stage4 from "../art/collection-stage-4.webp";
+import stage5 from "../art/collection-stage-5.webp";
 
 const legacy={url:legacyArt,width:1536,height:1024,cells:legacyFrames};
 const first={url:horseAtlasA,...atlasA};
 const second={url:horseAtlasB,...atlasB};
 const rare={url:rareArt,...atlasRare};
 const special={url:mangoDonkeyArt,...atlasMangoDonkey};
-const collectionAtlas={url:collectionAdults,width:640,height:560,
-  cells:Array.from({length:52},(_,id)=>[id%8*80,Math.floor(id/8)*80,80,80] as const)};
+const collectionAtlases=[stage0,stage1,stage2,stage3,stage4,stage5,collectionAdults].map((url,stage)=>{
+  const size=stage===6?80:112;
+  return {url,width:8*size,height:7*size,cells:Array.from({length:52},(_,id)=>[id%8*size,Math.floor(id/8)*size,size,size] as const)};
+});
 
 export function horseArt(index:number,stage?:number) {
   const age=ages[index];
@@ -27,7 +35,7 @@ export function horseArt(index:number,stage?:number) {
   return {atlas:rare,slot:index-30};
 }
 export function HorseArt({index,stage,thumbnail=false}:{index:number;stage?:number;thumbnail?:boolean}) {
-  const {atlas,slot}=thumbnail&&stage===6&&collectionAtlas.cells[index]
-    ?{atlas:collectionAtlas,slot:index}:horseArt(index,stage);
-  return <span className="horse-portrait custom-portrait"><AtlasImage atlas={atlas} index={slot}/></span>;
+  const compact=thumbnail?collectionAtlases[stage??6]:undefined;
+  const {atlas,slot}=compact?.cells[index]?{atlas:compact,slot:index}:horseArt(index,stage);
+  return <span className="horse-portrait custom-portrait"><AtlasImage atlas={atlas} index={slot} eager={thumbnail}/></span>;
 }

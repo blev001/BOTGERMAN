@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {lessonGate,rareGoals} from "./catalog";
+import {lessonGate,ordinaryEggGoal,rareGoals} from "./catalog";
 import {destinations} from "./places";
 import {telegram} from "./telegram-host";
 import type {Lesson,StudyReward} from "./study-data";
@@ -93,10 +93,9 @@ function demoRewards(state:Snapshot) {
     return;
   }
   const reserved=new Set([...game.owned,...game.eggs]);
-  const ordinary=[...Array(30).keys()].filter(id=>!reserved.has(id));
-  const entitled=1+Math.max(0,Math.floor((study.completed-12)/7)+1);
-  for(let i=reserved.size-[...reserved].filter(id=>id>=30).length;i<entitled&&ordinary.length;i++) {
-    game.eggs.push(ordinary.splice(Math.floor(Math.random()*ordinary.length),1)[0]);
+  for(let id=0;id<30;id++){
+    const goal=ordinaryEggGoal(id);
+    if(!reserved.has(id)&&study.completed>=goal.lessons&&(!goal.key||game[goal.key]>=goal.count))game.eggs.push(id);
   }
   goalCounts(game,study).forEach((value,idx)=>{if(value>=rareGoals[idx].target&&study.completed>=lessonGate(rareGoals[idx])&&!reserved.has(idx+30))game.eggs.push(idx+30);});
 }

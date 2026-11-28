@@ -94,7 +94,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const snack = active?.food;
   const special = collection[breed]?.special;
   const cat=isCat(special);
-  const mood = sleeping?"Спит":needs.satiety<32?"Голоден":needs.hydration<28?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood<35?"Скучает":needs.mood>=68?"Доволен":"Любопытствует";
+  const mood = sleeping?"Спит":localDroppings.length>=3?"Недоволен грязью":needs.satiety<32?"Голоден":needs.hydration<28?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood<35?"Скучает":needs.mood>=68?"Доволен":"Любопытствует";
   const resting = action === "rest" || action === "nap";
   const actionLabel = snack?foods[snack].reaction:ball?.phase==="caught"?"Питомец поймал мяч":
     cat&&action==="paw"?"Скребёт лапой":cat&&action==="gallop"?"Носится по двору":cat&&action==="graze"?"Нюхает землю":petActions[action];
@@ -159,7 +159,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
     return()=>window.clearInterval(timer);
   },[]);
   useEffect(()=>{
-    if(document.hidden||sleeping||active||dropBusy.current||localDroppings.length>=3||serverNow<Math.max(readyForMess,blockedUntil.current))return;
+    if(document.hidden||sleeping||active||dropBusy.current||localDroppings.length>=8||serverNow<Math.max(readyForMess,blockedUntil.current))return;
     const stage=sceneRef.current?.getBoundingClientRect();
     const actor=actorRef.current?.getBoundingClientRect();
     if(!stage||!actor||stage.width<=0||stage.height<=0)return;
@@ -195,6 +195,9 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       if(prior!==null)playCue("sad");
     }
   },[needs.mood,sleeping]);
+  useEffect(()=>{
+    if(!sleeping&&localDroppings.length>=3)react("☹","Во дворе грязно. Пора убрать.","sad");
+  },[localDroppings.length,sleeping]);
   function react(face:string,label:string,kind:"happy"|"sad"|"calm"="happy"){
     setReaction({face,label,kind,id:++reactionIndex.current});
   }
@@ -255,9 +258,13 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       style={{"--ground-y":ground+"%","--path-left":pathLeft+"%","--path-right":pathRight+"%","--origin-x":mid+"%"} as CSSProperties}>
       <div className="scenery"><LocationArt place={place}/></div>
       <LocationMotion place={place}/>
-      {visibleDroppings.map(item=><span key={item.id} className="manure-spot"
-        data-drop-id={item.id} data-falling={currentDrop?.id===item.id}
-        style={{left:Math.max(pathLeft,Math.min(pathRight,item.x))+"%",top:ground+"%"}} aria-label="Навоз"/>)}
+      {visibleDroppings.map((item,index)=>{
+        const stack=visibleDroppings.slice(0,index).filter(other=>Math.abs(other.x-item.x)<7).length;
+        return <span key={item.id} className="manure-spot" data-drop-id={item.id} data-falling={currentDrop?.id===item.id}
+          data-old={serverNow-item.id>1800&&item.id>0} style={{left:Math.max(pathLeft,Math.min(pathRight,item.x))+"%",top:ground+"%",
+            "--pile-x":(stack?((stack%3)-1)*7:0)+"px","--pile-y":Math.min(stack,4)*3+"px",zIndex:2+Math.min(stack,3)} as CSSProperties}
+          aria-label="Навоз"><i/><i/><i/>{stack>=2&&<b aria-hidden="true"/>}</span>;
+      })}
       <div className="horse-actor" ref={actorRef}>
         <HorseMotion index={breed} action={action} snack={snack} growth={growth} skin={skin} sleepingTouch={sleeping&&active?.action==="ears"}/>
         {touchIds.map(zone=><button key={zone} type="button" className="touch-zone" data-zone={zone} onClick={()=>touch(zone)} aria-label={touchZones[zone].name} />)}
@@ -310,6 +317,13 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       <button type="button" onClick={()=>interact("pet")}><i className="care-icon" data-icon="pet" aria-hidden="true">♥</i>Гладить</button>
       <button type="button" onClick={()=>setFeedMenu(!feedMenu)} aria-expanded={feedMenu}><i className="care-icon" data-icon="food" aria-hidden="true">◈</i>Корм</button>
       <button type="button" disabled={sleeping||!localDroppings.length} onClick={()=>interact("clean")}><i className="care-icon" data-icon="clean" aria-hidden="true">✦</i>Убрать{localDroppings.length>0&&<b aria-label={String(localDroppings.length)}>{localDroppings.length}</b>}</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("drink")}><i className="care-icon" aria-hidden="true">◕</i>Напоить</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("groom")}><i className="care-icon" aria-hidden="true">▤</i>Расчесать</button>
+      <button type="button" onClick={()=>sleeping?interact("perk","wake"):interact("nap")}><i className="care-icon" aria-hidden="true">☾</i>{sleeping?"Разбудить":"Сон"}</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("shake","wash")}><i className="care-icon" aria-hidden="true">≈</i>Помыть</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("call")}><i className="care-icon" aria-hidden="true">❯</i>Позвать</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("gallop")}><i className="care-icon" aria-hidden="true">»</i>Бежать</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("look","checkup")}><i className="care-icon" aria-hidden="true">⊕</i>Осмотреть</button>
     </div>
     {feedMenu&&<div className="feed-menu" role="group" aria-label="Корм и лакомства">
       <p className="feed-explainer">Выполни «Занятие на сегодня» в учебнике, чтобы заработать угощение. Оно ускоряет рост на {foodBoostUses} занятия.</p>
@@ -323,15 +337,6 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
         </button>;
       })}
     </div>}
-    <details className="more-care"><summary>Ещё действия</summary><div className="care-buttons">
-      <button type="button" disabled={sleeping} onClick={()=>interact("groom")}>Расчесать</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("drink")}>Напоить</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("call")}>Позвать</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("gallop")}>Дать порезвиться</button>
-      <button type="button" onClick={()=>sleeping?interact("perk","wake"):interact("nap")}>{sleeping?"Разбудить":"Уложить спать"}</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("shake","wash")}>Помыть</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("look","checkup")}>Осмотреть</button>
-    </div></details>
     </div>
   </section>;
 }

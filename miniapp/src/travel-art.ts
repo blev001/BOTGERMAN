@@ -18,5 +18,5 @@ export const travelArt = {
   "moscow-landmarks": [cityMoscowA, 1199, 1312, 2],
   "alekseevskaya-rotunda": [alekseevskaya, 1024, 1536, 1],
   "prospekt-mira-97": [prospectMira97, 1024, 1536, 1],
-  "matador-altufyevo": [cityMatador, 1024, 1536, 1],
+  "matador-altufyevo": [cityMatador, 941, 1672, 1],
 } as const;

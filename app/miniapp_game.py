@@ -4,7 +4,8 @@ import json
 import secrets
 import time
 from datetime import datetime, timezone
-from typing import TypedDict
+from random import Random
+from typing import NamedTuple, TypedDict
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.course import LEVELS, LEVEL_ORDER
@@ -24,6 +25,13 @@ FOOD_BOOST_USES = 3
 CARE_ACTIONS = {"feed", "play", "pet", "drink", "clean", "wash", "groom", "sleep", "wake", "walk", "checkup"}
 MAX_MSG_GAP = 8 * 60 * 60
 CRITICAL_NEED = 30
+MAX_DROPPINGS = 8
+MESS_AGING_SECONDS = 3 * 3600
+
+
+def ordinary_egg_goal(index: int) -> tuple[int, str | None, int]:
+    care = (None, "balls", "drinks", "cleans", "grooms")[index % 5]
+    return 6 + index * 7, care, 0 if care is None else 3 + index // 10
 
 
 class GameError(ValueError):
@@ -191,12 +199,11 @@ def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
         game["location"] = 0
         return
     present = set(game["owned"]) | set(game["eggs"])
-    regular = min(ORDINARY_PETS, 1 + max(0, (completed - 12) // 7 + 1))
-    available = [index for index in range(ORDINARY_PETS) if index not in present]
-    for _ in range(max(0, regular - sum(index < ORDINARY_PETS for index in present))):
-        selected = secrets.choice(available)
-        available.remove(selected)
-        game["eggs"].append(selected)
+    care_counts = {"balls": game["balls"], "drinks": game["drinks"], "cleans": game["cleans"], "grooms": game["grooms"]}
+    for index in range(ORDINARY_PETS):
+        lessons, care, count = ordinary_egg_goal(index)
+        if index not in present and completed >= lessons and (care is None or care_counts[care] >= count):
+            game["eggs"].append(index)
     goals = (
         progress["perfectExams"] >= 1,
         completed >= 6 and len(game["foods"]) >= 3,
@@ -233,6 +240,23 @@ def credit_food(game: Game, kind: str, day: str) -> list[str]:
     for food in earned:
         game["inventory"][food] = game["inventory"].get(food, 0) + 1
     return earned
+
+
+def age_yard_mess(game: Game, at: int) -> None:
+    key = str(game["active"])
+    piles = game["mess"].get(f"{key}:{game['location']}")
+    if not piles or len(piles) >= MAX_DROPPINGS:
+        return
+    latest = max(piles, key=lambda pile: pile["id"])
+    count = min(MAX_DROPPINGS - len(piles), max(0, (at - latest["id"]) // MESS_AGING_SECONDS))
+    for offset in range(count):
+        piles.append({"id": latest["id"] + (offset + 1) * MESS_AGING_SECONDS,
+                      "x": latest["x"], "y": latest["y"]})
+    if count:
+        needs = effective_needs(game["care"].get(key, initial_needs(at)), at)
+        needs["mood"] = max(0, needs["mood"] - count * 3)
+        needs["hygiene"] = max(0, needs["hygiene"] - count * 4)
+        game["care"][key] = needs
 
 
 def credit_activity(game: Game, kind: str, credit: str, day: str) -> bool:
@@ -312,10 +336,14 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None
             raise GameError("Питомец сейчас не здесь.")
         needs = effective_needs(game["care"].get(key, initial_needs(at)), at)
         droppings = game["mess"].setdefault(pen, [])
-        if needs["sleepUntil"] > at or len(droppings) >= 3 or at < game["readyForMess"].get(key, 0):
+        if needs["sleepUntil"] > at or len(droppings) >= MAX_DROPPINGS or at < game["readyForMess"].get(key, 0):
             raise GameError("Питомец занят.")
         droppings.append({"id": at, "x": at_x, "y": at_y})
         game["readyForMess"][key] = at + 180
+        if len(droppings) >= 3:
+            needs["mood"] = max(0, needs["mood"] - 4)
+            needs["hygiene"] = max(0, needs["hygiene"] - 5)
+            game["care"][key] = needs
         return
     if op == "selectSkin":
         skin = body.get("skin")
@@ -413,18 +441,26 @@ async def save_game(database: Database, telegram_id: int, game: Game, notificati
         await database.db.commit()
 
 
-async def pending_notifications(database: Database, at: int | None = None) -> list[tuple[int, str]]:
+class PetReminder(NamedTuple):
+    telegram_id: int
+    message: str
+    voice: bool
+
+
+async def pending_notifications(database: Database, at: int | None = None) -> list[PetReminder]:
     now = int(time.time()) if at is None else at
     cursor = await database.db.execute(
         """
-        SELECT users.telegram_id, users.timezone, miniapp_game.state
+        SELECT users.telegram_id, users.timezone, miniapp_game.state, miniapp_game.last_sent_at
         FROM miniapp_game JOIN users USING(telegram_id)
         WHERE notifications=1 AND last_sent_at <= ?
         """, (now - MAX_MSG_GAP,),
     )
     result = []
     for row in await cursor.fetchall():
-        if not 8 <= local_now(dict(row), now).hour < 22:
+        profile = dict(row)
+        local = local_now(profile, now)
+        if not 8 <= local.hour < 22:
             continue
         game = json.loads(row["state"])
         if game["active"] is None:
@@ -432,6 +468,7 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
         needs = effective_needs(game["care"].get(str(game["active"]), initial_needs(now)), now)
         if needs["sleepUntil"] > now:
             continue
+        piles = len(game["mess"].get(f"{game['active']}:{game['location']}", []))
         alerts = [(value, message) for value, message in (
             (needs["hydration"], "Твой питомец хочет пить. Налей ему воды во дворе."),
             (needs["satiety"], "Твой питомец проголодался. Загляни во двор покормить его."),
@@ -439,12 +476,34 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
             (needs["mood"], "Твой питомец соскучился. Зайдёшь поиграть?"),
             (needs["hygiene"], "Питомцу пора умыться. Загляни во двор на минутку."),
         ) if value <= CRITICAL_NEED]
-        if not alerts:
-            continue
-        value, message = min(alerts, key=lambda alert: alert[0])
-        if value == 0:
-            message = f"Эй, где ты пропадаешь? Одна из потребностей уже на нуле! {message}"
-        result.append((row["telegram_id"], message))
+        urgent = bool(alerts) or piles >= 3
+        if alerts:
+            value, message = min(alerts, key=lambda alert: alert[0])
+            if value == 0:
+                message = f"Эй, где ты пропадаешь? Одна из потребностей уже на нуле! {message}"
+        elif piles >= 3:
+            message = "Во дворе грязно, и твоей лошади это не нравится. Загляни прибраться."
+        else:
+            last = local_now(profile, row["last_sent_at"])
+            if not 11 <= local.hour < 20 or last.date() == local.date() or game.get("foodStudyDay") == local.date().isoformat():
+                continue
+            prompts = [
+                "Давай вспомним одну немецкую фразу во дворе?",
+                "Лошадка ждёт небольшой прогулки. Потом можно заглянуть в учебник.",
+                "Во дворе тихо. Зайдёшь на короткое занятие по немецкому?",
+            ]
+            if game["eggs"]:
+                prompts.append("В коллекции ждёт яйцо. Посмотрим, кто там?")
+            if any(game["inventory"].get(food) for food in FOOD_REWARDS):
+                prompts.append("Есть угощение в запасе. Оно ускорит рост на занятиях.")
+            if game["growth"].get(str(game["active"]), 0) < GROWTH_THRESHOLDS[-1]:
+                prompts.append("Одно короткое занятие приблизит питомца к следующей стадии.")
+            random = Random(f"{row['telegram_id']}:{local.date()}")
+            message = random.choice(prompts)
+        random = Random(f"{row['telegram_id']}:{now // MAX_MSG_GAP}")
+        opener = random.choice(("Hallo!", "Na, wie geht’s?", "Guten Tag!", "Ich warte auf dich!", "Kommst du vorbei?"))
+        ending = random.choice(("Bis gleich!", "Dein Pferd", "Bis später!", "Wir sehen uns im Stall.", "Schön, wenn du kommst."))
+        result.append(PetReminder(row["telegram_id"], f"{opener}\n{message}\n{ending}", not urgent and random.randrange(4) == 0))
     return result
 
 

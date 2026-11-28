@@ -22,12 +22,13 @@ from app.config import Settings, load_settings
 from app.db import Database
 from app.gemini import Gemini, GeminiError
 from app.miniapp_game import (
-    FOOD_REWARDS, GameError, apply_game, credit_activity, credit_food, effective_needs, init_game_tables, local_now,
+    FOOD_REWARDS, GameError, age_yard_mess, apply_game, credit_activity, credit_food, effective_needs, init_game_tables, local_now,
     read_game, refresh_rewards, save_game, study_progress,
 )
 from app.miniapp_study import (
     StudyError, init_study_table, read_study, save_study, start_study, study_catalog, study_view, submit_study,
 )
+from app.speech import web_audio
 
 MAX_AGE_SECONDS = 3600
 MAX_TURNS = 8
@@ -188,6 +189,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     database = Database(settings.db_path)
     provider = gemini if gemini is not None else Gemini(settings)
     locks = locks if locks is not None else tuple(asyncio.Lock() for _ in range(64))
+    speech_slots = asyncio.Semaphore(3)
     html = index.read_text(encoding="utf-8") if index is not None else None
     if html is not None:
         html = html.replace(
@@ -290,6 +292,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             progress = await study_progress(database, profile, now)
             game, notifications = await read_game(database, telegram_id)
             day = local_now(profile, now).date().isoformat()
+            age_yard_mess(game, now)
             progress["dailyComplete"] = game["foodStudyDay"] == day
             progress["dailyReviewDone"] = game["dailyReviewDay"] == day
             refresh_rewards(game, progress, day)
@@ -494,6 +497,28 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     async def health(_: web.Request) -> web.Response:
         return web.json_response({"service": "brezel-miniapp", "frontend": html is not None}, status=200 if html is not None else 503)
 
+    async def speech(request: web.Request) -> web.Response:
+        _, rejection = authorized(request)
+        if rejection is not None:
+            return rejection
+        try:
+            body = await request.json()
+            text = body.get("text") if isinstance(body, dict) else None
+        except (ValueError, UnicodeError):
+            text = None
+        if not isinstance(text, str) or not 1 <= len(text.strip()) <= 350:
+            return reply_error(400, "Не удалось прочитать реплику.")
+        if speech_slots.locked():
+            return reply_error(429, "Озвучка занята. Попробуй ещё раз.")
+        try:
+            async with speech_slots:
+                audio = await asyncio.wait_for(web_audio(text.strip(), body.get("slow") is True), timeout=9)
+        except Exception:
+            return reply_error(503, "Озвучка временно недоступна.")
+        if not audio:
+            return reply_error(503, "Озвучка временно недоступна.")
+        return web.Response(body=audio, content_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
     @web.middleware
     async def response_headers(request: web.Request, handler):
         response = await handler(request)
@@ -506,6 +531,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     app.cleanup_ctx.append(storage)
     app.router.add_get("/", home)
     app.router.add_get("/healthz", health)
+    app.router.add_post("/api/speech", speech)
     app.router.add_get("/api/horse-talk/{scene}", horse_talk, allow_head=False)
     app.router.add_post("/api/horse-talk/{scene}", horse_talk)
     app.router.add_get("/api/game", game_route, allow_head=False)

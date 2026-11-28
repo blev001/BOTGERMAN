@@ -90,8 +90,25 @@ function atlasCell(width:number,height:number,cols:number,rows:number,slot:numbe
   const w=width/cols,h=height/rows;
   return [(slot%cols)*w+2,Math.floor(slot/cols)*h+2,w-4,h-4] as const;
 }
+export function locationCrop(place:Place) {
+  const [, , , source,slot]=place;
+  if(source==="stable")return [portraitStable,941,1672,[0,0,941,1672]] as const;
+  if(source==="berghain")return [berghain.url,berghain.width,berghain.height,[0,0,berghain.width,berghain.height]] as const;
+  const portrait=source==="ruegen"?ruegen:source==="hainich"?hainich:null;
+  const neighbourhood=source==="berlin-door"?[doorCathedral,1536,1024] as const:
+    source==="berlin-marzahn"?[marzahnDoner,1448,1086] as const:null;
+  const travel=travelArt[source as keyof typeof travelArt];
+  return travel?[travel[0],travel[1],travel[2],atlasCell(travel[1],travel[2],travel[3],travel.length===5?travel[4]:1,slot)] as const:
+    neighbourhood?[...neighbourhood,atlasCell(neighbourhood[1],neighbourhood[2],2,1,slot)] as const:
+    portrait?[portrait.url,portrait.width,portrait.height,atlasCell(portrait.width,portrait.height,3,1,slot)] as const:
+    source==="winter"?[stableArt,1536,1024,[1033,548,465,408]] as const:
+    source==="classic"?[germanArt,1536,1024,classicRects[slot]] as const:
+    source==="berlin"?[berlinArt,berlinSize[0],berlinSize[1],atlasCell(...berlinSize,3,2,slot)] as const:
+    [landmarkArt,landmarkSize[0],landmarkSize[1],atlasCell(...landmarkSize,3,3,slot)] as const;
+}
+
 export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:boolean}) {
-  const [, , , source,slot, , focal,focusY=.58]=place;
+  const [, , , source, , , focal,focusY=.58]=place;
   const box=useRef<HTMLDivElement>(null);
   const [bounds,setBounds]=useState({w:0,h:0});
   useEffect(()=>{
@@ -104,15 +121,8 @@ export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:bool
     return()=>observer.disconnect();
   },[]);
   if(source==="stable") return <div className="portrait-art home-meadow" ref={box}><img src={portraitStable} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
-  const portrait = source === "ruegen" ? ruegen : source === "hainich" ? hainich : null;
   if(source==="berghain") return <div className="portrait-art full-portrait" data-location-art={source} ref={box}><img src={berghain.url} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
-  const neighbourhood=source==="berlin-door"?[doorCathedral,1536,1024] as const:
-    source==="berlin-marzahn"?[marzahnDoner,1448,1086] as const:null;
-  const travel=travelArt[source as keyof typeof travelArt];
-  const [url,imageW,imageH,cell]=travel?[travel[0],travel[1],travel[2],atlasCell(travel[1],travel[2],travel[3],travel.length===5?travel[4]:1,slot)]:neighbourhood?[...neighbourhood,atlasCell(neighbourhood[1],neighbourhood[2],2,1,slot)]:portrait?[portrait.url,portrait.width,portrait.height,atlasCell(portrait.width,portrait.height,3,1,slot)]:source==="winter"?[stableArt,1536,1024,[1033,548,465,408]]:
-    source==="classic"?[germanArt,1536,1024,classicRects[slot]]:
-    source==="berlin"?[berlinArt,berlinSize[0],berlinSize[1],atlasCell(...berlinSize,3,2,slot)]:
-    [landmarkArt,landmarkSize[0],landmarkSize[1],atlasCell(...landmarkSize,3,3,slot)];
+  const [url,imageW,imageH,cell]=locationCrop(place);
   const [x,y,w,h]=cell;
   const scale=Math.max(bounds.w/w,bounds.h/h);
   return <div className="portrait-art" ref={box}>
@@ -123,9 +133,16 @@ export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:bool
   </div>;
 }
 
+const features:Partial<Record<Weather,string>>={
+  water:"water",coast:"water",cascade:"cascade",metro:"windows",lantern:"lantern",
+  night:"windows",forest:"leaves",wind:"leaves",festival:"pennant",stable:"lantern",
+};
 export function LocationMotion({place}: {place: Place}) {
+  const feature=place[3]==="matador-altufyevo"?"pennant":
+    features[place[5]];
   return <div className="scene-atmosphere" data-weather={place[5]} aria-hidden="true">
     <div className="land-motion"><i/><i/><i/><i/><i/><i/></div>
     <div className="location-detail"><i/><i/><i/></div>
+    {feature&&<span className="location-feature" data-feature={feature}><i/><i/><i/></span>}
   </div>;
 }

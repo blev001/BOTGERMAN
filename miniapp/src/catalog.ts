@@ -96,3 +96,10 @@ export const rareGoals = [
 ] as const;
 
 export const lessonGate=(goal:typeof rareGoals[number])=>"lessons" in goal?goal.lessons:0;
+export function ordinaryEggGoal(id:number) {
+  const care=[null,["balls","поймай мяч"],["drinks","напои питомца"],["cleans","убери двор"],["grooms","расчеши питомца"]] as const;
+  const task=care[id%care.length];
+  const lessons=6+7*id;
+  const count=task?3+Math.floor(id/10):0;
+  return {lessons,key:task?.[0],count,label:`Уроки: ${lessons}${task?` · ${task[1]} ×${count}`:""}`};
+}

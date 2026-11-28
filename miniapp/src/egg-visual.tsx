@@ -1,4 +1,4 @@
-import {useEffect,useRef,type CSSProperties} from "react";
+import {useEffect,useRef,useState,type CSSProperties} from "react";
 import {clearMatte,loadSprite} from "./sprite-image";
 import { eggShellArt } from "./phone-art";
 import { eggCells, eggSize } from "./egg-layout";
@@ -6,9 +6,10 @@ import {ages} from "./age-art";
 import {egg_a,egg_b,egg_c,egg_d,food,pet_extra,pet_exotic,pet_mule,pet_secret} from "./new-art";
 
 type Atlas = {url:string;width:number;height:number;matte?:boolean;cells:readonly (readonly [number,number,number,number])[]};
-export function AtlasImage({atlas,index}:{atlas:Atlas;index:number}) {
+export function AtlasImage({atlas,index,eager=false}:{atlas:Atlas;index:number;eager?:boolean}) {
   const cell=atlas.cells[index];
   const canvas=useRef<HTMLCanvasElement>(null);
+  const [failed,setFailed]=useState("");
   useEffect(()=>{
     const target=canvas.current;
     if(!atlas.matte||!cell||!target)return;
@@ -25,19 +26,25 @@ export function AtlasImage({atlas,index}:{atlas:Atlas;index:number}) {
         ctx.putImageData(pixels,0,0);
       }).catch(()=>{if(target)target.dataset.missing="true";});
     }
+    if(eager){draw();return()=>{active=false;};}
     const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){draw();observer.disconnect();}});
     observer.observe(target);
     return()=>{active=false;observer.disconnect();};
-  },[atlas,cell]);
+  },[atlas,cell,eager]);
   if(!cell)return null;
   const [x,y,w,h]=cell;
-  return <span className="illustration-crop" style={{aspectRatio:w/h,"--art-ratio":w/h} as CSSProperties}>{atlas.matte?<canvas ref={canvas} width={w} height={h} aria-hidden="true"/>:<img src={atlas.url} alt="" loading="lazy" decoding="async" style={{width:atlas.width/w*100+"%",height:atlas.height/h*100+"%",left:-x/w*100+"%",top:-y/h*100+"%"}}/>}</span>;
+  return <span className="illustration-crop" style={{aspectRatio:w/h,"--art-ratio":w/h} as CSSProperties}>
+    {eager&&failed===atlas.url?<small className="collection-art-error">Изображение недоступно</small>:
+      atlas.matte?<canvas ref={canvas} width={w} height={h} aria-hidden="true"/>:
+      <img src={atlas.url} alt="" loading={eager?"eager":"lazy"} decoding="async" onError={eager?()=>setFailed(atlas.url):undefined}
+        style={{width:atlas.width/w*100+"%",height:atlas.height/h*100+"%",left:-x/w*100+"%",top:-y/h*100+"%"}}/>}
+  </span>;
 }
 const eggStart:Atlas={url:eggShellArt,width:eggSize[0],height:eggSize[1],cells:eggCells};
-export function EggVisual({index,opening}:{index:number;opening:boolean}) {
+export function EggVisual({index,opening,eager=false}:{index:number;opening:boolean;eager?:boolean}) {
   const age=ages[index];
   const [atlas,slot]=age?.egg?[{...age,cells:[age.egg]},0]:index<6?[eggStart,index]:index<18?[egg_a,index-6]:index<30?[egg_b,index-18]:index<39?[egg_c,index-30]:[egg_d,index-39];
-  return <div className="egg-visual" data-opening={opening}><AtlasImage atlas={atlas} index={slot}/></div>;
+  return <div className="egg-visual" data-opening={opening}><AtlasImage atlas={atlas} index={slot} eager={eager}/></div>;
 }
 export function exoticSource(index:number):[Atlas,number]|undefined {
   if(index===34||index===35||index===37)return [pet_exotic,index-34];

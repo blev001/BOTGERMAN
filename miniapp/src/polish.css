@@ -43,7 +43,7 @@
 .phone-preview .care-meters meter::-webkit-meter-bar{height:8px;background:var(--meter-track);border:0;border-radius:12px}
 .phone-preview .care-meters meter::-webkit-meter-optimum-value{background:var(--meter-fill);border-radius:12px}
 .phone-preview .care-meters meter::-moz-meter-bar{background:var(--meter-fill);border-radius:12px}
-.phone-preview .app-content .care-primary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:2px 0}
+.phone-preview .app-content .care-primary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:2px 0}
 .phone-preview .app-content .care-primary button{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;font:810 10px/1.15 var(--ui)!important;min-height:54px;border:0;border-radius:13px;background:#f1ebda}
 .phone-preview .app-content .care-primary button[aria-expanded=true]{background:#dce9d4}
 .phone-preview .app-content .care-primary button:active{transform:translateY(1px)}
@@ -64,11 +64,17 @@
 .egg-visual{position:relative;z-index:1;width:min(49%,182px);filter:drop-shadow(0 17px 14px #39260b50);isolation:isolate}
 .shell-window{position:absolute;inset:0;overflow:hidden}
 .shell-window img{display:block;position:absolute;max-width:none}
-.manure-spot{position:absolute;z-index:2;width:11px;height:8px;transform:translate(-50%,-100%);background:#644126;pointer-events:none;
-  clip-path:polygon(0 100%,0 70%,19% 70%,19% 43%,36% 43%,36% 15%,65% 15%,65% 42%,83% 42%,83% 70%,100% 70%,100% 100%)}
+.manure-spot{position:absolute;z-index:2;width:25px;height:16px;translate:var(--pile-x,0px) calc(-1 * var(--pile-y,0px));transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 2px 1px #35231f65)}
+.manure-spot i{position:absolute;bottom:0;left:3px;width:17px;height:8px;border-radius:56% 44% 30% 28%;background:radial-gradient(ellipse at 35% 28%,#84603c,#563820 68%,#38241d)}
+.manure-spot i:nth-child(2){left:1px;bottom:1px;width:10px;height:7px;rotate:-19deg}
+.manure-spot i:nth-child(3){left:8px;bottom:5px;width:12px;height:9px;rotate:14deg}
+.manure-spot[data-old=true] i{filter:saturate(.73) brightness(.90)}
+.manure-spot b{position:absolute;left:10px;top:-3px;width:2px;height:2px;border-radius:50%;background:#332c24;box-shadow:8px -5px #4d4030,-6px -8px #4d4030}
 @media(prefers-reduced-motion:no-preference){
   .egg-visual[data-opening=true]{animation:egg-wobble 165ms ease-in-out alternate 6}
   .manure-spot[data-falling=true]{animation:anchored-fall 550ms cubic-bezier(.52,.02,.85,.55) both}
+  .manure-spot b{animation:pile-flies 2.7s ease-in-out infinite alternate}
+  @keyframes pile-flies{to{transform:translate(5px,-4px) rotate(15deg)}}
   @keyframes anchored-fall{0%{transform:translate(-50%,-335%)}85%{transform:translate(-50%,-94%)}100%{transform:translate(-50%,-100%)}}
   .phone-preview [data-action="walk"] .horse-actor{animation:foal-cross 4.7s ease-in-out alternate infinite}
   .phone-preview [data-action="trot"] .horse-actor{animation:foal-distance 2.7s ease-in-out alternate infinite}

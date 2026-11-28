@@ -3,18 +3,18 @@ import {destinations,LocationArt,LocationMotion} from "./places";
 import {StableScene,type Care} from "./stable-scene";
 import {HorseArt} from "./horse-art";
 import {EggVisual} from "./egg-visual";
-import {collection,lessonGate,rareGoals} from "./catalog";
+import {collection,lessonGate,ordinaryEggGoal,rareGoals} from "./catalog";
 import {defaultNeeds,foodRewards,goalCounts,lessonTotals,useGame} from "./game-client";
 import {StudyPane} from "./study-pane";
 import {telegram} from "./telegram-host";
 import {lifeIndex,stageName,stages} from "./growth";
-import {PetCollectionPreview,adultGoals} from "./pet-collection";
-import {playCue,primeAudio,soundPreference} from "./retro-audio";
+import {PetCollectionPreview} from "./pet-collection";
+import {CollectionPane,skins} from "./collection-pane";
+import {musicPreference,playCue,primeAudio,soundPreference,soundVolume} from "./retro-audio";
 import {previewCatalog,type StudyReward} from "./study-data";
 
 const tabs=[["Домик","Двор","♞"],["Учебник","Учебник","Aa"],["Коллекция","Коллекция","◈"],["Прогресс","Прогресс","▤"]] as const;
 type View=typeof tabs[number][0];
-const skins=[["classic","Без попоны",0],["meadow","Луговая попона",18],["festival","Праздничная попона",72]] as const;
 type CollectionNotice={items:string[];tab:"places"|"pets"};
 export default function Brezel() {
   const session=useGame();
@@ -28,6 +28,8 @@ export default function Brezel() {
   const [talkOpen,setTalkOpen]=useState(false);
   const [petPreview,setPetPreview]=useState<number|null>(null);
   const [soundOn,setSoundOn]=useState(soundPreference);
+  const [musicOn,setMusicOn]=useState(musicPreference);
+  const [volume,setVolume]=useState(soundVolume);
   const notice=petPreview===null&&newPet===null&&!talkOpen;
   const modalOpen=petPreview!==null||newPet!==null||Boolean(notice&&(lessonReward||collectionNotice));
   const memory=useRef<Record<string,Care>>({});
@@ -71,15 +73,7 @@ export default function Brezel() {
     control.onClick(back);control.show();
     return()=>{control.offClick(back);control.hide();};
   },[view,newPet,talkOpen,petPreview,modalOpen,lessonReward,collectionNotice]);
-  useEffect(()=>{
-    const control=telegram()?.MainButton;
-    if(!control||!data||view!=="Домик"||modalOpen||talkOpen)return;
-    const click=()=>current===null&&egg!==undefined?void hatch(egg):setView("Учебник");
-    control.setText(current===null?"Открыть яйцо":"Учебник");
-    if(opening===null)control.show();
-    control.onClick(click);
-    return()=>{control.offClick(click);control.hide();};
-  },[view,current,egg,opening,modalOpen,talkOpen,Boolean(data)]);
+  useEffect(()=>{telegram()?.MainButton?.hide();},[]);
   useEffect(()=>{
     if(!data)return;
     const before=unlocks.current;
@@ -87,23 +81,36 @@ export default function Brezel() {
       growth:data.game.growth,a1:data.study.levels.A1};
     if(!before)return;
     const eggs=data.game.eggs.filter(id=>!before.eggs.includes(id));
-    const mystery=eggs.filter(id=>id<30||collection[id].hidden||collection[id].special==="secret").length;
-    const named=eggs.filter(id=>id>=30&&!collection[id].hidden&&collection[id].special!=="secret")
-      .map(id=>"Яйцо · "+collection[id].name);
-    const places=destinations.filter(place=>place[1]>before.locations&&place[1]<=locationProgress).map(place=>place[0]);
-    const stages=data.game.owned.filter(id=>before.owned.includes(id)&&
-      lifeIndex(data.game.growth[id]??0)>lifeIndex(before.growth[id]??0)).map(id=>collection[id].name+" · "+stageName(id,lifeIndex(data.game.growth[id]??0)));
+    const named=eggs.map(id=>{
+      const entry=collection[id];
+      const goal=rareGoals[id-30];
+      const secret=entry.hidden||entry.special==="secret";
+      const why=goal?goal.label+(lessonGate(goal)?" · уроки: "+lessonGate(goal):""):ordinaryEggGoal(id).label;
+      return `${secret?"Секретное яйцо":"Яйцо «"+entry.name+"»"} · ${why}`;
+    });
+    const places=destinations.filter(place=>place[1]>before.locations&&place[1]<=locationProgress)
+      .map(([name,need])=>`${name} · пройдено уроков: ${need}`);
+    const growthStages=data.game.owned.filter(id=>before.owned.includes(id)&&
+      lifeIndex(data.game.growth[id]??0)>lifeIndex(before.growth[id]??0)).map(id=>{
+        const stage=lifeIndex(data.game.growth[id]??0);
+        return `${collection[id].name} · ${stageName(id,stage)} · очки роста: ${stages[stage][0]}`;
+      });
     const outfits=[
-      ...(before.lessons<18&&data.study.completed>=18?[skins[1][1]]:[]),
-      ...(before.a1<72&&data.study.levels.A1>=72?[skins[2][1]]:[]),
+      ...(before.lessons<18&&data.study.completed>=18?[skins[1][1]+" · пройдено уроков: 18"]:[]),
+      ...(before.a1<72&&data.study.levels.A1>=72?[skins[2][1]+" · завершён уровень A1"]:[]),
     ];
-    const items=[...(mystery?["Яйца с сюрпризом · "+mystery]:[]),...named,...places,...stages,...outfits];
+    const items=[...named,...places,...growthStages,...outfits];
     if(items.length){
       playCue("milestone");
       setCollectionNotice(previous=>({items:[...(previous?.items??[]),...items],
-        tab:previous?.tab==="pets"||eggs.length||stages.length||outfits.length?"pets":"places"}));
+        tab:previous?.tab==="pets"||eggs.length||growthStages.length||outfits.length?"pets":"places"}));
     }
   },[data,locationProgress]);
+  useEffect(()=>{
+    const audioError=()=>setToast("Озвучка временно недоступна. Попробуй ещё раз.");
+    window.addEventListener("brezel-audio-error",audioError);
+    return()=>window.removeEventListener("brezel-audio-error",audioError);
+  },[]);
   useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(""),3300);return()=>clearTimeout(id);},[toast]);
   function notify(enabled:boolean){
     const host=telegram();
@@ -111,7 +118,7 @@ export default function Brezel() {
     void session.apply({op:"notify",enabled});
   }
 
-  return <main className="brezel-preview phone-preview" onPointerDownCapture={primeAudio}>
+  return <main className="brezel-preview phone-preview" onPointerDownCapture={()=>primeAudio()}>
     <div className="preview-layout"><section className="app-screen" aria-label="Brezel">
       <header className="app-header"><strong className="wordmark">brezel<span>.</span></strong><span className="screen-title">{tabs.find(([name])=>name===view)?.[1]}</span>{!session.live&&<span className="preview-indicator">Демо</span>}</header>
       <div className="phone-scroll" ref={scroll} inert={modalOpen}>
@@ -147,57 +154,8 @@ export default function Brezel() {
               if(session.live)void session.refresh();
               return reward;
             }}/>}
-          {data&&view==="Коллекция"&&<section className="page-panel">
-            <div className="segmented" aria-label="Раздел коллекции">
-              <button aria-pressed={tab==="places"} onClick={()=>setTab("places")}>Локации</button>
-              <button aria-pressed={tab==="pets"} onClick={()=>setTab("pets")}>Персонажи{data.game.eggs.length>0?" · "+data.game.eggs.length:""}</button>
-            </div>
-            {tab==="places"&&[true,false].map(isOpen=>{
-              const entries=destinations.map((place,index)=>({place,index}))
-                .filter(({place})=>(locationProgress>=place[1])===isOpen)
-                .sort((a,b)=>a.place[1]-b.place[1]);
-              return entries.length>0&&<section className="egg-shelf" key={String(isOpen)}>
-                <h3>{isOpen?"Открытые локации":"Ещё предстоит открыть"}</h3>
-                <div className="collection-grid">{entries.map(({place,index})=>{
-              const [name,need,region]=place;
-              const available=locationProgress>=need;
-              const selected=data.game.location===index;
-              const caption=selected?"Текущий фон":available?region:data.study.completed>=need?"После вылупления":`${need} уроков`;
-              return <button className="collection-tile" key={name} aria-disabled={!available} aria-pressed={selected}
-                onClick={async()=>{if(available&&(await session.apply({op:"selectLocation",location:index})))change("Домик");}}>
-                <span className="collection-image"><LocationArt place={place} thumbnail/></span>
-                <span className="tile-copy"><strong>{name}</strong><small>{caption}</small></span>
-              </button>;
-            })}</div></section>;
-            })}
-            {tab==="pets"&&<>
-              {data.game.owned.length>0&&<section className="egg-shelf"><h3>Открытые питомцы</h3><div className="collection-grid">
-                {[...data.game.owned].sort((a,b)=>Number(b===current)-Number(a===current)).map(id=><button className="collection-tile" key={id} aria-pressed={current===id} onClick={()=>setPetPreview(id)}>
-                  <span className="collection-image pet-image"><HorseArt index={id} stage={lifeIndex(data.game.growth?.[id]??0)}/></span>
-                  <span className="tile-copy"><strong>{collection[id].name}</strong><small>{current===id?"Сейчас во дворе · ":""}Стадии роста ↗</small>
-                  {adultGoals.filter(([key,target])=>(data.game.mastery?.[id]?.[key]??0)>=target).map(([key,,title])=><small key={key}>★ {title}</small>)}</span>
-                </button>)}</div></section>}
-              {data.game.eggs.length>0&&<section className="egg-shelf"><h3>Яйца · {data.game.eggs.length}</h3><div className="collection-grid">{data.game.eggs.map(id=>
-                <button className="collection-tile" key={id} disabled={opening!==null} onClick={()=>void hatch(id)}>
-                  <span className="collection-image pet-image"><EggVisual index={id} opening={opening===id}/></span>
-                  <span className="tile-copy"><strong>Открыть яйцо</strong></span>
-                </button>)}</div></section>}
-              {current!==null&&<details className="outfits"><summary>Попона питомца</summary>
-                <div className="word-tray">{skins.map(([id,label,count])=><button className="soft-action" key={id} aria-pressed={(data.game.skins[current]??"classic")===id} disabled={data.study.completed<count} onClick={()=>void session.apply({op:"selectSkin",skin:id})}>{label}{data.study.completed<count?" · "+count:""}</button>)}</div>
-              </details>}
-              <div className="collection-grid">{collection.map((entry,id)=>{
-                if(data.game.owned.includes(id))return null;
-                const secret=entry.hidden||entry.special==="secret";
-                const hasEgg=data.game.eggs.includes(id);
-                const goal=entry.special?rareGoals[id-30]:undefined;
-                const gate=goal?lessonGate(goal):0;
-                return <button className="collection-tile" key={entry.name} aria-disabled="true">
-                  <span className="collection-image pet-image">{secret?<span className="secret-mark">?</span>:<HorseArt index={id} stage={6} thumbnail/>}</span>
-                  <span className="tile-copy"><strong>{secret?"Секретный питомец":entry.name}</strong><small>{hasEgg?"Яйцо получено":goal?goal.label+(gate?" · "+gate+" уроков":""):"Учебное яйцо"}</small></span>
-                </button>;
-              })}</div>
-            </>}
-          </section>}
+          {data&&view==="Коллекция"&&<CollectionPane data={data} tab={tab} setTab={setTab} locationProgress={locationProgress}
+            opening={opening} hatch={id=>void hatch(id)} preview={setPetPreview} apply={session.apply}/>}
           {data&&view==="Прогресс"&&<section className="page-panel progress-page">
             <div className="section-kicker">ТВОЙ КУРС</div><h2>{data.study.completed} из {data.study.total}</h2>
             <progress value={data.study.completed} max={data.study.total} aria-label="Прогресс курса"/>
@@ -219,7 +177,9 @@ export default function Brezel() {
               return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":`${Math.min(count,goal.target)} из ${goal.target}${required?" · "+Math.min(data.study.completed,required)+"/"+required+" уроков":""}`}</small><small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
             })}</ol>
             <label className="notify-setting"><span>Звуки игры</span><input type="checkbox" checked={soundOn} onChange={event=>{setSoundOn(soundPreference(event.currentTarget.checked));playCue("tap");}}/></label>
-            <label className="notify-setting"><span>Критические состояния в Telegram</span><input type="checkbox" checked={data.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>
+            <label className="notify-setting"><span>Фоновая музыка</span><input type="checkbox" checked={musicOn} onChange={event=>setMusicOn(musicPreference(event.currentTarget.checked))}/></label>
+            <label className="notify-setting"><span>Громкость игры</span><input type="range" min="0" max="100" value={Math.round(volume*100)} onChange={event=>setVolume(soundVolume(event.currentTarget.valueAsNumber/100))}/></label>
+            <label className="notify-setting"><span>Сообщения от питомца в Telegram</span><input type="checkbox" checked={data.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>
           </section>}
         </div>
       </div>

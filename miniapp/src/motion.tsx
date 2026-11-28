@@ -30,6 +30,21 @@ type RegisteredFrame = {
 };
 const registered = new WeakMap<HTMLImageElement, Map<string, RegisteredFrame>>();
 
+function sharpenPegasus({data,width,height}:ImageData) {
+  const original=data.slice();
+  for(let y=1;y<height-1;y++){
+    for(let x=1;x<width-1;x++){
+      const at=(y*width+x)*4,above=at-width*4,below=at+width*4;
+      if(original[at+3]<52){data[at+3]=0;continue;}
+      if(Math.min(original[at+3],original[at-1],original[at+7],original[above+3],original[below+3])<210)continue;
+      for(let c=0;c<3;c++){
+        const center=original[at+c];
+        data[at+c]=center+.24*(4*center-original[at-4+c]-original[at+4+c]-original[above+c]-original[below+c]);
+      }
+    }
+  }
+}
+
 function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,growth:number,rigStyle?:string,preserveAlpha=false,matte=false,pixelRatio=1) {
   const [x,y,w,h]=cell;
   let frames=registered.get(image);
@@ -79,6 +94,7 @@ function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,growth:numb
       hi.drawImage(image,x,y,w,h,0,0,high.width,high.height);
       detail=hi.getImageData(0,0,high.width,high.height);
       if(matte)clearMatte(detail,true);
+      if(rigStyle==="pegasus")sharpenPegasus(detail);
     }
   }
   const frame={texture,detail,originX,originY,rig:buildRig(pixels,{left,top,right,bottom},rigStyle,growth)};
@@ -94,7 +110,7 @@ function paint(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,scale:number){
 
 export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1,showJoints=false,frameInterval=30}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean;playback?:number;showJoints?:boolean;frameInterval?:number}) {
   const canvas=useRef<HTMLCanvasElement>(null);
-  const pixelRatio=Math.min(1.5,Math.max(1,window.devicePixelRatio||1));
+  const pixelRatio=Math.min(collection[index]?.special==="pegasus"?2.25:1.5,Math.max(1,window.devicePixelRatio||1));
   const resolution=Math.round(size*pixelRatio);
   const inputs=useRef({action,snack,skin,sleepingTouch,playback,showJoints});
   inputs.current={action,snack,skin,sleepingTouch,playback,showJoints};

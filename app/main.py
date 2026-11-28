@@ -14,7 +14,7 @@ from aiogram import BaseMiddleware
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, ReplyKeyboardRemove, TelegramObject, WebAppInfo
+from aiogram.types import BotCommand, CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, ReplyKeyboardRemove, TelegramObject, WebAppInfo
 from aiohttp import web
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -165,10 +165,20 @@ async def remind_pet_care(bot: Bot, db: Database, settings: Settings, url: str) 
     markup = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Открыть двор", web_app=WebAppInfo(url=url))],
     ]) if url.startswith("https://") else None
-    for telegram_id, message in await pending_notifications(db, now):
+    # Public-domain horse recording: https://commons.wikimedia.org/wiki/File:Wiehern.ogg
+    voice_file = Path(__file__).with_name("horse-neigh.ogg")
+    for telegram_id, message, voice in await pending_notifications(db, now):
         if settings.allowed_ids and telegram_id not in settings.allowed_ids:
             continue
         if await claim_notification(db, telegram_id, now):
+            if voice and voice_file.is_file():
+                try:
+                    await bot.send_voice(telegram_id, FSInputFile(voice_file), caption=message, reply_markup=markup)
+                    continue
+                except TelegramForbiddenError:
+                    continue
+                except TelegramAPIError:
+                    log.warning("Could not send the Brezel pet voice note")
             await _send(bot, telegram_id, message, markup)
 
 
@@ -196,8 +206,16 @@ def launch_router(url: str, locks: tuple[asyncio.Lock, ...] | None = None) -> Ro
             return
         _, enabled = await read_game(db, message.from_user.id)
         status = "включены" if enabled else "выключены"
-        await message.answer(f"Сообщения об уходе {status}. Они приходят, когда питомцу срочно нужна помощь.",
+        await message.answer(f"Сообщения от питомца {status}. Это напоминания об уходе и приглашения к занятиям.",
                              reply_markup=settings_keyboard(enabled))
+
+    @launch.message(F.text.in_(MENU_ALL))
+    async def legacy_menu(message: Message, db: Database) -> None:
+        if message.text == "Настройки":
+            await message.answer("Настройки Brezel", reply_markup=ReplyKeyboardRemove())
+            await settings_menu(message, db)
+            return
+        await start_brezel(message)
 
     @launch.callback_query(F.data.in_({"brezel:mute", "brezel:notify"}))
     async def set_notifications(callback: CallbackQuery, db: Database) -> None:
@@ -225,7 +243,11 @@ def launch_router(url: str, locks: tuple[asyncio.Lock, ...] | None = None) -> Ro
     async def old_button(callback: CallbackQuery) -> None:
         await callback.answer()
         if isinstance(callback.message, Message):
-            await open_brezel(callback.message)
+            try:
+                await callback.message.edit_reply_markup(reply_markup=keyboard)
+            except TelegramAPIError:
+                pass
+            await start_brezel(callback.message)
 
     return launch
 
@@ -255,7 +277,7 @@ async def main() -> None:
     miniapp_url = os.getenv("MINIAPP_URL", "").strip()
     try:
         parsed_url = urlsplit(miniapp_url)
-        app_first = index.is_file() and parsed_url.scheme == "https" and bool(parsed_url.hostname) and parsed_url.username is None
+        app_first = parsed_url.scheme == "https" and bool(parsed_url.hostname) and parsed_url.username is None
     except ValueError:
         app_first = False
     if app_first:

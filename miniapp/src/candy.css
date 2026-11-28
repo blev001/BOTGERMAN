@@ -49,6 +49,45 @@ html,body{background:#463077;color:var(--ink)}
 .collection-tile{border-radius:16px}
 .collection-tile[aria-pressed=true]{border-color:#8a58de;box-shadow:0 0 0 1px #8a58de}
 .collection-image{background:#cdb9ef}.pet-image{background:radial-gradient(ellipse at 50% 33%,#fff4fd,#d8c2fb 86%)}
+.collection-toolbar{position:sticky;top:0;z-index:4;margin:-13px 0 0;padding:8px 0 5px;background:var(--paper)}
+.collection-toolbar .segmented button{display:flex;justify-content:space-between;align-items:center;gap:4px;padding-inline:8px}
+.collection-toolbar small,.collection-locked summary small{font-size:11px;opacity:.85}
+.collection-pane .collection-tile{grid-template-rows:auto 1fr auto}
+.collection-pane .collection-tile[data-selected=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.collection-pane .collection-image{aspect-ratio:4/3}
+.collection-pane .location-thumb .illustration-crop{width:100%}
+.collection-preview{display:block;border:0;background:transparent;padding:0;color:inherit;text-align:start;width:100%;cursor:pointer;align-self:start}
+.collection-pane .collection-action{width:calc(100% - 12px);margin:0 6px 6px;align-self:end;padding:4px 6px}
+.collection-active{display:block;margin:0 7px 7px;border-radius:10px;padding:7px 4px;text-align:center;background:var(--sky);color:var(--ink);font-size:11px;font-weight:850}
+.collection-locked{border:1px solid var(--stroke);border-radius:12px;padding:0 8px 8px;background:var(--tile)}
+.collection-locked summary{padding:11px 0 4px;cursor:pointer;font-weight:850}
+.collection-locked[open] .collection-grid{margin-top:8px}
+.collection-art-error{position:absolute;inset:0;display:grid;place-content:center;padding:5px;text-align:center;color:var(--ink);font-size:10px}
+.location-feature{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.location-feature i{position:absolute;display:block;opacity:.26}
+.location-feature[data-feature=lantern] i:first-child{top:44%;left:14%;width:8%;height:14%;border-radius:50%;background:radial-gradient(ellipse,#ffd591aa,transparent 70%);mix-blend-mode:screen}
+.location-feature[data-feature=water] i{top:67%;left:29%;width:14%;height:2px;border-radius:50%;background:#e6faff;box-shadow:0 4px 7px #d8fbffc0}
+.location-feature[data-feature=water] i:nth-child(2){top:70%;left:54%;width:12%;animation-delay:-2s}
+.location-feature[data-feature=water] i:nth-child(3){top:64%;left:41%;width:9%;animation-delay:-4s}
+.location-feature[data-feature=cascade] i:first-child{top:28%;left:50%;width:6%;height:36%;background:repeating-linear-gradient(180deg,transparent 0 8px,#f2fdff 12px 14px,transparent 20px);mask-image:linear-gradient(0deg,transparent,#000 22% 78%,transparent)}
+.location-feature[data-feature=windows] i:first-child{top:48%;left:25%;width:50%;height:8%;background:linear-gradient(90deg,transparent,#ffefbb24,transparent);mix-blend-mode:screen}
+.location-feature[data-feature=leaves] i{top:13%;left:79%;width:5px;height:3px;border-radius:70% 30% 70% 30%;background:#a0a856}
+.location-feature[data-feature=leaves] i:nth-child(2){top:18%;left:81%;animation-delay:-3s}
+.location-feature[data-feature=leaves] i:nth-child(3){top:22%;left:76%;animation-delay:-5s}
+.location-feature[data-feature=pennant] i:first-child{top:54%;left:68%;width:14px;height:9px;background:#d58b62;clip-path:polygon(0 0,100% 38%,0 100%);transform-origin:left center}
+@media(prefers-reduced-motion:no-preference){
+  .location-feature[data-feature=lantern] i{animation:yard-feature-glow 4.6s ease-in-out infinite alternate}
+  .location-feature[data-feature=water] i{animation:yard-feature-ripple 6.4s ease-in-out infinite alternate}
+  .location-feature[data-feature=cascade] i{animation:yard-feature-waterfall 2.6s linear infinite}
+  .location-feature[data-feature=windows] i{animation:yard-feature-glow 9.1s ease-in-out infinite alternate}
+  .location-feature[data-feature=leaves] i{animation:yard-feature-leaf 7s ease-in-out infinite}
+  .location-feature[data-feature=pennant] i{animation:yard-feature-flag 3.2s ease-in-out infinite alternate}
+}
+@keyframes yard-feature-glow{0%{opacity:.12}100%{opacity:.58}}
+@keyframes yard-feature-ripple{0%{opacity:.12;scale:.7 1}100%{opacity:.52;scale:1.2 1;translate:8px 0}}
+@keyframes yard-feature-waterfall{to{background-position:0 40px}}
+@keyframes yard-feature-leaf{0%,100%{opacity:0;translate:-4px -5px}40%{opacity:.5}80%{translate:8px 26px;rotate:40deg}}
+@keyframes yard-feature-flag{to{scale:.48 .76;rotate:-8deg}}
 .phone-preview .reward-card{
   background:var(--tile);border-color:#ab83e4;color:var(--ink);
   border-width:2px 2px 5px;border-radius:22px;box-shadow:0 18px 45px #351c6752;

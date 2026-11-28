@@ -158,6 +158,17 @@ async def remember(key: str, make) -> bytes:
     return data
 
 
+async def web_audio(text: str, slow: bool) -> bytes:
+    async def make() -> bytes:
+        audio = bytearray()
+        async for part in edge_tts.Communicate(text, DE_VOICE, rate=SLOW if slow else NORMAL).stream():
+            if part["type"] == "audio":
+                audio.extend(part["data"])
+        return bytes(audio)
+
+    return await remember(f"web:{slow}:{text}", make)
+
+
 async def lesson_audio(lesson_id: str) -> bytes:
     pairs = script_mix(BY_ID[lesson_id])
 
