@@ -1,7 +1,6 @@
-type Point=readonly [number,number];
+export type Point=readonly [number,number];
 type Bounds={left:number;top:number;right:number;bottom:number};
-type Bone={image:HTMLCanvasElement;from:Point;to:Point;length:number};
-export type Leg={upper:Bone;lower:Bone;hoof:Point;bend:number;offset:number};
+export type Leg={hip:Point;knee:Point;hoof:Point;upper:number;lower:number;bend:number;offset:number};
 type Gait="walk"|"trot"|"gallop"|"prance"|"sidestep";
 const beats:Record<Gait,{steps:readonly number[];support:number;lift:number}> = {
   walk:{steps:[0,.5,.25,.75],support:.68,lift:.35},
@@ -14,7 +13,7 @@ const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,valu
 const length=(from:Point,to:Point)=>Math.hypot(to[0]-from[0],to[1]-from[1]);
 const bendSide=(hip:Point,knee:Point,foot:Point)=>(foot[0]-hip[0])*(knee[1]-hip[1])-(foot[1]-hip[1])*(knee[0]-hip[0]);
 
-export function hoofRig(source:ImageData,bounds:Bounds,paint:(select:(x:number,y:number)=>boolean)=>HTMLCanvasElement) {
+export function hoofRig(source:ImageData,bounds:Bounds) {
   const {left,top,right,bottom}=bounds;
   const w=right-left+1,h=bottom-top+1;
   const alpha=(x:number,y:number)=>source.data[(y*source.width+x)*4+3]>=100;
@@ -53,30 +52,17 @@ export function hoofRig(source:ImageData,bounds:Bounds,paint:(select:(x:number,y
     const row=Array.from({length:w},(_,index)=>left+index).filter(x=>alpha(x,kneeY)&&owner(x,kneeY)===i);
     const kneeX=row.length?row.reduce((sum,x)=>sum+x,0)/row.length:(hip[0]+hoof[0])/2;
     const knee:Point=[kneeX,kneeY];
-    const piece=(from:Point,to:Point,select:(y:number)=>boolean):Bone=>({
-      from,to,length:Math.max(1,length(from,to)),image:paint((x,y)=>y>=joint-2&&select(y)&&owner(x,y)===i),
-    });
     return {
-      hoof,offset:i,bend:Math.sign(bendSide(hip,knee,hoof))||(i<2?1:-1),
-      upper:piece(hip,knee,y=>y<=kneeY+1.75),
-      lower:piece(knee,hoof,y=>y>kneeY-1),
+      hip,knee,hoof,offset:i,bend:Math.sign(bendSide(hip,knee,hoof))||(i<2?1:-1),
+      upper:Math.max(1,length(hip,knee)),lower:Math.max(1,length(knee,hoof)),
     };
   });
   return {legs,joint};
 }
 
-function drawBone(ctx:CanvasRenderingContext2D,bone:Bone,from:Point,to:Point) {
-  const original=Math.atan2(bone.to[1]-bone.from[1],bone.to[0]-bone.from[0]);
-  const next=Math.atan2(to[1]-from[1],to[0]-from[0]);
-  ctx.save();
-  ctx.translate(from[0],from[1]);ctx.rotate(next-original);ctx.drawImage(bone.image,-bone.from[0],-bone.from[1]);ctx.restore();
-}
-
-export function paintLeg(ctx:CanvasRenderingContext2D,leg:Leg,action:string,phase:number,stride:number,height:number,sleep:number,growth:number,bodyBob:number) {
-  const {upper,lower,hoof,bend,offset}=leg;
-  if(stride<.19&&sleep<.015&&Math.abs(bodyBob)<.25){
-    ctx.drawImage(upper.image,0,0);ctx.drawImage(lower.image,0,0);return;
-  }
+export function solveLeg(leg:Leg,action:string,phase:number,stride:number,height:number,sleep:number,growth:number,bodyBob:number) {
+  const {upper,lower,hip,knee:neutralKnee,hoof,bend,offset}=leg;
+  if(stride<.19&&sleep<.015&&Math.abs(bodyBob)<.25)return {hip,knee:neutralKnee,hoof};
   const gait:Gait=action==="call"?"walk":action==="play"?"gallop":action==="paw"?"prance":action in beats?action as Gait:"walk";
   const {steps,support,lift}=beats[gait];
   const step=phase/(Math.PI*2)+(steps[offset]??0);
@@ -88,21 +74,20 @@ export function paintLeg(ctx:CanvasRenderingContext2D,leg:Leg,action:string,phas
   const reachByAge=[.48,.55,.68,.79,.88,.94,1] as const;
   const reach=(reachByAge[growth]??1)*stride*.41;
   const sleepingX=(offset<2?1:-1)*height*.075*sleep;
-  const [hipX,hipY]=upper.from;
+  const [hipX,hipY]=hip;
   const desiredX=hoof[0]+reach*stepX*(1-sleep)+sleepingX;
   const desiredY=hoof[1]-liftY-height*.14*sleep-bodyBob;
-  const maxLength=upper.length+lower.length-.045;
-  const minLength=Math.abs(upper.length-lower.length)+.045;
+  const maxLength=upper+lower-.045;
+  const minLength=Math.abs(upper-lower)+.045;
   const footDY=clamp(desiredY-hipY,-maxLength,maxLength);
   const horizontalLimit=Math.sqrt(Math.max(.001,maxLength*maxLength-footDY*footDY));
   const footDX=clamp(desiredX-hipX,-horizontalLimit,horizontalLimit);
   const distance=clamp(Math.hypot(footDX,footDY),minLength,maxLength);
   const direction=Math.atan2(footDY,footDX);
   const ux=Math.cos(direction),uy=Math.sin(direction);
-  const along=(upper.length*upper.length-lower.length*lower.length+distance*distance)/(2*distance);
-  const side=Math.sqrt(Math.max(0,upper.length*upper.length-along*along))*bend;
+  const along=(upper*upper-lower*lower+distance*distance)/(2*distance);
+  const side=Math.sqrt(Math.max(0,upper*upper-along*along))*bend;
   const knee:Point=[hipX+ux*along-uy*side,hipY+uy*along+ux*side];
   const foot:Point=[hipX+ux*distance,hipY+uy*distance];
-  drawBone(ctx,upper,upper.from,knee);
-  drawBone(ctx,lower,knee,foot);
+  return {hip,knee,hoof:foot};
 }

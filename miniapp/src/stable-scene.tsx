@@ -49,14 +49,22 @@ function initialCare():Care {
 type StableProps = {breed:number;horse:string;location:string;needs:Needs;inventory:Record<Food,number>;skin:string;growth:number;growthLabel:string;
   serverTime:number;droppings:readonly Dropping[];readyForMess:number;onDrop:(x:number,y:number)=>Promise<unknown>;
   talkOpen:boolean;onTalk:(opened:boolean)=>void;onCare:(action:CareAction,food?:Food)=>Promise<boolean>;memory:Record<string,Care>};
+type Ball = {phase:"ready"|"rolling"|"caught";x:number;start:number;target:number;time:number};
 type Command = {action:Action;until:number;food?:Food};
 const movement:Partial<Record<Action,number>>={walk:8,trot:14,gallop:23,play:19,call:10,sidestep:4,prance:2.5,paw:0};
-const serverActions:Partial<Record<Action,CareAction>>={walk:"walk",play:"play",clean:"clean",groom:"groom",drink:"drink",pet:"pet",nap:"sleep"};
+const serverActions:Partial<Record<Action,CareAction>>={walk:"walk",clean:"clean",groom:"groom",drink:"drink",pet:"pet",nap:"sleep"};
 
 export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,serverTime,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory}:StableProps) {
   const [care,setCare] = useState(() => memory[horse] ?? initialCare());
   const [command,setCommand] = useState<Command|null>(null);
-  const [ballThrow,setBallThrow] = useState(0);
+  const [ball,setBall]=useState<Ball|null>(null);
+  const ballState=useRef<Ball|null>(null);
+  const ballElement=useRef<HTMLButtonElement>(null);
+  const playAward=useRef<()=>void>(()=>{});
+  function setGameBall(value:Ball|null) {
+    ballState.current=value;
+    setBall(value);
+  }
   const [feedMenu,setFeedMenu] = useState(false);
   const [reaction,setReaction]=useState<{face:string;label:string;kind:"happy"|"sad"|"calm";id:number}|null>(null);
   const reactionIndex=useRef(0);
@@ -81,7 +89,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const serverNow=serverTime+Math.max(0,clock-observedAt.current.local)/1000;
   const active = command && care.ticks < command.until ? command : null;
   const cycle = care.ticks < rhythm.length ? care.ticks : (care.ticks + breed % 7) % rhythm.length;
-  const action = sleeping?"nap":active?.action ?? (currentDrop?"poop":reaction?.kind==="sad"?"sad":talkOpen?"talk":rhythm[cycle]);
+  const action = sleeping?"nap":ball?.phase==="rolling"?"play":ball?.phase==="ready"?"perk":active?.action ?? (currentDrop?"poop":reaction?.kind==="sad"?"sad":talkOpen?"talk":rhythm[cycle]);
   route.current.action=action;
   const periodFactor=[.69,.76,.89,.96,1,1.05,1.02][growth]??1;
   const animalFactor=breed===34?.57:breed===33||breed===42?.78:breed===30||breed===35?1.12:1;
@@ -90,7 +98,13 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const special = collection[breed]?.special;
   const mood = sleeping?"Спит":needs.satiety<32?"Голоден":needs.hydration<28?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood<35?"Скучает":needs.mood>=68?"Доволен":"Любопытствует";
   const resting = action === "rest" || action === "nap";
-  const actionLabel = snack ? foods[snack].reaction : actions[action];
+  const actionLabel = snack?foods[snack].reaction:ball?.phase==="caught"?"Питомец поймал мяч":actions[action];
+  playAward.current=()=>{
+    setCommand({action:"victory",until:care.ticks+3});
+    void onCare("play").then(ok=>{
+      if(ok){react("✧","Питомец поймал мяч");playCue("happy");}
+    });
+  };
 
   useEffect(()=>{
     const actor=actorRef.current;
@@ -103,9 +117,23 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
         const interval=last?Math.min(.042,(now-last)/1000):0;
         last=now;
         const speed=reduce.matches?0:(movement[state.action]??0)*state.speed;
-        if(speed&&((state.x>71&&state.direction>0)||(state.x<29&&state.direction<0)))state.direction*=-1;
+        const rolling=ballState.current?.phase==="rolling"?ballState.current:null;
+        if(rolling){
+          const t=Math.min(1,Math.max(0,(now-rolling.time)/900));
+          const drift=1-Math.pow(1-t,2.3);
+          const x=rolling.start+(rolling.target-rolling.start)*drift;
+          ballElement.current?.style.setProperty("--ball-x",x+"%");
+          ballElement.current?.style.setProperty("--ball-spin",String(540*drift)+"deg");
+          if(t>=1&&(Math.abs(state.x-rolling.target)<4||reduce.matches)){
+            setGameBall({...rolling,x:rolling.target,phase:"caught"});
+            playAward.current();
+          }
+        }
+        if(!rolling&&speed&&((state.x>71&&state.direction>0)||(state.x<29&&state.direction<0)))state.direction*=-1;
         if(state.action==="call"&&Math.abs(state.x-50)>1)state.direction=state.x>50?-1:1;
-        const goal=state.action==="call"&&Math.abs(state.x-50)<=1?0:speed*state.direction;
+        if(rolling&&Math.abs(rolling.target-state.x)>2)state.direction=rolling.target>state.x?1:-1;
+        const cruise=rolling&&!reduce.matches?Math.min(27,Math.abs(rolling.target-state.x)*5):speed;
+        const goal=state.action==="call"&&Math.abs(state.x-50)<=1?0:cruise*state.direction;
         state.velocity+=(goal-state.velocity)*(1-Math.exp(-interval*13));
         actor.parentElement?.style.setProperty("--world-x",state.x+"%");
         state.x=Math.max(27,Math.min(73,state.x+state.velocity*interval));
@@ -174,8 +202,26 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
     wash:["✧","Рад, что его помыли"],groom:["♥","Любит, когда чешут гриву"],walk:["☺","Рад прогулке"],
     sleep:["☾","Устроился спать"],wake:["☀","Проснулся"]
   };
+  useEffect(()=>{setGameBall(null);},[sleeping,location,talkOpen]);
+
+  function openBall() {
+    if(sleeping)return;
+    const current=route.current.x;
+    const side=current<50?1:-1;
+    const x=Math.max(30,Math.min(70,current+side*15));
+    setCommand(null);
+    setGameBall({phase:"ready",x,start:x,target:side>0?70:30,time:0});
+    playCue("tap");
+  }
+  function rollBall() {
+    if(ballState.current?.phase!=="ready")return;
+    setGameBall({...ballState.current,phase:"rolling",time:performance.now()});
+    playCue("tap");
+  }
+
   function interact(next:Action, actionOverride?:CareAction) {
     const persist=actionOverride??serverActions[next];
+    if(ballState.current)setGameBall(null);
     if(sleeping&&persist!=="wake"&&persist!=="pet")return;
     if(persist)void onCare(persist).then(accepted=>{
       const result=careReactions[persist];
@@ -183,7 +229,6 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       react(result[0],result[1],persist==="sleep"?"calm":"happy");
       playCue(persist==="sleep"?"sleep":"happy");
     });
-    if (next === "play") setBallThrow(previous => previous+1);
     setCommand({action:next,until:care.ticks+(next==="walk"||next==="play"||next==="gallop"?5:3)});
   }
 
@@ -199,6 +244,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   }
   function feed(id:Food) {
     if (sleeping||!inventory[id]) return;
+    if(ballState.current)setGameBall(null);
     void onCare("feed",id).then(accepted=>{if(accepted){react("☺",`Рад угощению · ${foods[id].name}`);playCue("feed");}});
     setCommand({action:"eat",until:care.ticks+3,food:id});
   }
@@ -221,7 +267,9 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       {resting&&sleeping&&<span className="night-wash" aria-hidden="true"/>}
       {special==="stinky"&&<span className="tiny-odor" aria-hidden="true"><i/><i/><i/></span>}
       {special==="mango"&&(snack||feedMenu)&&<span className="mango-shine" aria-hidden="true">✧</span>}
-      {action==="play"&&<button key={ballThrow} className="play-ball" type="button" aria-label="Покатить мяч" onClick={()=>interact("play")}/>}
+      {ball&&<button ref={ballElement} className="yard-ball" data-phase={ball.phase} type="button"
+        style={{left:ball.phase==="rolling"?"var(--ball-x, "+ball.x+"%)":ball.x+"%"}}
+        aria-label="Покатить мяч" disabled={ball.phase!=="ready"} onClick={rollBall}/>}
       {snack&&<span className="feed-tray" aria-hidden="true"><FoodArt name={snack}/></span>}
       {action==="drink"&&<span className="water-bucket" aria-hidden="true"><FoodArt name="water"/></span>}
       {["pet","nuzzle","groom"].includes(action)&&<span className="care-spark" aria-hidden="true">♥</span>}
@@ -230,6 +278,13 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       <div className="scene-captions"><span className="scene-place">{location}</span><span className="scene-activity">{actionLabel}</span></div>
     </div>
     <div className="stable-toolbar">
+    {ball&&<div className="ball-panel">
+      <div role="status"><strong>{ball.phase==="caught"?"Мяч пойман!":"Игра с мячом"}</strong>
+      <small>{ball.phase==="ready"?"Нажми на мяч во дворе или покати его кнопкой.":ball.phase==="rolling"?"Питомец бежит за мячом.":"Питомец доволен. Можно сыграть ещё."}</small></div>
+      {ball.phase==="ready"&&<button className="soft-action" onClick={rollBall}>Покатить</button>}
+      {ball.phase==="caught"&&<button className="soft-action" onClick={openBall}>Ещё бросок</button>}
+      <button className="soft-action" onClick={()=>setGameBall(null)} aria-label="Закончить игру">×</button>
+    </div>}
     <button type="button" className="talk-entry" onClick={()=>onTalk(true)}><span aria-hidden="true">•••</span> Поговорить</button>
     {talkOpen&&<HorseTalk horse={horse} breed={breed} close={()=>onTalk(false)}/>}
     <div className="care-summary">
@@ -246,7 +301,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
     </div>
     <div className="care-buttons care-primary">
       <button type="button" disabled={sleeping} onClick={()=>interact("walk")}><i className="care-icon" data-icon="walk" aria-hidden="true">↗</i>Гулять</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("play")}><i className="care-icon" data-icon="play" aria-hidden="true">●</i>Играть</button>
+      <button type="button" disabled={sleeping} aria-pressed={Boolean(ball)} onClick={()=>ball?setGameBall(null):openBall()}><i className="care-icon" data-icon="play" aria-hidden="true">●</i>Играть</button>
       <button type="button" onClick={()=>interact("pet")}><i className="care-icon" data-icon="pet" aria-hidden="true">♥</i>Гладить</button>
       <button type="button" onClick={()=>setFeedMenu(!feedMenu)} aria-expanded={feedMenu}><i className="care-icon" data-icon="food" aria-hidden="true">◈</i>Корм</button>
       <button type="button" disabled={sleeping||!localDroppings.length} onClick={()=>interact("clean")}><i className="care-icon" data-icon="clean" aria-hidden="true">✦</i>Убрать{localDroppings.length>0&&<b aria-label={String(localDroppings.length)}>{localDroppings.length}</b>}</button>

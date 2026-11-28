@@ -287,3 +287,29 @@ class AdultPetTests(unittest.TestCase):
         self.assertEqual(game["growth"]["6"], 3)
         self.assertTrue(credit_activity(game, "lesson", "different", "2026-11-29"))
         self.assertEqual(game["growth"]["6"], 5)
+
+
+class TextbookPresentationTests(unittest.TestCase):
+    def test_all_published_lessons_have_a_guide_and_clear_exercises(self):
+        from app import cards
+        from app.course import LEVELS
+        from app.course.textbook import exercise_view, lesson_guide
+        from app.course.textbook_notes import APPLICATION_NOTES
+        from app.miniapp_study import lesson_cards
+
+        units = [item for lessons in LEVELS.values() for item in lessons]
+        self.assertEqual(set(APPLICATION_NOTES), {item["id"] for item in units})
+        for lesson in units:
+            with self.subTest(lesson=lesson["id"]):
+                guide = lesson_guide(lesson["id"])
+                self.assertTrue(all(guide[name] for name in ("scene", "opening", "rule", "application")))
+                self.assertEqual(len(guide["examples"]), 2)
+                for uid in lesson_cards(lesson["id"]):
+                    exercise = exercise_view(cards.CARDS[uid])
+                    self.assertTrue(exercise["instruction"])
+                    if uid.startswith("play."):
+                        self.assertEqual(exercise["speaker"], lesson["encounter"][1])
+                        self.assertTrue(exercise["goal"])
+                    if exercise["kind"] == "dictation":
+                        self.assertEqual(exercise["hint"], "")
+                        self.assertNotIn(exercise["listen"], exercise["prompt"])

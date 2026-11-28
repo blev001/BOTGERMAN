@@ -7,6 +7,7 @@ from datetime import date
 from app import cards
 from app.config import Settings
 from app.course import BY_ID, LEVEL_ORDER, LEVELS
+from app.course.textbook import exercise_view, explanation, lesson_guide
 from app.db import Database
 from app.gemini import Gemini, GeminiError
 from app.plan import WEEKS, level_name, next_step, pass_mark
@@ -181,19 +182,15 @@ def study_view(quiz: dict | None) -> dict | None:
         "lessonId": quiz["lesson"], "week": quiz["week"], "difficulty": quiz.get("difficulty", "guided"),
         "mistakes": quiz.get("mistakes", []) if complete else [],
     }
-    if quiz["lesson"] is not None and index == 0 and quiz.get("difficulty", "guided") == "guided":
-        lesson = BY_ID[quiz["lesson"]]
-        result["intro"] = {"rule": lesson["grammar_ru"], "examples": lesson["examples"][:2]}
+    if quiz["lesson"] is not None and quiz.get("difficulty", "guided") == "guided":
+        result["intro"] = lesson_guide(quiz["lesson"])
     if not complete:
         item = quiz_card(quiz, ids[index])
         if item is not None:
-            result["card"] = {
-                "kind": item["kind"],
-                "prompt": item["prompt"],
-                "options": item.get("options", item.get("shuffled", [])),
-                "listen": item["de"] if item["kind"] == "dictation" else item.get("listen", ""),
-                "hint": item.get("rule") or item.get("why_ru", "") if quiz["kind"] != "exam" and quiz.get("difficulty", "guided") == "guided" else "",
-            }
+            exercise = exercise_view(item)
+            if quiz["kind"] == "exam" or quiz.get("difficulty", "guided") != "guided":
+                exercise["hint"] = ""
+            result["card"] = exercise
     return result
 
 
@@ -242,11 +239,20 @@ async def submit_study(
     await database.record_answer(user["telegram_id"], uid, correct, today)
     quiz["position"] = position + 1
     quiz["score"] += int(correct)
-    if not correct and not comment:
-        comment = item.get("rule", "")
+    if not comment:
+        comment = explanation(item, correct)
+    display = exercise_view(item)
+    if isinstance(answer, int):
+        submitted = item["options"][answer]
+    elif isinstance(answer, list):
+        submitted = " ".join(item["shuffled"][index] for index in answer)
+    else:
+        submitted = answer.strip()
     quiz["feedback"] = {
         "correct": correct, "sample": sample, "comment": comment,
-        "language": "ru" if kind == "choice" else "de", "prompt": item["prompt"],
+        "language": "ru" if kind == "choice" else "de",
+        "prompt": " · ".join(part for part in (display["scene"], display["goal"]) if part) or display["prompt"],
+        "answer": submitted, "reply": item.get("reply", "") if correct else "",
     }
     if not correct:
         quiz.setdefault("mistakes", []).append(quiz["feedback"])

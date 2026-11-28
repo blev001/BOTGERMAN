@@ -6,16 +6,16 @@ export const levels=["A1","A2","B1"] as const;
 export type Level=typeof levels[number];
 export type Difficulty="guided"|"independent";
 export type Mode="course"|"lesson"|"exam"|"review";
-export type Card={kind:"choice"|"type"|"dictation"|"order";prompt:string;options:string[];listen:string;hint:string};
-export type Intro={rule:string;examples:{de:string;ru:string}[]};
-export type Feedback={correct:boolean;sample:string;comment:string;language?:string;prompt?:string};
+export type Card={kind:"choice"|"type"|"dictation"|"order";prompt:string;instruction:string;scene:string;speaker:string;goal:string;options:string[];listen:string;hint:string};
+export type Intro={scene:string;opening:string;rule:string;application:string;examples:{de:string;ru:string}[]};
+export type Feedback={correct:boolean;sample:string;comment:string;language?:string;prompt?:string;answer?:string;reply?:string};
 export type Lesson={
   intro?:Intro|null;id:string;kind:"lesson"|"exam"|"review";level:string;lessonId?:string|null;
   week?:number|null;difficulty?:Difficulty;position:number;total:number;score:number;ended:boolean;
   passed:boolean;title:string;card:Card|null;feedback:Feedback|null;mistakes?:Feedback[];
 };
 export type Catalog={levels:typeof curriculum;completed:string[];exams:Record<string,number[]>};
-type PreviewCard=Card&{correct:number|string|string[]};
+type PreviewCard=Card&{correct:number|string|string[];ruleFeedback:string;reply:string};
 type PreviewUnit={intro?:Intro;cards:PreviewCard[]};
 declare function require(path:string):Record<string,PreviewUnit>;
 const previewLessons=__BREZEL_PREVIEW__?require("./preview-lessons.json"):{};
@@ -52,8 +52,10 @@ export function previewAnswer(lesson:Lesson,value:number|string|number[]):Lesson
   const correct=typeof selected==="string"&&typeof target==="string"?normalize(selected)===normalize(target):selected===target;
   const position=lesson.position+1,score=lesson.score+Number(correct),ended=position===lesson.total;
   const feedback:Feedback={correct,sample:typeof target==="number"?question.options[target]:target,
-    language:question.kind==="choice"?"ru":"de",comment:question.hint,prompt:question.prompt};
+    language:question.kind==="choice"?"ru":"de",comment:correct&&question.kind!=="choice"?"":question.ruleFeedback,
+    prompt:[question.scene,question.goal].filter(Boolean).join(" · ")||question.prompt,
+    answer:typeof selected==="number"?question.options[selected]:selected,reply:correct?question.reply:""};
   const mistakes=correct?lesson.mistakes:[...(lesson.mistakes??[]),feedback];
   const passed=ended&&(lesson.kind==="lesson"?correct&&score>=2:score>=Math.ceil(lesson.total*.75));
-  return {...lesson,position,score,ended,passed,mistakes,intro:null,feedback,card:unit.cards[position]?(lesson.difficulty==="guided"&&lesson.kind!=="exam"?unit.cards[position]:{...unit.cards[position],hint:""}):null};
+  return {...lesson,position,score,ended,passed,mistakes,feedback,card:unit.cards[position]?(lesson.difficulty==="guided"&&lesson.kind!=="exam"?unit.cards[position]:{...unit.cards[position],hint:""}):null};
 }

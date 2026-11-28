@@ -1,0 +1,73 @@
+import type {Point} from "./hoof-rig";
+
+export type Vertex={x:number;y:number};
+type Triangle=readonly [number,number,number];
+
+export function spriteMesh(width:number,height:number) {
+  const columns=Math.ceil(width/4),rows=Math.ceil(height/4);
+  const points:Vertex[]=[];
+  const triangles:Triangle[]=[];
+  for(let row=0;row<=rows;row++){
+    for(let column=0;column<=columns;column++){
+      points.push({x:Math.min(width-1,column*4),y:Math.min(height-1,row*4)});
+      if(row===0||column===0)continue;
+      const lower=row*(columns+1)+column;
+      const upper=lower-columns-1;
+      triangles.push([upper-1,upper,lower],[upper-1,lower,lower-1]);
+    }
+  }
+  return {points,triangles};
+}
+
+export function rotateAround(x:number,y:number,[px,py]:Point,angle:number):Point {
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  return [px+(x-px)*cos-(y-py)*sin,py+(x-px)*sin+(y-py)*cos];
+}
+
+export function segmentPoint(x:number,y:number,from:Point,to:Point,newFrom:Point,newTo:Point):Point {
+  const dx=to[0]-from[0],dy=to[1]-from[1];
+  const length=Math.hypot(dx,dy);
+  if(length<.01)return [x+newFrom[0]-from[0],y+newFrom[1]-from[1]];
+  const nx=newTo[0]-newFrom[0],ny=newTo[1]-newFrom[1];
+  const distance=Math.hypot(nx,ny);
+  if(distance<.01)return newFrom;
+  const u=((x-from[0])*dx+(y-from[1])*dy)/(length*length);
+  const v=((y-from[1])*dx-(x-from[0])*dy)/length;
+  return [newFrom[0]+u*nx-v*ny/distance,newFrom[1]+u*ny+v*nx/distance];
+}
+
+type Mesh=ReturnType<typeof spriteMesh>;
+export function drawMesh(ctx:CanvasRenderingContext2D,mesh:Mesh,points:readonly Vertex[],sprite:ImageData,overlay:ImageData,frame:ImageData) {
+  const {width,height,data:target}=frame;
+  target.fill(0);
+  const texture=sprite.data, decoration=overlay.data;
+  for(const [i,j,k] of mesh.triangles){
+    const a=points[i],b=points[j],c=points[k];
+    const base=mesh.points[i],right=mesh.points[j],left=mesh.points[k];
+    const bx=b.x-a.x,by=b.y-a.y,cx=c.x-a.x,cy=c.y-a.y;
+    const determinant=bx*cy-by*cx;
+    if(Math.abs(determinant)<.00001)continue;
+    const top=Math.max(0,Math.ceil(Math.min(a.y,b.y,c.y)));
+    const bottom=Math.min(height-1,Math.floor(Math.max(a.y,b.y,c.y)));
+    const start=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)));
+    const end=Math.min(width-1,Math.floor(Math.max(a.x,b.x,c.x)));
+    for(let y=top;y<=bottom;y++){
+      for(let x=start;x<=end;x++){
+        const u=((x-a.x)*cy-(y-a.y)*cx)/determinant;
+        const v=((y-a.y)*bx-(x-a.x)*by)/determinant;
+        if(u<-.00001||v<-.00001||u+v>1.00001)continue;
+        const sx=Math.round(base.x+u*(right.x-base.x)+v*(left.x-base.x));
+        const sy=Math.round(base.y+u*(right.y-base.y)+v*(left.y-base.y));
+        if(sx<0||sy<0||sx>=sprite.width||sy>=sprite.height)continue;
+        const src=(sy*sprite.width+sx)*4,dest=(y*width+x)*4;
+        if(!texture[src+3])continue;
+        const amount=decoration[src+3]/255;
+        target[dest]=texture[src]*(1-amount)+decoration[src]*amount;
+        target[dest+1]=texture[src+1]*(1-amount)+decoration[src+1]*amount;
+        target[dest+2]=texture[src+2]*(1-amount)+decoration[src+2]*amount;
+        target[dest+3]=texture[src+3];
+      }
+    }
+  }
+  ctx.putImageData(frame,0,0);
+}

@@ -24,6 +24,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
   const [showFeedback,setShowFeedback]=useState(false);
   const [hint,setHint]=useState(false);
   const [introRead,setIntroRead]=useState(false);
+  const [showGuide,setShowGuide]=useState(false);
   const busy=useRef(false);
   const section=useRef<HTMLElement>(null);
   const refreshCatalog=()=>request<Catalog>("/api/study?catalog=1").then(setCatalog).catch(()=>{});
@@ -39,7 +40,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
   useEffect(()=>{if(!live)setCatalog(previewCatalog(progress));},[live,progress]);
   useEffect(()=>{section.current?.scrollIntoView({block:"start"});},[lesson?.id,showFeedback]);
   function resetView(){
-    setShowFeedback(false);setAnswer("");setChosen([]);setHint(false);setIntroRead(false);setError("");
+    setShowFeedback(false);setAnswer("");setChosen([]);setHint(false);setIntroRead(false);setShowGuide(false);setError("");
   }
   async function start(mode:Mode,key?:string,weekNumber?:number,targetLevel:Level=level,targetDifficulty=difficulty) {
     if(busy.current)return;
@@ -58,7 +59,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
     try{
       const next=live?(await request<Response>("/api/study",{op:"answer",id:lesson.id,position:lesson.position,answer:value})).study:previewAnswer(lesson,value);
       if(next){
-        setLesson(next);setResume(next.ended?null:next);setAnswer("");setChosen([]);setHint(false);setShowFeedback(true);
+        setLesson(next);setResume(next.ended?null:next);setAnswer("");setChosen([]);setHint(false);setShowGuide(false);setShowFeedback(true);
         const correct=Boolean(next.feedback?.correct);
         playCue(correct?"correct":"retry");
         telegram()?.HapticFeedback?.notificationOccurred(correct?"success":"error");
@@ -68,7 +69,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
     finally{setLoading(false);busy.current=false;}
   }
   const card=lesson?.card;
-  const intro=lesson?.intro&&!introRead?lesson.intro:null;
+  const intro=lesson?.intro&&(showGuide||!introRead&&lesson.position===0)?lesson.intro:null;
   const feedback=showFeedback?lesson?.feedback:null;
   const group=catalog.levels.find(item=>item.level===level);
   const completed=new Set(catalog.completed);
@@ -87,7 +88,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
         <button aria-pressed={difficulty==="guided"} onClick={()=>setDifficulty("guided")}>С подсказками</button>
         <button aria-pressed={difficulty==="independent"} onClick={()=>setDifficulty("independent")}>Самостоятельно</button>
       </div>
-      <small>{difficulty==="guided"?"Правило, примеры и подсказки перед ответом.":"Сразу к заданиям. Разбор увидишь после ответа."}</small>
+      <small>{difficulty==="guided"?"Ситуация, объяснение и озвученные примеры. К правилу можно вернуться во время задания.":"Сразу к заданиям. Разбор увидишь после ответа."}</small>
     </div>
     <div className="study-quick">
       <button className="primary-action" disabled={loading} onClick={()=>resume?(resetView(),setLesson(resume)):void start("course")}>{resume?"Вернуться к занятию":`Продолжить ${level}`}</button>
@@ -122,22 +123,37 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
       <div className="study-reaction">{pet!==null&&<div className="study-pet"><HorseMotion index={pet} growth={growth} action={feedback.correct?"victory":"worry"}/></div>}
         <span className="reaction-icon" aria-hidden="true">{feedback.correct?"✓":"↻"}</span>
         <strong>{feedback.correct?"Верно!":"Пока не получилось"}</strong></div>
+      {!feedback.correct&&feedback.answer&&<div><small>Твой ответ</small><p lang={feedback.language??"de"}>{feedback.answer}</p></div>}
       <div><small>{feedback.correct?"Подходящий ответ":"Вот как можно ответить"}</small>
         <p lang={feedback.language??"de"}>{feedback.sample}</p></div>
-      {feedback.comment&&<p>{feedback.comment}</p>}
+      {feedback.comment&&<div><small>{feedback.correct?"Почему так":"На что обратить внимание"}</small><p>{feedback.comment}</p></div>}
+      {feedback.reply&&<div className="lesson-dialogue"><small>Собеседник отвечает</small>
+        <p lang="de">{feedback.reply}</p>
+        <button className="soft-action" onClick={()=>speakGerman(feedback.reply!)}>Послушать реплику</button>
+      </div>}
       {feedback.language!=="ru"&&<button className="soft-action" onClick={()=>speakGerman(feedback.sample)}>♫ Послушать образец</button>}
       <button className="primary-action" onClick={()=>setShowFeedback(false)}>{lesson.ended?"К итогам":"Дальше"}</button>
     </div>}
     {intro&&<div className="lesson-card">
-      <strong>Сначала разберёмся</strong><p>{intro.rule}</p>
+      {intro.opening&&<div className="lesson-dialogue">
+        <strong>{intro.scene}</strong>
+        <p lang="de">{intro.opening}</p>
+        <button className="soft-action" onClick={()=>speakGerman(intro.opening)}>Послушать реплику</button>
+      </div>}
+      <div><strong>Правило</strong><p>{intro.rule}</p></div>
+      {intro.application&&<div><strong>Как это работает</strong><p>{intro.application}</p></div>}
+      <strong>Разберём на примерах</strong>
       {intro.examples.map(({de,ru})=><div key={de} className="lesson-example">
         <button className="soft-action" lang="de" onClick={()=>speakGerman(de)}>{de} <span aria-hidden="true">♪</span></button><small>{ru}</small>
       </div>)}
-      <button className="primary-action" onClick={()=>setIntroRead(true)}>К заданиям</button>
+      <button className="primary-action" onClick={()=>{setIntroRead(true);setShowGuide(false);}}>{showGuide?"Вернуться к заданию":"К заданиям"}</button>
     </div>}
     {card&&!feedback&&!intro&&<div className="lesson-card">
       <div className="card-status">{lesson.position+1} / {lesson.total} · {cardLabels[card.kind]}</div>
+      {card.speaker&&<div className="lesson-dialogue"><strong>{card.scene}</strong><p lang="de">{card.speaker}</p></div>}
       <p className="exercise-prompt">{card.prompt}</p>
+      <p className="exercise-instructions">{card.instruction}</p>
+      {card.goal&&<blockquote className="exercise-goal">{card.goal}</blockquote>}
       {card.listen&&<div className="word-tray"><button className="soft-action" onClick={()=>speakGerman(card.listen)}>♫ Прослушать</button>
         {card.kind==="dictation"&&<button className="soft-action" onClick={()=>speakGerman(card.listen,true)}>Медленнее</button>}</div>}
       {card.kind==="choice"&&card.options.map((value,i)=><button className="soft-action choice-answer" key={i} disabled={loading} onClick={()=>void submit(i)}>{value}</button>)}
@@ -150,6 +166,7 @@ export function StudyPane({live,progress,pet,growth,onFinish}:Props) {
         <div className="word-tray" aria-label="Доступные слова">{card.options.map((value,i)=><button key={i} className="soft-action" disabled={chosen.includes(i)} onClick={()=>setChosen([...chosen,i])}>{value}</button>)}</div>
         <button className="primary-action" disabled={loading||chosen.length!==card.options.length} onClick={()=>void submit(chosen)}>Проверить</button>
       </>}
+      {lesson.intro&&<button className="soft-action" onClick={()=>setShowGuide(true)}>К объяснению</button>}
       {card.hint&&<><button className="soft-action" onClick={()=>setHint(!hint)} aria-expanded={hint}>Подсказка</button>{hint&&<p className="exercise-hint">{card.hint}</p>}</>}
     </div>}
     {!feedback&&lesson.ended&&<div className="lesson-feedback" data-correct={lesson.passed}>

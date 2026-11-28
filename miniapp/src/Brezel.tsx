@@ -121,7 +121,13 @@ export default function Brezel() {
               <button aria-pressed={tab==="places"} onClick={()=>setTab("places")}>Локации</button>
               <button aria-pressed={tab==="pets"} onClick={()=>setTab("pets")}>Персонажи{data.game.eggs.length>0?" · "+data.game.eggs.length:""}</button>
             </div>
-            {tab==="places"&&<div className="collection-grid">{destinations.map((place,index)=>{
+            {tab==="places"&&[true,false].map(isOpen=>{
+              const entries=destinations.map((place,index)=>({place,index}))
+                .filter(({place})=>(data.study.completed>=place[1])===isOpen)
+                .sort((a,b)=>a.place[1]-b.place[1]);
+              return entries.length>0&&<section className="egg-shelf" key={String(isOpen)}>
+                <h3>{isOpen?"Открытые локации":"Ещё предстоит открыть"}</h3>
+                <div className="collection-grid">{entries.map(({place,index})=>{
               const [name,need,region]=place;
               const available=data.study.completed>=need;
               const selected=data.game.location===index;
@@ -130,7 +136,8 @@ export default function Brezel() {
                 <span className="collection-image"><LocationArt place={place} thumbnail/></span>
                 <span className="tile-copy"><strong>{name}</strong><small>{selected?"Текущий фон":available?region:`${need} уроков`}</small></span>
               </button>;
-            })}</div>}
+            })}</div></section>;
+            })}
             {tab==="pets"&&<>
               {data.game.owned.length>0&&<section className="egg-shelf"><h3>Открытые питомцы</h3><div className="collection-grid">
                 {[...data.game.owned].sort((a,b)=>Number(b===current)-Number(a===current)).map(id=><button className="collection-tile" key={id} aria-pressed={current===id} onClick={()=>setPetPreview(id)}>
