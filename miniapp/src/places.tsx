@@ -63,7 +63,7 @@ export const destinations: readonly Place[]=[
   ["Москва · Останкинская телебашня",176,"Москва","moscow-landmarks",0,"night",0.5,0.29],
   ["Москва · ВДНХ",190,"Москва","moscow-landmarks",1,"water",0.5,0.45],
   ["Москва · метро «Алексеевская»",204,"Москва","moscow-neighbourhood",0,"lantern",0.5],
-  ["Москва · Проспект Мира, 97",216,"Москва · иллюстрация","moscow-neighbourhood",1,"night",0.5],
+  ["Москва · Проспект Мира, 97",216,"Алексеевский район","prospekt-mira-97",0,"night",0.5,0.70],
   ["Москва · конная школа «Матадор»",184,"Лианозово · Алтуфьево","matador-altufyevo",0,"forest",0.5],
 ];
 export function findPlace(name:string) {
