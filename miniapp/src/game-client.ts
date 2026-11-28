@@ -46,7 +46,14 @@ function demoInitial():Snapshot {
 }
 function demoRead():Snapshot {
   if(location.hash==="#motion")return demoInitial();
-  try {const value=localStorage.getItem(storageKey);if(value) return JSON.parse(value);}
+  try {
+    const value=localStorage.getItem(storageKey);
+    if(value){
+      const state:Snapshot=JSON.parse(value);
+      demoRewards(state);
+      return state;
+    }
+  }
   catch { /* preview can run without storage */ }
   return demoInitial();
 }
@@ -60,6 +67,11 @@ export function goalCounts(game:Game,study:StudyProgress) {
 }
 function demoRewards(state:Snapshot) {
   const {game,study}=state;
+  if(!game.owned.length){
+    game.eggs=[game.eggs.find(id=>id>=0&&id<30)??Math.floor(Math.random()*30)];
+    game.location=0;
+    return;
+  }
   const reserved=new Set([...game.owned,...game.eggs]);
   const ordinary=[...Array(30).keys()].filter(id=>!reserved.has(id));
   const entitled=1+Math.max(0,Math.floor((study.completed-12)/7)+1);
@@ -78,7 +90,7 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
     game.eggs=game.eggs.filter(id=>id!==op.pet);game.owned.push(op.pet);game.active=op.pet;game.care[op.pet]=defaultNeeds();
   }
   if(op.op==="selectPet"&&game.owned.includes(op.pet))game.active=op.pet;
-  if(op.op==="selectLocation"&&destinations[op.location]?.[1]<=study.completed)game.location=op.location;
+  if(op.op==="selectLocation"&&(op.location===0||game.owned.length>0)&&destinations[op.location]?.[1]<=study.completed)game.location=op.location;
   if(op.op==="mentor"&&(op.pet===null||(game.mastery?.[op.pet]?.lesson??0)>=6))game.mentor=op.pet;
   if(op.op==="notify")state.notifications=op.enabled;
   if(game.active!==null) {

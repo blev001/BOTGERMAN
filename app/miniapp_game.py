@@ -168,6 +168,11 @@ def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
         for item in FOODS:
             game["inventory"][item] = max(game["inventory"].get(item, 0), 3 if item == "hay" else 2)
         game["lastRestock"] = day
+    if not game["owned"]:
+        starter = next((index for index in game["eggs"] if 0 <= index < ORDINARY_PETS), None)
+        game["eggs"] = [starter if starter is not None else secrets.randbelow(ORDINARY_PETS)]
+        game["location"] = 0
+        return
     present = set(game["owned"]) | set(game["eggs"])
     regular = min(ORDINARY_PETS, 1 + max(0, (completed - 12) // 7 + 1))
     available = [index for index in range(ORDINARY_PETS) if index not in present]
@@ -258,7 +263,7 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None
         location = body.get("location")
         if type(location) is not int or not 0 <= location < len(LOCATION_THRESHOLDS):
             raise GameError("Этой локации нет.")
-        if progress["completed"] < LOCATION_THRESHOLDS[location]:
+        if location != 0 and (not game["owned"] or progress["completed"] < LOCATION_THRESHOLDS[location]):
             raise GameError("Эта локация пока закрыта.")
         game["location"] = location
         return

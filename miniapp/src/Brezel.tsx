@@ -31,6 +31,7 @@ export default function Brezel() {
   const data=session.data;
   const current=data?.game.active??null;
   const egg=data?.game.eggs[0];
+  const locationProgress=data?.game.owned.length?data.study.completed:0;
   const location=destinations[data?.game.location??0]??destinations[0];
   const growthPoints=current!==null?(data?.game.growth?.[current]??0):0;
   const growth=lifeIndex(growthPoints);
@@ -73,15 +74,15 @@ export default function Brezel() {
   useEffect(()=>{
     if(!data)return;
     const before=unlocks.current;
-    unlocks.current={eggs:data.game.eggs,lessons:data.study.completed};
+    unlocks.current={eggs:data.game.eggs,lessons:locationProgress};
     if(!before)return;
     const added=data.game.eggs.filter(id=>!before.eggs.includes(id)).length;
-    const newPlaces=destinations.filter(place=>place[1]>before.lessons&&place[1]<=data.study.completed).length;
+    const newPlaces=destinations.filter(place=>place[1]>before.lessons&&place[1]<=locationProgress).length;
     if(added||newPlaces){
       playCue("milestone");
       setToast([added?"Новое яйцо в коллекции":"",newPlaces?"Открыт новый фон":""].filter(Boolean).join(" · "));
     }
-  },[data]);
+  },[data,locationProgress]);
   useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(""),3300);return()=>clearTimeout(id);},[toast]);
   function notify(enabled:boolean){
     const host=telegram();
@@ -123,18 +124,19 @@ export default function Brezel() {
             </div>
             {tab==="places"&&[true,false].map(isOpen=>{
               const entries=destinations.map((place,index)=>({place,index}))
-                .filter(({place})=>(data.study.completed>=place[1])===isOpen)
+                .filter(({place})=>(locationProgress>=place[1])===isOpen)
                 .sort((a,b)=>a.place[1]-b.place[1]);
               return entries.length>0&&<section className="egg-shelf" key={String(isOpen)}>
                 <h3>{isOpen?"Открытые локации":"Ещё предстоит открыть"}</h3>
                 <div className="collection-grid">{entries.map(({place,index})=>{
               const [name,need,region]=place;
-              const available=data.study.completed>=need;
+              const available=locationProgress>=need;
               const selected=data.game.location===index;
+              const caption=selected?"Текущий фон":available?region:data.study.completed>=need?"После вылупления":`${need} уроков`;
               return <button className="collection-tile" key={name} aria-disabled={!available} aria-pressed={selected}
                 onClick={async()=>{if(available&&(await session.apply({op:"selectLocation",location:index})))change("Домик");}}>
                 <span className="collection-image"><LocationArt place={place} thumbnail/></span>
-                <span className="tile-copy"><strong>{name}</strong><small>{selected?"Текущий фон":available?region:`${need} уроков`}</small></span>
+                <span className="tile-copy"><strong>{name}</strong><small>{caption}</small></span>
               </button>;
             })}</div></section>;
             })}

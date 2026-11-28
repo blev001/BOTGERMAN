@@ -241,14 +241,27 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
     async def test_berghain_and_lesson_reward_gates(self):
         from app.course import LEVELS
         from app.db import Database
+        from app.miniapp_game import read_game, save_game
 
-        await self.api("/api/game")
+        first_egg, = (await self.api("/api/game"))["game"]["eggs"]
         database = Database(self.settings.db_path)
         await database.connect()
         self.addAsyncCleanup(database.close)
         lessons = [lesson["id"] for level in LEVELS.values() for lesson in level]
         for lesson in lessons[:47]:
             await database.save_lesson_result(101, lesson, 3, 3, passed=True)
+        game, notifications = await read_game(database, 101)
+        game["eggs"].append((first_egg + 1) % 30)
+        game["location"] = 1
+        await save_game(database, 101, game, notifications)
+        await self.api("/api/game", {"op": "selectLocation", "location": 1}, expected=409)
+        await self.api("/api/game", {"op": "hatch", "pet": (first_egg + 1) % 30}, expected=409)
+        state = await self.api("/api/game")
+        self.assertEqual(state["study"]["completed"], 47)
+        self.assertEqual(state["game"]["location"], 0)
+        self.assertEqual(state["game"]["eggs"], [first_egg])
+        hatched = await self.api("/api/game", {"op": "hatch", "pet": first_egg})
+        self.assertTrue(hatched["game"]["eggs"])
         await self.api("/api/game", {"op": "selectLocation", "location": 23}, expected=409)
         self.assertNotIn(47, (await self.api("/api/game"))["game"]["eggs"])
         await database.save_lesson_result(101, lessons[47], 3, 3, passed=True)
@@ -311,11 +324,12 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
 
 class AdultPetTests(unittest.TestCase):
     def test_secret_cats_require_their_full_learning_goals(self):
-        from app.miniapp_game import new_game, refresh_rewards
+        from app.miniapp_game import apply_game, new_game, refresh_rewards
 
         game = new_game()
         day = "2026-11-28"
         progress = {"completed": 71, "total": 216, "exams": 8, "perfectExams": 8}
+        apply_game(game, progress, {"op": "hatch", "pet": game["eggs"][0]}, 0)
         refresh_rewards(game, progress, day)
         self.assertNotIn(50, game["eggs"])
         progress.update(completed=72, perfectExams=7)
