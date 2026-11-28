@@ -1,5 +1,5 @@
 import {useRef,useState} from "react";
-import {collection} from "./catalog";
+import {collection,petUnlockDescription} from "./catalog";
 import {HorseMotion} from "./motion";
 import {lifeIndex,stageName} from "./growth";
 
@@ -10,10 +10,10 @@ export const adultGoals=[
 ] as const;
 
 type Props={
-  id:number;points:number;career:Record<string,number>;mentor:boolean;
+  id:number;firstPet:number|undefined;points:number;career:Record<string,number>;mentor:boolean;
   close:()=>void;activate:()=>Promise<void>;setMentor:()=>void;
 };
-export function PetCollectionPreview({id,points,career,mentor,close,activate,setMentor}:Props){
+export function PetCollectionPreview({id,firstPet,points,career,mentor,close,activate,setMentor}:Props){
   const max=lifeIndex(points);
   const [stage,setStage]=useState(max);
   const [activating,setActivating]=useState(false);
@@ -33,6 +33,7 @@ export function PetCollectionPreview({id,points,career,mentor,close,activate,set
       <button className="soft-action" aria-label="Следующая стадия" disabled={stage===max} onClick={()=>move(1)}>›</button>
     </div>
     <p className="breed-description">{collection[id].description}</p>
+    <p className="collection-origin"><b>Как получено</b><span>{petUnlockDescription(id,firstPet)}</span></p>
     {max===6&&<section className="adult-career">
       <h3>Цели взрослого питомца</h3>
       {adultGoals.map(([key,target,title,task,reward])=><div key={key}><strong>{title}</strong>

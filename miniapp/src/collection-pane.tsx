@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {collection,lessonGate,ordinaryEggGoal,rareGoals} from "./catalog";
+import {collection,petEggRequirement,petUnlockDescription} from "./catalog";
 import {AtlasImage,EggVisual} from "./egg-visual";
 import type {Snapshot,useGame} from "./game-client";
 import {lifeIndex,stageName} from "./growth";
@@ -55,7 +55,11 @@ export function CollectionPane({data,tab,setTab,locationProgress,opening,hatch,p
       return <article className="collection-tile" key={name} aria-disabled={locked||undefined} data-selected={selected}>
         <span className="collection-image location-thumb">{placeAtlas.cells[index]
           ?<AtlasImage atlas={placeAtlas} index={index} eager/>:<LocationArt place={place} thumbnail/>}</span>
-        <span className="tile-copy"><strong>{name}</strong><small>{caption}</small></span>
+        <span className="tile-copy"><strong>{name}</strong><small>{caption}</small>
+          {!locked&&<small className="collection-origin"><b>Как получено</b>
+            <span>{need===0?"Стартовая локация":`За прохождение ${need} уроков`}</span>
+          </small>}
+        </span>
         {!locked&&!selected&&<button className="soft-action collection-action" aria-label={`Выбрать фон: ${name}`} disabled={pending!==null}
           onClick={()=>void select("place:"+index,{op:"selectLocation",location:index})}>{pending==="place:"+index?"Выбираем…":"Выбрать фон"}</button>}
       </article>;
@@ -82,7 +86,8 @@ export function CollectionPane({data,tab,setTab,locationProgress,opening,hatch,p
       <div className="collection-grid">{[...unlocked,...locked].map(item=><article key={item.id}
         className="collection-tile blanket-tile" data-selected={worn===item.id}>
         <span className="collection-image blanket-image"><BlanketPreview id={item.id}/></span>
-        <div className="tile-copy"><strong>{item.name}</strong><small>{item.label}</small>
+        <div className="tile-copy"><strong>{item.name}</strong>
+          {item.unlocked?<small className="collection-origin"><b>Как получено</b><span>{item.label}</span></small>:<small>{item.label}</small>}
           {!item.unlocked&&<div className="blanket-progress">
             <progress value={item.current} max={item.target} aria-label={item.label}/>
             <small>{item.current}/{item.target}</small>
@@ -110,6 +115,7 @@ export function CollectionPane({data,tab,setTab,locationProgress,opening,hatch,p
             <button className="collection-preview" aria-label={`Стадии роста: ${name}`} onClick={()=>preview(id)}>
               <span className="collection-image pet-image"><HorseArt index={id} stage={stage} thumbnail/></span>
               <span className="tile-copy"><strong>{name}</strong><small>{stageName(id,stage)} · Стадии ↗</small>
+                <small className="collection-origin"><b>Как получено</b><span>{petUnlockDescription(id,owned[0])}</span></small>
                 {adultGoals.filter(([key,target])=>(game.mastery?.[id]?.[key]??0)>=target).map(([key,,title])=><small key={key}>{title}</small>)}
               </span>
             </button>
@@ -123,11 +129,9 @@ export function CollectionPane({data,tab,setTab,locationProgress,opening,hatch,p
         <summary>Закрытые питомцы <small>{lockedPets.length}</small></summary>
         <div className="collection-grid">{lockedPets.map(({entry,id})=>{
           const secret=entry.hidden||entry.special==="secret";
-          const goal=entry.special?rareGoals[id-30]:undefined;
-          const gate=goal?lessonGate(goal):0;
           return <article className="collection-tile" key={id} aria-disabled="true">
             <span className="collection-image pet-image">{secret?<span className="secret-mark">?</span>:<HorseArt index={id} stage={6} thumbnail/>}</span>
-            <span className="tile-copy"><strong>{secret?"Секретный питомец":entry.name}</strong><small>{goal?goal.label+(gate?" · "+gate+" уроков":""):ordinaryEggGoal(id).label}</small></span>
+            <span className="tile-copy"><strong>{secret?"Секретный питомец":entry.name}</strong><small>{petEggRequirement(id)}</small></span>
           </article>;
         })}</div>
       </details>}

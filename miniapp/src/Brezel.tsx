@@ -3,7 +3,7 @@ import {destinations,LocationArt,LocationMotion} from "./places";
 import {StableScene,type Care} from "./stable-scene";
 import {HorseArt} from "./horse-art";
 import {EggVisual} from "./egg-visual";
-import {collection,lessonGate,ordinaryEggGoal,rareGoals} from "./catalog";
+import {collection,lessonGate,petEggRequirement,rareGoals} from "./catalog";
 import {defaultNeeds,foodRewards,goalCounts,lessonTotals,useGame} from "./game-client";
 import {StudyPane} from "./study-pane";
 import {telegram} from "./telegram-host";
@@ -85,10 +85,8 @@ export default function Brezel() {
     const eggs=data.game.eggs.filter(id=>!before.eggs.includes(id));
     const named=eggs.map(id=>{
       const entry=collection[id];
-      const goal=rareGoals[id-30];
       const secret=entry.hidden||entry.special==="secret";
-      const why=goal?goal.label+(lessonGate(goal)?" · уроки: "+lessonGate(goal):""):ordinaryEggGoal(id).label;
-      return `${secret?"Секретное яйцо":"Яйцо «"+entry.name+"»"} · ${why}`;
+      return `${secret?"Секретное яйцо":"Яйцо «"+entry.name+"»"} · ${petEggRequirement(id)}`;
     });
     const places=destinations.filter(place=>place[1]>before.locations&&place[1]<=locationProgress)
       .map(([name,need])=>`${name} · пройдено уроков: ${need}`);
@@ -184,7 +182,7 @@ export default function Brezel() {
         </div>
       </div>
       {toast&&<div className="game-toast" role="status">{toast}</div>}
-      {data&&petPreview!==null&&<PetCollectionPreview key={petPreview} id={petPreview} points={data.game.growth?.[petPreview]??0}
+      {data&&petPreview!==null&&<PetCollectionPreview key={petPreview} id={petPreview} firstPet={data.game.owned[0]} points={data.game.growth?.[petPreview]??0}
         career={data.game.mastery?.[petPreview]??{}} mentor={data.game.mentor===petPreview} close={()=>setPetPreview(null)}
         activate={async()=>{if(await session.apply({op:"selectPet",pet:petPreview})){setPetPreview(null);change("Домик");}}}
         setMentor={()=>void session.apply({op:"mentor",pet:data.game.mentor===petPreview?null:petPreview})}/>}

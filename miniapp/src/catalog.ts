@@ -71,8 +71,8 @@ const specialEntries: Entry[] = [
 export const collection = [...ordinary,...specialEntries];
 export const isCat=(special?:string)=>special==="wendy"||special==="casper";
 export const rareGoals = [
-  {id:"pegasus",target:1,label:"Сдать недельный зачёт на 4 из 4"},
-  {id:"mango",target:3,lessons:6,label:"Попробовать три разных лакомства"},
+  {id:"pegasus",target:1,label:"Сдать недельный зачёт без ошибок"},
+  {id:"mango",target:3,lessons:6,label:"Угостить питомцев тремя видами корма"},
   {id:"stinky",target:3,lessons:12,label:"Трижды убрать за питомцем"},
   {id:"donkey",target:3,lessons:9,label:"Трижды поиграть с мячом"},
   {id:"camel",target:3,lessons:18,label:"Трижды напоить питомца"},
@@ -91,7 +91,7 @@ export const rareGoals = [
   {id:"sivka",target:48,label:"Пройти 48 уроков"},
   {id:"fire-steed",target:156,label:"Пройти 156 уроков"},
   {id:"symbiont",target:204,label:"Пройти 204 урока"},
-  {id:"wendy",target:8,lessons:72,label:"Сдать 8 недельных зачётов на 4 из 4"},
+  {id:"wendy",target:8,lessons:72,label:"Сдать 8 недельных зачётов без ошибок"},
   {id:"casper",target:36,lessons:216,label:"Сдать все 36 недельных зачётов"},
 ] as const;
 
@@ -102,4 +102,15 @@ export function ordinaryEggGoal(id:number) {
   const lessons=6+7*id;
   const count=task?3+Math.floor(id/10):0;
   return {lessons,key:task?.[0],count,label:`Уроки: ${lessons}${task?` · ${task[1]} ×${count}`:""}`};
+}
+
+export function petEggRequirement(id:number) {
+  const rare=rareGoals[id-30];
+  if(!rare)return ordinaryEggGoal(id).label;
+  const lessons=lessonGate(rare);
+  return lessons?`${rare.label} · Уроки: ${lessons}`:rare.label;
+}
+
+export function petUnlockDescription(id:number,firstPet:number|undefined) {
+  return id===firstPet&&id<30?"Вылупился из случайного яйца, полученного в начале игры.":petEggRequirement(id);
 }
