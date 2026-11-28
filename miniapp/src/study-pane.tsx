@@ -123,7 +123,7 @@ export function StudyPane({live,progress,pet,growth,foodBoost,onFinish}:Props) {
         <button aria-pressed={difficulty==="guided"} onClick={()=>setDifficulty("guided")}>С подсказками</button>
         <button aria-pressed={difficulty==="independent"} onClick={()=>setDifficulty("independent")}>Самостоятельно</button>
       </div>
-      <small>{difficulty==="guided"?"Ситуация, объяснение и озвученные примеры. К правилу можно вернуться во время задания.":"Сразу к заданиям. Разбор увидишь после ответа."}</small>
+      <small>{difficulty==="guided"?"Сначала разберём ситуацию, правило и примеры с переводом. Во время задания можно открыть подсказку или вернуться к объяснению.":"Попробуй выполнить задания своими силами. После ответа появятся образец и пояснение."}</small>
     </div>
     <div className="study-quick">
       <button className="soft-action" disabled={loading} onClick={()=>resume?(resetView(),setLesson(resume)):void start("course")}>{resume?"Вернуться к занятию":`Продолжить ${level}`}</button>
@@ -172,13 +172,19 @@ export function StudyPane({live,progress,pet,growth,foodBoost,onFinish}:Props) {
       <button className="primary-action" onClick={()=>setShowFeedback(false)}>{lesson.ended?"К итогам":"Дальше"}</button>
     </div>}
     {intro&&<div className="lesson-card">
+      {intro.objective&&<div><strong>Чему научишься</strong><p>{intro.objective}.</p></div>}
       {intro.opening&&<div className="lesson-dialogue">
         <strong>{intro.scene}</strong>
         <p lang="de">{intro.opening}</p>
+        {intro.openingTranslation&&<p>{intro.openingTranslation}</p>}
         <button className="soft-action" onClick={()=>speakGerman(intro.opening)}>Послушать реплику</button>
       </div>}
       <div><strong>Правило</strong><p>{intro.rule}</p></div>
       {intro.application&&<div><strong>Как это работает</strong><p>{intro.application}</p></div>}
+      {!!intro.terms?.length&&<details className="lesson-terms">
+        <summary>Что означают термины</summary>
+        {intro.terms.map(term=><div key={term.title}><strong>{term.title}</strong><p>{term.text}</p></div>)}
+      </details>}
       <strong>Разберём на примерах</strong>
       {intro.examples.map(({de,ru})=><div key={de} className="lesson-example">
         <button className="soft-action" lang="de" onClick={()=>speakGerman(de)}>{de} <span aria-hidden="true">♪</span></button><small>{ru}</small>
@@ -214,7 +220,7 @@ export function StudyPane({live,progress,pet,growth,foodBoost,onFinish}:Props) {
       {tiles&&<>
         <div className="word-tray ordered-words" lang="de" aria-label="Выбранные слова">{chosen.length
           ?chosen.map(index=><button key={index} className="soft-action" disabled={loading} onClick={()=>toggleWord(index)}>{tiles[index]}</button>)
-          :<small lang="ru">{bankActive?"Нажимай слова в нужном порядке. Среди них могут быть лишние.":"Нажимай слова, чтобы собрать фразу."}</small>}</div>
+          :<small lang="ru">{bankActive?"Выбирай слова по порядку. Слова, которые не подходят по смыслу, оставь внизу.":"Выбирай слова по порядку. Используй каждое предложенное слово."}</small>}</div>
         <div className="word-tray" lang="de" aria-label="Доступные слова">{tiles.map((value,i)=><button key={i} className="soft-action"
           disabled={loading||chosen.includes(i)} onClick={()=>toggleWord(i)}>{value}</button>)}</div>
         <button className="primary-action" disabled={loading||!chosen.length||!bankActive&&chosen.length!==tiles.length}

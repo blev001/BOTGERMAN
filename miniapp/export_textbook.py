@@ -19,6 +19,7 @@ def preview_card(uid: str) -> dict:
         **exercise_view(card),
         "correct": card.get("answer", card.get("words", card.get("de"))),
         "ruleFeedback": explanation(card, False),
+        "correctFeedback": explanation(card, True),
         "reply": card.get("reply", ""),
     }
 

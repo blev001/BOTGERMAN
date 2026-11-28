@@ -181,6 +181,10 @@ html,body{background:#463077;color:var(--ink)}
 .choice-answer[aria-pressed="true"]{background:var(--sky);border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
 .letter-tray>.soft-action{min-width:40px;padding-inline:8px;font-weight:900}
 .exercise-hint,.ordered-words{padding:8px;border:1px dashed var(--stroke);border-radius:9px}
+.exercise-hint{white-space:pre-line;line-height:1.5}
+.lesson-terms{padding:9px 11px;border:1px solid var(--stroke);border-radius:12px}
+.lesson-terms summary{font-weight:850;cursor:pointer}
+.lesson-terms>div{margin-top:8px;line-height:1.45}
 .mistake{margin:6px 0;padding:6px;border-left:3px solid var(--coral)}
 .reward-hint{color:var(--ink)!important;font-weight:850}
 .rewards-explainer,.mentor-note{margin:0;padding:10px;border-radius:13px;background:var(--sky);color:var(--ink);font-size:13px;font-weight:800}

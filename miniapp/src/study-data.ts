@@ -7,7 +7,7 @@ export type Level=typeof levels[number];
 export type Difficulty="guided"|"independent";
 export type Mode="daily"|"course"|"lesson"|"exam"|"review";
 export type Card={kind:"choice"|"type"|"dictation"|"order";prompt:string;instruction:string;scene:string;speaker:string;goal:string;options:string[];listen:string;hint:string;wordBank?:string[]};
-export type Intro={scene:string;opening:string;rule:string;application:string;examples:{de:string;ru:string}[]};
+export type Intro={scene:string;opening:string;openingTranslation:string;objective:string;rule:string;application:string;terms:{title:string;text:string}[];examples:{de:string;ru:string}[]};
 export type Feedback={correct:boolean;sample:string;comment:string;language?:string;prompt?:string;answer?:string;reply?:string};
 export type StudyReward={foods:Treat[];growth:number;pet:number|null;multiplier:number};
 export type Lesson={
@@ -18,7 +18,7 @@ export type Lesson={
   daily?:boolean;dailyLast?:boolean;
 };
 export type Catalog={levels:typeof curriculum;completed:string[];exams:Record<string,number[]>};
-type PreviewCard=Card&{correct:number|string|string[];ruleFeedback:string;reply:string};
+type PreviewCard=Card&{correct:number|string|string[];ruleFeedback:string;correctFeedback:string;reply:string};
 type PreviewUnit={intro?:Intro;cards:PreviewCard[]};
 const previewCard=(card:PreviewCard,guided:boolean):Card=>guided?card:{...card,hint:"",wordBank:undefined};
 declare function require(path:string):Record<string,PreviewUnit>;
@@ -66,7 +66,7 @@ export function previewAnswer(lesson:Lesson,value:number|string|number[]):Lesson
   const correct=typeof selected==="string"&&typeof target==="string"?normalize(selected)===normalize(target):selected===target;
   const position=lesson.position+1,score=lesson.score+Number(correct),ended=position===lesson.total;
   const feedback:Feedback={correct,sample:typeof target==="number"?question.options[target]:target,
-    language:question.kind==="choice"?"ru":"de",comment:correct&&question.kind!=="choice"?"":question.ruleFeedback,
+    language:question.kind==="choice"?"ru":"de",comment:correct?question.correctFeedback:question.ruleFeedback,
     prompt:[question.scene,question.goal].filter(Boolean).join(" · ")||question.prompt,
     answer:typeof selected==="number"?question.options[selected]:selected,reply:correct?question.reply:""};
   const mistakes=correct?lesson.mistakes:[...(lesson.mistakes??[]),feedback];

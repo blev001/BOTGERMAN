@@ -584,7 +584,7 @@ class TextbookPresentationTests(unittest.TestCase):
     def test_all_published_lessons_have_a_guide_and_clear_exercises(self):
         from app import cards
         from app.course import LEVELS
-        from app.course.textbook import exercise_view, lesson_guide
+        from app.course.textbook import exercise_view, explanation, lesson_guide
         from app.course.textbook_notes import APPLICATION_NOTES
         from app.miniapp_study import lesson_cards
 
@@ -593,7 +593,10 @@ class TextbookPresentationTests(unittest.TestCase):
         for lesson in units:
             with self.subTest(lesson=lesson["id"]):
                 guide = lesson_guide(lesson["id"])
-                self.assertTrue(all(guide[name] for name in ("scene", "opening", "rule", "application")))
+                self.assertTrue(all(guide[name] for name in (
+                    "scene", "opening", "openingTranslation", "objective", "rule", "application",
+                )))
+                self.assertRegex(guide["openingTranslation"], r"[А-Яа-яЁё]")
                 self.assertEqual(len(guide["examples"]), 2)
                 for uid in lesson_cards(lesson["id"]):
                     exercise = exercise_view(cards.CARDS[uid])
@@ -601,6 +604,21 @@ class TextbookPresentationTests(unittest.TestCase):
                     if uid.startswith("play."):
                         self.assertEqual(exercise["speaker"], lesson["encounter"][1])
                         self.assertTrue(exercise["goal"])
+                        self.assertIn(guide["openingTranslation"], exercise["hint"])
                     if exercise["kind"] == "dictation":
                         self.assertEqual(exercise["hint"], "")
                         self.assertNotIn(exercise["listen"], exercise["prompt"])
+                    self.assertTrue(explanation(cards.CARDS[uid], False))
+                    self.assertTrue(explanation(cards.CARDS[uid], True))
+
+    def test_guides_explain_terms_and_hints_distinguish_exercise_types(self):
+        from app import cards
+        from app.course.textbook import exercise_view, lesson_guide
+
+        guide = lesson_guide("l15a")
+        self.assertIn("винительном падеже", guide["rule"])
+        self.assertIn("Винительный падеж", [item["title"] for item in guide["terms"]])
+        choice = exercise_view(cards.CARDS["m.l01a.1"])
+        self.assertIn("выбери перевод", choice["instruction"])
+        self.assertNotIn(choice["options"][0], choice["hint"])
+        self.assertEqual(exercise_view(cards.CARDS["d.l01a.0"])["hint"], "")

@@ -243,7 +243,6 @@ async def submit_study(
             raise StudyError("Выбери один ответ.")
         correct = answer == item["answer"]
         sample = item["options"][item["answer"]]
-        comment = item.get("why_ru", "")
     elif kind == "order":
         if (not isinstance(answer, list) or len(answer) != len(item["shuffled"])
                 or any(type(value) is not int or not 0 <= value < len(item["shuffled"]) for value in answer)

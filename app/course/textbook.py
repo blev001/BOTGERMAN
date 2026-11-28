@@ -5,18 +5,25 @@ from __future__ import annotations
 from random import Random
 
 from app.course import BY_ID
+from app.course.textbook_dialogue import OPENING_TRANSLATIONS
 from app.course.textbook_notes import APPLICATION_NOTES
+from app.course.textbook_terms import explain_terms
 from app.course.weekly_scenes import SCENES
 
 
 def lesson_guide(uid: str) -> dict:
     lesson = BY_ID[uid]
     scene, opening, _ = lesson.get("encounter", ("В этой ситуации", "", ""))
+    rule = lesson["grammar_ru"]
+    application = APPLICATION_NOTES.get(uid, lesson.get("tip_ru", ""))
     return {
         "scene": scene,
         "opening": opening,
-        "rule": lesson["grammar_ru"],
-        "application": APPLICATION_NOTES.get(uid, lesson.get("tip_ru", "")),
+        "openingTranslation": OPENING_TRANSLATIONS.get(uid, ""),
+        "objective": lesson["title_ru"],
+        "rule": rule,
+        "application": application,
+        "terms": explain_terms(f"{rule} {application}"),
         "examples": lesson["examples"][:2],
     }
 
@@ -28,12 +35,22 @@ def exercise_view(card: dict) -> dict:
     listen = card["de"] if kind == "dictation" else card.get("listen", "")
     prompt = card["prompt"]
     scene, speaker, goal = "", "", ""
+    hint = ""
+    notes = APPLICATION_NOTES.get(card.get("lesson_id"), "")
     if kind == "choice":
-        instruction = "Выбери один вариант."
+        instruction = "Прочитай вопрос, выбери ответ и нажми «Проверить ответ»."
+        if prompt.startswith("Что означает «"):
+            instruction = "Прочитай немецкую фразу и выбери перевод, который передаёт всю её мысль."
+            hint = "Сначала найди главное действие. Затем проверь детали: кто действует, что именно происходит, где и когда. Выбирай вариант, в котором совпадают все названные детали."
+        elif uid.startswith("a."):
+            hint = "Вспомни, с каким артиклем ты учил это слово. Для одного предмета der указывает на мужской род, die — на женский, das — на средний. Во множественном числе в словарной форме используется die."
+        else:
+            hint = card.get("why_ru", "")
     elif kind == "order":
         prompt = "Собери немецкую фразу"
         goal = card["ru"]
-        instruction = "Нажимай слова в нужном порядке. Чтобы убрать слово, нажми на него ещё раз."
+        instruction = "Передай смысл русской фразы. Используй все предложенные слова. Чтобы изменить порядок, нажми на слово в собранной фразе и выбери его снова."
+        hint = notes
     elif kind == "dictation":
         prompt = "Запиши то, что услышишь"
         instruction = "Сначала прослушай фразу целиком. Затем напиши её по-немецки. Можно включить запись медленнее."
@@ -46,14 +63,29 @@ def exercise_view(card: dict) -> dict:
         speaker = listen
         prompt = "Твой ход в разговоре"
         goal = card["ru"]
-        instruction = "Представь, что собеседник ждёт ответа. Передай эту мысль по-немецки."
+        instruction = "Прочитай или послушай собеседника. Ответь ему по-немецки, передав мысль из русской фразы ниже."
+        translation = OPENING_TRANSLATIONS.get(lesson["id"]) if listen == lesson.get("encounter", ("", ""))[1] else None
+        hint = f"Собеседник говорит: «{translation}»\n\n{notes}".strip() if translation else notes
     elif uid.startswith("recall."):
-        instruction = "Ответь на ситуацию одной фразой по-немецки."
+        instruction = "Прочитай ситуацию. Вспомни подходящее выражение и напиши, что бы ты сказал по-немецки."
+        hint = notes
+    elif uid.startswith(("t.", "p.")):
+        if uid.startswith("t."):
+            prompt = "Вспомни слово или выражение"
+            goal = card["ru"]
+        article = card["de"].partition(" ")[0] in ("der", "die", "das")
+        instruction = "Напиши по-немецки то, что указано ниже."
+        if article:
+            instruction += " Напиши существительное вместе с артиклем."
+            hint = "Вспомни слово вместе с тем артиклем, с которым оно дано в словаре. Немецкие существительные пишутся с заглавной буквы."
+        else:
+            hint = "Вспомни, как это звучит по-немецки. Если это выражение из нескольких слов, напиши его целиком."
     else:
         if lesson and card.get("ru"):
             prompt = "Вырази эту мысль по-немецки"
             goal = card["ru"]
-        instruction = "Напиши ответ по-немецки."
+            instruction = "Прочитай русскую фразу ниже и передай её смысл по-немецки."
+            hint = notes
     words = card.get("de", "").split() if kind == "type" else []
     word_bank = []
     if 2 <= len(words) <= 12:
@@ -72,7 +104,7 @@ def exercise_view(card: dict) -> dict:
         "options": card.get("options", card.get("shuffled", [])),
         **({"wordBank": word_bank} if word_bank else {}),
         "listen": listen,
-        "hint": "" if kind == "dictation" else card.get("rule") or card.get("why_ru", ""),
+        "hint": hint,
     }
 
 
@@ -80,7 +112,9 @@ def explanation(card: dict, correct: bool) -> str:
     if card["kind"] == "choice":
         return card.get("why_ru", "")
     if card["kind"] == "dictation":
-        return "Сверь запись с образцом. Прослушай её ещё раз и проследи за словами, которые пропустил." if not correct else ""
-    if not correct:
-        return APPLICATION_NOTES.get(card.get("lesson_id"), card.get("rule", ""))
-    return ""
+        return "Послушай образец ещё раз и прочитай фразу вслед за диктором." if correct else (
+            "Включи образец и сравни его со своей записью слово за словом. Проверь порядок слов, окончания и короткие слова вроде артиклей."
+        )
+    if card["id"].startswith(("t.", "p.")):
+        return "Сохрани в памяти выражение целиком. Если в образце есть артикль, произнеси его вместе с существительным."
+    return APPLICATION_NOTES.get(card.get("lesson_id"), card.get("rule", ""))
