@@ -44,6 +44,24 @@ class TelegramInitDataTests(unittest.TestCase):
         self.assertIsNone(verified_user(signed(123, now + 61), TOKEN, now=now))
 
 
+class TelegramLaunchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_start_replaces_legacy_keyboard_with_inline_mini_app(self):
+        from types import SimpleNamespace
+
+        from aiogram.types import ReplyKeyboardRemove
+
+        from app.main import launch_router
+
+        url = "https://brezel.example"
+        router = launch_router(url)
+        message = SimpleNamespace(answer=AsyncMock())
+        await router.message.handlers[0].callback(message)
+        first, second = message.answer.await_args_list
+        self.assertIsInstance(first.kwargs["reply_markup"], ReplyKeyboardRemove)
+        button = second.kwargs["reply_markup"].inline_keyboard[0][0]
+        self.assertEqual(button.web_app.url, url)
+
+
 class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.directory = tempfile.TemporaryDirectory()

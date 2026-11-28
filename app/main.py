@@ -6,13 +6,15 @@ import os
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from aiogram import Bot, Dispatcher
+from aiogram import Bot, Dispatcher, Router
 from aiogram import BaseMiddleware
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
+from aiogram.filters import CommandStart
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, TelegramObject, WebAppInfo
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, ReplyKeyboardRemove, TelegramObject, WebAppInfo
 from aiohttp import web
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -170,6 +172,30 @@ async def remind_pet_care(bot: Bot, db: Database, settings: Settings, url: str) 
             await _send(bot, telegram_id, message, markup)
 
 
+def launch_router(url: str) -> Router:
+    launch = Router(name="brezel-launch")
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Открыть Brezel", web_app=WebAppInfo(url=url))],
+    ])
+
+    @launch.message(CommandStart())
+    async def start_brezel(message: Message) -> None:
+        await message.answer("Уроки немецкого и твой питомец теперь в Brezel.", reply_markup=ReplyKeyboardRemove())
+        await open_brezel(message)
+
+    @launch.message()
+    async def open_brezel(message: Message) -> None:
+        await message.answer("Открой Brezel, чтобы продолжить с сохранённого места.", reply_markup=keyboard)
+
+    @launch.callback_query()
+    async def old_button(callback: CallbackQuery) -> None:
+        await callback.answer()
+        if isinstance(callback.message, Message):
+            await open_brezel(callback.message)
+
+    return launch
+
+
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     settings = load_settings()
@@ -188,14 +214,22 @@ async def main() -> None:
     dispatcher.message.outer_middleware(MenuResetMiddleware())
     dispatcher.message.middleware(middleware)
     dispatcher.callback_query.middleware(middleware)
-    dispatcher.include_router(extras_router)
-    dispatcher.include_router(router)
     scheduler = AsyncIOScheduler()
-    scheduler.add_job(remind_all, CronTrigger(second=10), args=[bot, db])
-    scheduler.add_job(scold_all, CronTrigger(second=25), args=[bot, db, settings])
     index = Path(os.getenv("MINIAPP_INDEX", "miniapp/dist/index.html"))
     runner = None
     miniapp_url = os.getenv("MINIAPP_URL", "").strip()
+    try:
+        parsed_url = urlsplit(miniapp_url)
+        app_first = index.is_file() and parsed_url.scheme == "https" and bool(parsed_url.hostname) and parsed_url.username is None
+    except ValueError:
+        app_first = False
+    if app_first:
+        dispatcher.include_router(launch_router(miniapp_url))
+    else:
+        dispatcher.include_router(extras_router)
+        dispatcher.include_router(router)
+        scheduler.add_job(remind_all, CronTrigger(second=10), args=[bot, db])
+        scheduler.add_job(scold_all, CronTrigger(second=25), args=[bot, db, settings])
     try:
         if index.is_file():
             runner = web.AppRunner(create_app(settings, index=index), access_log=None)
@@ -207,7 +241,7 @@ async def main() -> None:
                 remind_pet_care, CronTrigger(minute="*/10", second=40),
                 args=[bot, db, settings, miniapp_url], max_instances=1,
             )
-            if miniapp_url.startswith("https://"):
+            if app_first:
                 try:
                     current_menu = await bot.get_chat_menu_button()
                     if not isinstance(current_menu, MenuButtonWebApp) or current_menu.web_app.url != miniapp_url:
