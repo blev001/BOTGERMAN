@@ -1,11 +1,14 @@
 import {useEffect,useRef,useState} from "react";
+import doorCathedral from "../art/berlin-door-cathedral.webp";
+import marzahnDoner from "../art/berlin-marzahn-doner.webp";
+import concertImage from "../art/rammstein.webp";
 import {germanArt,stableArt} from "./art-data";
 import {portraitStable,landmarkArt,berlinArt} from "./phone-art";
 import {berghain, ruegen, koenigssee, hainich} from "./new-art";
 import {landmarkSize,berlinSize} from "./motion-layout";
 
-type Weather="stable"|"wind"|"clouds"|"water"|"forest"|"snow"|"metro"|"lantern"|"coast"|"mist"|"festival"|"cascade"|"night";
-type Source="stable"|"classic"|"winter"|"berlin"|"germany"|"berghain"|"ruegen"|"koenigssee"|"hainich";
+type Weather="stable"|"wind"|"clouds"|"water"|"forest"|"snow"|"metro"|"lantern"|"coast"|"mist"|"festival"|"cascade"|"night"|"concert";
+type Source="stable"|"classic"|"winter"|"berlin"|"germany"|"berghain"|"ruegen"|"koenigssee"|"hainich"|"concert"|"berlin-door"|"berlin-marzahn";
 type Place=readonly [name:string,need:number,region:string,source:Source,slot:number,weather:Weather,focal:number];
 export const destinations: readonly Place[]=[
   ["Фахверковая конюшня",0,"Бавария","stable",0,"stable",.58],
@@ -39,6 +42,11 @@ export const destinations: readonly Place[]=[
   ["Национальный парк Хайних",150,"Тюрингия","hainich",0,"forest",.50],
   ["Котбус · Старый рынок",168,"Бранденбург","hainich",1,"lantern",.50],
   ["Котбус · университет BTU",198,"Бранденбург","hainich",2,"clouds",.50],
+  ["Берлин · концерт Rammstein",156,"Берлин","concert",0,"concert",.50],
+  ["Берлин · подъезд Ангелы Меркель",92,"Вымышленная сцена","berlin-door",0,"forest",.50],
+  ["Берлинский кафедральный собор",104,"Берлин","berlin-door",1,"clouds",.50],
+  ["Берлин · Марцан",138,"Берлин","berlin-marzahn",0,"metro",.50],
+  ["Берлин · дёнерная",36,"Берлин","berlin-marzahn",1,"lantern",.50],
 ];
 export function findPlace(name:string) {
   return destinations.find(([title])=>title===name)??destinations[0];
@@ -67,8 +75,10 @@ export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:bool
   },[]);
   if(source==="stable") return <div className="portrait-art home-meadow" ref={box}><img src={portraitStable} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
   const portrait = source === "ruegen" ? ruegen : source === "koenigssee" ? koenigssee : source === "hainich" ? hainich : null;
-  if(source==="berghain") return <div className="portrait-art full-portrait" ref={box}><img src={berghain.url} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
-  const [url,imageW,imageH,cell]=portrait?[portrait.url,portrait.width,portrait.height,atlasCell(portrait.width,portrait.height,3,1,slot)]:source==="winter"?[stableArt,1536,1024,[1033,548,465,408]]:
+  if(source==="berghain"||source==="concert") return <div className="portrait-art full-portrait" data-location-art={source} ref={box}><img src={source==="concert"?concertImage:berghain.url} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
+  const neighbourhood=source==="berlin-door"?[doorCathedral,1536,1024] as const:
+    source==="berlin-marzahn"?[marzahnDoner,1448,1086] as const:null;
+  const [url,imageW,imageH,cell]=neighbourhood?[...neighbourhood,atlasCell(neighbourhood[1],neighbourhood[2],2,1,slot)]:portrait?[portrait.url,portrait.width,portrait.height,atlasCell(portrait.width,portrait.height,3,1,slot)]:source==="winter"?[stableArt,1536,1024,[1033,548,465,408]]:
     source==="classic"?[germanArt,1536,1024,classicRects[slot]]:
     source==="berlin"?[berlinArt,berlinSize[0],berlinSize[1],atlasCell(...berlinSize,3,2,slot)]:
     [landmarkArt,landmarkSize[0],landmarkSize[1],atlasCell(...landmarkSize,3,3,slot)];

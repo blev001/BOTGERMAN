@@ -6,6 +6,7 @@ import "./visual.css";
 import "./phone.css";
 import "./polish.css";
 import "./game.css";
+import "./candy.css";
 
 declare const __BREZEL_PREVIEW__:boolean;
 const root=createRoot(document.getElementById("root")!);

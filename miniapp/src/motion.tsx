@@ -122,8 +122,8 @@ function registerFrame(image:HTMLImageElement,cell:Cell,scale:number,anchor?:num
 
 function rigidCue(action:string,elapsed:number) {
   const t=elapsed/1000;
-  if(action==="walk"||action==="call")return [0,-Math.round(Math.max(0,Math.sin(t*9.3)))];
-  if(action==="trot")return [0,-Math.round(2*Math.max(0,Math.sin(t*13.2)))];
+  if(action==="walk"||action==="call")return [0,0];
+  if(action==="trot")return [0,0];
   if(action==="gallop"||action==="play")return [0,-Math.round(4*Math.pow(Math.max(0,Math.sin(t*12.7)),2))];
   if(action==="prance")return [0,-Math.round(2*Math.max(0,Math.sin(t*10.8)))];
   if(action==="sidestep")return [-Math.round(2*Math.sin(Math.min(t,1)*Math.PI)),0];
@@ -141,10 +141,10 @@ function paint(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,dx=0,dy=0){
   ctx.drawImage(frame.texture,frame.originX+dx,frame.originY+dy);
 }
 
-export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean}) {
+export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean;playback?:number}) {
   const canvas=useRef<HTMLCanvasElement>(null);
-  const inputs=useRef({action,snack,skin,sleepingTouch});
-  inputs.current={action,snack,skin,sleepingTouch};
+  const inputs=useRef({action,snack,skin,sleepingTouch,playback});
+  inputs.current={action,snack,skin,sleepingTouch,playback};
   useEffect(()=>{
     const element=canvas.current;
     const ctx=element?.getContext("2d");
@@ -169,7 +169,7 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
       const turns=turnArt?pet_mule.cells.map(cell=>registerFrame(turnArt,cell,scale*Math.min(nominalWidth/cell[2],nominalHeight/cell[3]))):[];
       const gaitSet=gait?gaitFrames.map((cell,i)=>registerFrame(gait,cell,.342,gaitRegistration[i],airborne[i])):[];
       const careSet=care?careFrames.map((cell,i)=>registerFrame(care,cell,.342,careRegistration[i])):[];
-      let previousAction="",started=0,previousRender=-40,lastPose="",phase=0;
+      let previousAction="",elapsed=0,previousRender=-40,lastPose="",phase=0;
       let settings=idleMotion,sleepPose=0;
       function render(now:number){
         if(disposed||!ctx||!element)return;
@@ -177,10 +177,10 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
         if(!visible||document.hidden||now-previousRender<30)return;
         const dt=Math.min(55,now-previousRender);
         previousRender=now;
-        const {action,snack,skin,sleepingTouch}=inputs.current;
+        const {action,snack,skin,sleepingTouch,playback}=inputs.current;
         const cue=action+"-"+(snack??"");
-        if(cue!==previousAction){previousAction=cue;started=now;}
-        const elapsed=reduced.matches?0:now-started;
+        if(cue!==previousAction){previousAction=cue;elapsed=0;}
+        else if(!reduced.matches)elapsed+=dt*playback;
         const facing=element.parentElement?.dataset.face??"right";
         if(element.dataset.facing!==facing)element.dataset.facing=facing;
         const gaitClip=action in gaitClips;
@@ -204,15 +204,17 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
         }
         const [dx,dy]=rigidCue(action,elapsed);
         if(still.rig&&!reduced.matches){
-          const motion=channelValues(action,snack,dt*(ageEnergy[growth]??1),phase,settings,1-Math.exp(-dt/115));
+          const motion=channelValues(action,snack,dt*(ageEnergy[growth]??1)*playback,phase,settings,1-Math.exp(-dt/115));
           settings=motion.settings;
           phase=motion.phase;
           ctx.clearRect(0,0,size,size);
-          sleepPose+=((action==="nap"?1:0)-sleepPose)*(1-Math.exp(-dt/235));
-          const head=paintRig(ctx,still.rig,action,motion,still.originX+dx,still.originY+dy,skin,growth,sleepPose,sleepingTouch);
+          sleepPose+=((action==="nap"?1:0)-sleepPose)*(1-Math.exp(-dt*playback/235));
+          const head=paintRig(ctx,still.rig,action,motion,still.originX+dx,still.originY+dy,skin,growth,sleepPose,sleepingTouch,elapsed);
           element.dataset.pose=action;
           element.dataset.motion="layered";
           element.dataset.head=head.toFixed(1);
+          element.dataset.legs=String(still.rig.legs.length);
+          element.dataset.face=still.rig.face.eye?"eye":still.rig.face.mouth?"mouth":"none";
           element.dataset.fur=Math.sin(phase).toFixed(2);
           return;
         }

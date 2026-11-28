@@ -6,10 +6,13 @@ import json
 import tempfile
 import time
 import unittest
+import io
+import wave
 from pathlib import Path
 from unittest.mock import AsyncMock
 from urllib.parse import urlencode
 
+from aiohttp import FormData
 from aiohttp.test_utils import TestClient, TestServer
 
 from app.config import Settings
@@ -89,6 +92,32 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await other.json())["turns"], [])
         reset = await self.client.post(scene, headers=self.auth(1), json={"revision": 1, "reset": True})
         self.assertEqual((await reset.json())["turns"], [])
+        self.provider.roleplay.assert_awaited_once()
+
+    async def test_voice_upload_uses_signed_session_and_persists_the_transcript(self):
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setparams((1, 2, 8_000, 0, "NONE", "not compressed"))
+            wav.writeframes(bytes(64))
+        voice = buffer.getvalue()
+        self.provider.roleplay.return_value["transcript"] = "Eine Brezel, bitte."
+        scene = "/api/horse-talk/bakery"
+        form = FormData()
+        form.add_field("revision", "0")
+        form.add_field("audio", voice, filename="voice.wav", content_type="application/octet-stream")
+        response = await self.client.post(scene, headers=self.auth(1), data=form)
+        self.assertEqual(response.status, 200)
+        dialogue = await response.json()
+        self.assertEqual(dialogue["turns"][0]["user"], "Eine Brezel, bitte.")
+        self.assertEqual(self.provider.roleplay.await_args.args[-1], voice)
+        self.assertEqual(self.provider.roleplay.await_args.kwargs, {"audio_mime": "audio/wav"})
+        form = FormData()
+        form.add_field("revision", "1")
+        form.add_field("audio", b"not an audio recording" * 2, filename="voice.wav", content_type="audio/wav")
+        invalid = await self.client.post(scene, headers=self.auth(1), data=form)
+        self.assertEqual(invalid.status, 400)
+        persisted = await self.client.get(scene, headers=self.auth(1))
+        self.assertEqual(await persisted.json(), dialogue)
         self.provider.roleplay.assert_awaited_once()
 
     async def test_unverified_data_cannot_read_or_send(self):
@@ -220,3 +249,41 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await claim_notification(database, 101, midday))
         self.assertFalse(await claim_notification(database, 101, midday + 60))
         self.assertEqual(await pending_notifications(database, midday + 60), [])
+
+
+    async def test_textbook_selects_any_level_and_keeps_exam_requirements(self):
+        catalog = await self.api("/api/study?catalog=1")
+        self.assertEqual([group["level"] for group in catalog["levels"]], ["A1", "A2", "B1"])
+        self.assertEqual(sum(len(group["weeks"]) for group in catalog["levels"]), 36)
+        unit = catalog["levels"][2]["weeks"][3]
+        await self.api("/api/study", {"op": "start", "mode": "exam", "level": "B1", "week": 4}, expected=409)
+        lesson = unit["lessons"][0]["id"]
+        data = await self.api("/api/study", {"op": "start", "mode": "lesson", "lesson": lesson, "difficulty": "independent"})
+        self.assertEqual(data["study"]["level"], "B1")
+        self.assertEqual(data["study"]["lessonId"], lesson)
+        self.assertIsNone(data["study"]["intro"])
+        self.assertEqual(data["study"]["card"]["hint"], "")
+
+
+class AdultPetTests(unittest.TestCase):
+    def test_adult_awards_mentor_bonus_once_per_day_and_only_after_qualification(self):
+        from app.miniapp_game import GameError, apply_game, credit_activity, new_game
+
+        game = new_game()
+        game["active"] = 4
+        game["owned"] = [4, 6]
+        game["growth"]["4"] = 126
+        with self.assertRaises(GameError):
+            apply_game(game, {}, {"op": "mentor", "pet": 4}, 1)
+        for number in range(6):
+            self.assertTrue(credit_activity(game, "lesson", f"l{number}", "2026-11-28"))
+            self.assertFalse(credit_activity(game, "lesson", f"l{number}", "2026-11-28"))
+        self.assertEqual(game["mastery"]["4"]["lesson"], 6)
+        apply_game(game, {}, {"op": "mentor", "pet": 4}, 1)
+        game["active"] = 6
+        self.assertTrue(credit_activity(game, "lesson", "different", "2026-11-28"))
+        self.assertEqual(game["growth"]["6"], 2)
+        self.assertTrue(credit_activity(game, "review", "review:1", "2026-11-28"))
+        self.assertEqual(game["growth"]["6"], 3)
+        self.assertTrue(credit_activity(game, "lesson", "different", "2026-11-29"))
+        self.assertEqual(game["growth"]["6"], 5)

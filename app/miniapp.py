@@ -21,16 +21,58 @@ from app.config import Settings, load_settings
 from app.db import Database
 from app.gemini import Gemini, GeminiError
 from app.miniapp_game import (
-    GROWTH_THRESHOLDS, GameError, apply_game, effective_needs, init_game_tables, local_now, read_game, refresh_rewards,
+    GameError, apply_game, credit_activity, effective_needs, init_game_tables, local_now, read_game, refresh_rewards,
     save_game, study_progress,
 )
 from app.miniapp_study import (
-    StudyError, init_study_table, read_study, save_study, start_study, study_view, submit_study,
+    StudyError, init_study_table, read_study, save_study, start_study, study_catalog, study_view, submit_study,
 )
 
 MAX_AGE_SECONDS = 3600
 MAX_TURNS = 8
 MAX_MESSAGE_LENGTH = 500
+MAX_VOICE_BYTES = 2_000_000
+
+
+def voice_mime(audio: bytes) -> str | None:
+    if audio.startswith(b"OggS"):
+        return "audio/ogg"
+    if audio.startswith(bytes.fromhex("1a45dfa3")):
+        return "audio/webm"
+    if audio[4:8] == b"ftyp":
+        return "audio/mp4"
+    if audio.startswith(b"RIFF") and audio[8:12] == b"WAVE":
+        return "audio/wav"
+    if audio.startswith(b"ID3") or len(audio) >= 2 and audio[0] == 255 and audio[1] & 224 == 224:
+        return "audio/mp3"
+    return None
+
+
+async def read_voice(request: web.Request) -> tuple[int, bytes, str]:
+    if request.content_length and request.content_length > MAX_VOICE_BYTES + 24_576:
+        raise ValueError("Запись слишком длинная. Максимум 2 МБ.")
+    reader = await request.multipart()
+    revision = await reader.next()
+    if revision is None or revision.name != "revision":
+        raise ValueError("Открой сцену и попробуй ещё раз.")
+    raw = await revision.read_chunk(8192)
+    if not raw.isdigit() or len(raw) > 12:
+        raise ValueError("Открой сцену и попробуй ещё раз.")
+    part = await reader.next()
+    if part is None or part.name != "audio":
+        raise ValueError("Прикрепи аудиозапись.")
+    audio = bytearray()
+    while True:
+        chunk = await part.read_chunk()
+        if not chunk:
+            break
+        audio.extend(chunk)
+        if len(audio) > MAX_VOICE_BYTES:
+            raise ValueError("Запись слишком длинная. Максимум 2 МБ.")
+    mime = voice_mime(audio)
+    if mime is None or len(audio) < 32:
+        raise ValueError("Не получилось прочитать аудио. Попробуй записать ещё раз.")
+    return int(raw), bytes(audio), mime
 
 
 @dataclass(frozen=True)
@@ -273,6 +315,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
         async with locks[telegram_id % len(locks)]:
             quiz = await read_study(database, telegram_id)
             if request.method == "GET":
+                if request.query.get("catalog") == "1":
+                    return web.json_response(await study_catalog(database, telegram_id), headers={"Cache-Control": "no-store"})
                 return web.json_response({"study": study_view(quiz)}, headers={"Cache-Control": "no-store"})
             try:
                 body = await request.json()
@@ -286,24 +330,30 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             try:
                 if body.get("op") == "start":
                     mode = body.get("mode", "course")
-                    if mode not in ("course", "review"):
+                    requested_lesson, requested_level = body.get("lesson"), body.get("level")
+                    requested_week = body.get("week")
+                    difficulty = body.get("difficulty", "guided")
+                    if (mode not in ("course", "review", "lesson", "exam") or not isinstance(difficulty, str)
+                        or requested_lesson is not None and not isinstance(requested_lesson, str)
+                        or requested_level is not None and not isinstance(requested_level, str)
+                        or requested_week is not None and type(requested_week) is not int):
                         raise StudyError("Выбери занятие.")
-                    quiz = await start_study(database, profile, mode, today)
+                    quiz = await start_study(database, profile, mode, today, requested_lesson=requested_lesson,
+                                             requested_level=requested_level, requested_week=requested_week, difficulty=difficulty)
                 elif body.get("op") == "answer":
                     if not quiz or body.get("id") != quiz["id"] or type(body.get("position")) is not int or body["position"] != quiz["position"]:
                         return reply_error(409, "Задание уже изменилось. Открой урок снова.")
                     await submit_study(database, settings, provider, profile, quiz, body.get("answer"), today)
                     result = study_view(quiz)
-                    met_growth = bool(result and result["passed"] and quiz["kind"] in ("lesson", "review"))
+                    met_growth = bool(result and result["passed"])
                 else:
                     raise StudyError("Выбери занятие.")
             except StudyError as error:
                 return reply_error(409, str(error))
             game, notifications = await read_game(database, telegram_id) if met_growth else (None, False)
-            if game is not None and game["active"] is not None:
-                key = str(game["active"])
-                growth = game["growth"]
-                growth[key] = min(GROWTH_THRESHOLDS[-1], growth.get(key, 0) + 1)
+            credit = (quiz["lesson"] or f"{quiz['level']}:{quiz['week']}"
+                      if quiz["kind"] != "review" else f"review:{quiz['cards'][0]}")
+            if game is not None and credit_activity(game, quiz["kind"], credit, today):
                 await save_game(database, telegram_id, game, notifications, commit=False)
                 await save_study(database, telegram_id, quiz, commit=False)
                 await database.db.commit()
@@ -324,17 +374,30 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
         if request.method == "GET":
             return respond(scene, await read_dialogue(telegram_id, scene_id))
 
-        try:
-            body = await request.json()
-        except (ValueError, UnicodeError):
-            return reply_error(400, "Не удалось прочитать реплику.")
-        if not isinstance(body, dict) or type(body.get("revision")) is not int or body["revision"] < 0:
-            return reply_error(400, "Сначала открой сцену.")
-        revision = body["revision"]
-        reset = body.get("reset") is True
-        message = body.get("text")
-        if not reset and (not isinstance(message, str) or not 1 <= len(message.strip()) <= MAX_MESSAGE_LENGTH):
-            return reply_error(400, "Напиши от 1 до 500 символов.")
+        audio = None
+        audio_options: dict[str, str] = {}
+        message = ""
+        reset = False
+        if request.content_type == "multipart/form-data":
+            try:
+                revision, audio, mime = await read_voice(request)
+            except (ValueError, AssertionError) as error:
+                return reply_error(400, str(error) or "Не удалось прочитать аудио.")
+            audio_options["audio_mime"] = mime
+        else:
+            try:
+                body = await request.json()
+            except (ValueError, UnicodeError):
+                return reply_error(400, "Не удалось прочитать реплику.")
+            if not isinstance(body, dict) or type(body.get("revision")) is not int or body["revision"] < 0:
+                return reply_error(400, "Сначала открой сцену.")
+            revision = body["revision"]
+            reset = body.get("reset") is True
+            raw_message = body.get("text")
+            if not reset and (not isinstance(raw_message, str) or not 1 <= len(raw_message.strip()) <= MAX_MESSAGE_LENGTH):
+                return reply_error(400, "Напиши от 1 до 500 символов.")
+            if isinstance(raw_message, str):
+                message = raw_message.strip()
 
         async with locks[telegram_id % len(locks)]:
             session = await read_dialogue(telegram_id, scene_id)
@@ -367,11 +430,16 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             try:
                 output = await provider.roleplay(
                     profile["name"], {"role": scene.role, "task_ru": scene.task, "register": scene.register},
-                    level, history, message.strip(), None,
+                    level, history, message or None, audio, **audio_options,
                 )
             except GeminiError:
                 return reply_error(502, "Лошадь не смогла ответить. Попробуй ещё раз.")
-            turn = normalize_turn(message.strip(), output, last=len(turns) + 1 >= MAX_TURNS)
+            if audio:
+                transcript = output.get("transcript")
+                if not isinstance(transcript, str) or not transcript.strip():
+                    return reply_error(422, "Не удалось разобрать речь. Запиши реплику ещё раз.")
+                message = transcript.strip()[:MAX_MESSAGE_LENGTH]
+            turn = normalize_turn(message, output, last=len(turns) + 1 >= MAX_TURNS)
             if not turn["de"] or not turn["ru"]:
                 return reply_error(502, "Ответ пришёл не полностью. Попробуй ещё раз.")
             updated = [*turns, turn]

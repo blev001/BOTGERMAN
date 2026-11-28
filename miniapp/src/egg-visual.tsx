@@ -44,6 +44,7 @@ export function exoticSource(index:number):[Atlas,number]|undefined {
   if(index>=39&&index<=46)return [pet_extra,index-39];
 }
 const foodKeys=["hay","carrot","apple","oats","brezel","water"];
+const foodCutout={...food,matte:true};
 export function FoodArt({name}:{name:string}){
-  return <span className="food-art"><AtlasImage atlas={food} index={foodKeys.indexOf(name)}/></span>;
+  return <span className="food-art"><AtlasImage atlas={foodCutout} index={foodKeys.indexOf(name)}/></span>;
 }

@@ -1,4 +1,6 @@
 import {useEffect,useRef,useState} from "react";
+import {speakGerman} from "./retro-audio";
+import {VoiceMessage} from "./voice-message";
 import {HorseArt} from "./horse-art";
 
 type SceneId="chat"|"meet"|"bakery"|"station";
@@ -22,11 +24,13 @@ function initData(){
   return window.location.protocol!=="file:"?runtime.Telegram?.WebApp?.initData??"":"";
 }
 
-async function exchange(scene:SceneId,body?:{revision:number;text?:string;reset?:boolean},signal?:AbortSignal):Promise<Dialogue>{
+async function exchange(scene:SceneId,body?:{revision:number;text?:string;reset?:boolean;audio?:Blob},signal?:AbortSignal):Promise<Dialogue>{
+  const form=body?.audio?new FormData():null;
+  if(form&&body?.audio){form.append("revision",String(body.revision));form.append("audio",body.audio,"voice");}
   const request = await fetch("/api/horse-talk/"+scene,{
     method:body?"POST":"GET",signal,
-    headers:{"X-Telegram-Init-Data":initData(),...(body?{"Content-Type":"application/json"}:{})},
-    body:body?JSON.stringify(body):undefined,
+    headers:{"X-Telegram-Init-Data":initData(),...(body&&!form?{"Content-Type":"application/json"}:{})},
+    body:form??(body?JSON.stringify(body):undefined),
   });
   const response=await request.json();
   if(!request.ok)throw new Error(response.error??"Не удалось открыть диалог.");
@@ -88,17 +92,19 @@ export function HorseTalk({horse,breed,close}:{horse:string;breed:number;close:(
   function choose(id:SceneId){
     setScene(id);setInput("");setHint(false);setTranslation(false);setWarning("");
   }
-  async function send(reset=false){
+  async function send(reset=false,audio?:Blob){
     const message=input.trim();
-    if(busy.current||pending||(!reset&&(!message||done)))return;
+    if(busy.current||pending||(!reset&&((!message&&!audio)||done)))return false;
     busy.current=true;
     setPending(true);setWarning("");setHint(false);setTranslation(false);
     try {
-      const result= online ? await exchange(scene,{revision:data.revision,text:message,reset}) :
+      const result= online ? await exchange(scene,{revision:data.revision,text:message,reset,audio}) :
           reset?blank(scene):scripted(scene,message,data);
       if(alive.current){setHistory(previous=>({...previous,[scene]:result}));setInput("");}
+      return true;
     } catch(error){
       if(alive.current)setWarning(error instanceof Error?error.message:"Не получилось отправить реплику.");
+      return false;
     } finally {
       busy.current=false;
       if(alive.current)setPending(false);
@@ -126,14 +132,18 @@ export function HorseTalk({horse,breed,close}:{horse:string;breed:number;close:(
       {warning&&<p className="talk-note" role="alert">{warning}</p>}
     </div>
     <div className="talk-tools">
+      <button type="button" onClick={()=>speakGerman(last?.de??data.opening.de)}>Прослушать ответ</button>
       <button type="button" aria-pressed={translation} onClick={()=>setTranslation(!translation)}>Перевод</button>
       <button type="button" aria-pressed={hint} onClick={()=>setHint(!hint)}>Подсказка</button>
       {done&&<button type="button" onClick={()=>send(true)} disabled={pending}>Заново</button>}
     </div>
+    <div className="talk-compose">
+    <VoiceMessage key={scene} disabled={done||pending} live={online} send={audio=>send(false,audio)}/>
     <form className="talk-send" onSubmit={(event:{preventDefault():void})=>{event.preventDefault();void send();}}>
       <input aria-label="Твоя реплика" placeholder="Напиши по-немецки" value={input} maxLength={500} disabled={done||pending}
         onChange={(event:{currentTarget:HTMLInputElement})=>setInput(event.currentTarget.value)}/>
       <button type="submit" disabled={!input.trim()||done||pending}>Отправить</button>
     </form>
+    </div>
   </section>;
 }

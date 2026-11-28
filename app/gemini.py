@@ -120,10 +120,10 @@ def _s(value) -> str:
     return str(value or "").strip()
 
 
-def _audio_parts(audio: bytes | None) -> list[dict]:
+def _audio_parts(audio: bytes | None, mime_type: str = "audio/ogg") -> list[dict]:
     if not audio:
         return []
-    return [{"inline_data": {"mime_type": "audio/ogg", "data": base64.b64encode(audio).decode("ascii")}}]
+    return [{"inline_data": {"mime_type": mime_type, "data": base64.b64encode(audio).decode("ascii")}}]
 
 
 def _extract_text(payload: dict) -> str:
@@ -200,6 +200,8 @@ class Gemini:
         history: list[dict],
         text: str | None,
         audio: bytes | None,
+        *,
+        audio_mime: str = "audio/ogg",
     ) -> dict:
         system = ROLEPLAY_SYSTEM.format(
             role=scenario["role"],
@@ -224,7 +226,7 @@ class Gemini:
             lines.append("Новая реплика ученика текстом: " + text)
         else:
             lines.append("Новая реплика ученика голосом. Сначала расшифруй её в transcript.")
-        parts = _audio_parts(audio)
+        parts = _audio_parts(audio, audio_mime)
         parts.append({"text": "\n".join(lines)})
         data = await self._ask_json(parts, system)
         return {

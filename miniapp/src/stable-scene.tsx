@@ -4,6 +4,7 @@ import { HorseTalk } from "./horse-talk";
 import { FoodArt } from "./egg-visual";
 import type { CareAction, Dropping, Needs } from "./game-client";
 import { findPlace, LocationArt, LocationMotion } from "./places";
+import {playCue} from "./retro-audio";
 import { collection } from "./catalog";
 
 const actions = {
@@ -13,6 +14,8 @@ const actions = {
   ears:"Шевелит ушами", shake:"Встряхивает гривой", stretch:"Потягивается", drink:"Пьёт воду",
   groom:"Подставляет шею под щётку", call:"Идёт на зов", prance:"Переступает копытами",
   scratch:"Чешет шею", nap:"Дремлет", roll:"Валяется в траве", blink:"Моргает",
+  curious:"Любопытничает", yawn:"Зевает", happy:"Радуется", sad:"Скучает", worry:"Беспокоится", talk:"Отвечает",
+  lick:"Облизывается", victory:"Празднует", giggle:"Тихо фыркает", startle:"Удивляется", paw:"Скребёт копытом",
   nod:"Кивает", nuzzle:"Тянется к руке", sidestep:"Шагает в сторону", perk:"Поднимает уши",
 } as const;
 type Action = keyof typeof actions;
@@ -27,17 +30,17 @@ type Food = keyof typeof foods;
 type Treat = Exclude<Food,"hay">;
 const treatIds: Treat[] = ["carrot","apple","oats","brezel"];
 const touchZones = {
-  muzzle:{name:"Погладить морду", moves:["sniff","nod","nuzzle"]},
-  mane:{name:"Погладить гриву", moves:["ears","groom","shake"]},
-  flank:{name:"Погладить бок", moves:["pet","sidestep","stretch"]},
-  tail:{name:"Коснуться хвоста", moves:["tail","sidestep","perk"]},
+  muzzle:{name:"Погладить морду", moves:["sniff","nod","nuzzle","lick","giggle"]},
+  mane:{name:"Погладить гриву", moves:["ears","groom","shake","happy"]},
+  flank:{name:"Погладить бок", moves:["pet","sidestep","stretch","victory"]},
+  tail:{name:"Коснуться хвоста", moves:["tail","sidestep","perk","startle"]},
 } as const satisfies Record<string,{name:string;moves:readonly Action[]}>;
 type Zone = keyof typeof touchZones;
 const touchIds: Zone[] = ["muzzle","mane","flank","tail"];
 const rhythm: readonly Action[] = [
   "look","look","walk","walk","walk","blink","sniff","sniff","graze","graze","ears","tail",
   "trot","trot","prance","shake","stretch","scratch","rest","rest","nap","nap","nap","perk",
-  "gallop","gallop","gallop","sniff","roll","roll","drink","drink","shake","tail",
+  "gallop","gallop","gallop","sniff","roll","roll","drink","drink","shake","tail","curious","yawn","lick","giggle","paw",
 ];
 export type Care = {ticks:number;touches:Record<Zone,number>;position:{x:number;direction:number}};
 function initialCare():Care {
@@ -45,9 +48,9 @@ function initialCare():Care {
 }
 type StableProps = {breed:number;horse:string;location:string;needs:Needs;inventory:Record<Food,number>;skin:string;growth:number;growthLabel:string;
   serverTime:number;droppings:readonly Dropping[];readyForMess:number;onDrop:(x:number,y:number)=>Promise<unknown>;
-  talkOpen:boolean;onTalk:(opened:boolean)=>void;onCare:(action:CareAction,food?:Food)=>void;memory:Record<string,Care>};
+  talkOpen:boolean;onTalk:(opened:boolean)=>void;onCare:(action:CareAction,food?:Food)=>Promise<boolean>;memory:Record<string,Care>};
 type Command = {action:Action;until:number;food?:Food};
-const movement:Partial<Record<Action,number>>={walk:8,trot:14,gallop:23,play:19,call:10,sidestep:4,prance:2.5};
+const movement:Partial<Record<Action,number>>={walk:8,trot:14,gallop:23,play:19,call:10,sidestep:4,prance:2.5,paw:0};
 const serverActions:Partial<Record<Action,CareAction>>={walk:"walk",play:"play",clean:"clean",groom:"groom",drink:"drink",pet:"pet",nap:"sleep"};
 
 export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,serverTime,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory}:StableProps) {
@@ -55,6 +58,10 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const [command,setCommand] = useState<Command|null>(null);
   const [ballThrow,setBallThrow] = useState(0);
   const [feedMenu,setFeedMenu] = useState(false);
+  const [reaction,setReaction]=useState<{face:string;label:string;kind:"happy"|"sad"|"calm";id:number}|null>(null);
+  const reactionIndex=useRef(0);
+  const previousMood=useRef<number|null>(null);
+  const idleSad=useRef(0);
   const place = findPlace(location);
   const sceneRef=useRef<HTMLDivElement>(null);
   const actorRef=useRef<HTMLDivElement>(null);
@@ -74,14 +81,14 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const serverNow=serverTime+Math.max(0,clock-observedAt.current.local)/1000;
   const active = command && care.ticks < command.until ? command : null;
   const cycle = care.ticks < rhythm.length ? care.ticks : (care.ticks + breed % 7) % rhythm.length;
-  const action = sleeping?"nap":active?.action ?? (currentDrop ? "poop" : rhythm[cycle]);
+  const action = sleeping?"nap":active?.action ?? (currentDrop?"poop":reaction?.kind==="sad"?"sad":talkOpen?"talk":rhythm[cycle]);
   route.current.action=action;
-  const periodFactor=[.72,.80,.89,.94,1,1.05,1.03][growth]??1;
+  const periodFactor=[.69,.76,.89,.96,1,1.05,1.02][growth]??1;
   const animalFactor=breed===34?.57:breed===33||breed===42?.78:breed===30||breed===35?1.12:1;
   route.current.speed=periodFactor*animalFactor;
   const snack = active?.food;
   const special = collection[breed]?.special;
-  const mood = sleeping?"Спит":needs.satiety<32?"Голоден":needs.hydration<28?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood>=65?"Всё хорошо":"Любопытствует";
+  const mood = sleeping?"Спит":needs.satiety<32?"Голоден":needs.hydration<28?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood<35?"Скучает":needs.mood>=68?"Доволен":"Любопытствует";
   const resting = action === "rest" || action === "nap";
   const actionLabel = snack ? foods[snack].reaction : actions[action];
 
@@ -144,16 +151,44 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   },[pending,location]);
   useEffect(() => {memory[horse] = care;},[care,horse,memory]);
 
+  useEffect(()=>{
+    if(!reaction)return;
+    const timer=window.setTimeout(()=>setReaction(null),2200);
+    return()=>window.clearTimeout(timer);
+  },[reaction]);
+  useEffect(()=>{
+    const prior=previousMood.current;
+    previousMood.current=needs.mood;
+    if(sleeping||needs.mood>=45)return;
+    if((prior===null||prior>=45||prior-needs.mood>=10)&&Date.now()>idleSad.current){
+      idleSad.current=Date.now()+60_000;
+      react("☹","Скучает. Погладь или поиграй.","sad");
+      if(prior!==null)playCue("sad");
+    }
+  },[needs.mood,sleeping]);
+  function react(face:string,label:string,kind:"happy"|"sad"|"calm"="happy"){
+    setReaction({face,label,kind,id:++reactionIndex.current});
+  }
+  const careReactions:Partial<Record<CareAction,readonly [string,string]>>={
+    pet:["♥","Рад ласке"],play:["✧","Весело играет"],drink:["♡","Рад воде"],clean:["☺","Рад чистоте"],
+    wash:["✧","Рад, что его помыли"],groom:["♥","Любит, когда чешут гриву"],walk:["☺","Рад прогулке"],
+    sleep:["☾","Устроился спать"],wake:["☀","Проснулся"]
+  };
   function interact(next:Action, actionOverride?:CareAction) {
     const persist=actionOverride??serverActions[next];
     if(sleeping&&persist!=="wake"&&persist!=="pet")return;
-    if(persist)onCare(persist);
+    if(persist)void onCare(persist).then(accepted=>{
+      const result=careReactions[persist];
+      if(!accepted||!result)return;
+      react(result[0],result[1],persist==="sleep"?"calm":"happy");
+      playCue(persist==="sleep"?"sleep":"happy");
+    });
     if (next === "play") setBallThrow(previous => previous+1);
     setCommand({action:next,until:care.ticks+(next==="walk"||next==="play"||next==="gallop"?5:3)});
   }
 
   function touch(zone:Zone) {
-    onCare("pet");
+    void onCare("pet").then(accepted=>{if(accepted){react("♥",resting?"Довольно шевелит ушами":"Рад прикосновению");playCue("happy");}});
     const options = touchZones[zone].moves;
     const next = resting ? (zone === "tail" ? "tail" : "ears") : options[(care.touches[zone]+breed)%options.length];
     setCommand({action:next,until:care.ticks+2});
@@ -164,7 +199,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   }
   function feed(id:Food) {
     if (sleeping||!inventory[id]) return;
-    onCare("feed",id);
+    void onCare("feed",id).then(accepted=>{if(accepted){react("☺",`Рад угощению · ${foods[id].name}`);playCue("feed");}});
     setCommand({action:"eat",until:care.ticks+3,food:id});
   }
 
@@ -178,6 +213,9 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       <div className="horse-actor" ref={actorRef}>
         <HorseMotion index={breed} action={action} snack={snack} growth={growth} skin={skin} sleepingTouch={sleeping&&active?.action==="ears"}/>
         {touchIds.map(zone=><button key={zone} type="button" className="touch-zone" data-zone={zone} onClick={()=>touch(zone)} aria-label={touchZones[zone].name} />)}
+        {reaction&&<span className="pet-reaction" data-kind={reaction.kind} key={reaction.id} role="status" aria-label={reaction.label}>
+          <span aria-hidden="true">{reaction.face}</span>
+        </span>}
         {resting&&<span className="sleep-note" aria-hidden="true">z</span>}
       </div>
       {resting&&sleeping&&<span className="night-wash" aria-hidden="true"/>}

@@ -13,6 +13,30 @@ from app.plan import WEEKS, level_name, next_step, pass_mark
 from app.progress import advance_streak
 
 
+DIFFICULTIES = ("guided", "independent")
+
+
+def curriculum() -> list[dict]:
+    return [
+        {"level": level, "weeks": [
+            {"number": week, "lessons": [
+                {"id": uid, "title": BY_ID[uid]["title_ru"], "scene": BY_ID[uid]["encounter"][0]}
+                for uid in ids
+            ]}
+            for week, ids in WEEKS[level].items()
+        ]}
+        for level in LEVEL_ORDER
+    ]
+
+
+async def study_catalog(database: Database, telegram_id: int) -> dict:
+    return {
+        "levels": curriculum(),
+        "completed": sorted(await database.done_lesson_ids(telegram_id)),
+        "exams": {level: sorted(await database.passed_weeks(telegram_id, level)) for level in LEVEL_ORDER},
+    }
+
+
 class StudyError(ValueError):
     pass
 
@@ -47,12 +71,19 @@ async def save_study(database: Database, telegram_id: int, quiz: dict, *, commit
         await database.db.commit()
 
 
-async def start_study(database: Database, user: dict, mode: str, today: str) -> dict:
+async def start_study(database: Database, user: dict, mode: str, today: str, *,
+    requested_lesson: str | None = None, requested_level: str | None = None,
+    requested_week: int | None = None, difficulty: str = "guided",
+) -> dict:
     telegram_id = user["telegram_id"]
     level = level_name(user.get("level"))
     lesson = None
     week = None
     custom = {}
+    if difficulty not in DIFFICULTIES:
+        raise StudyError("Выбери режим занятия.")
+    if requested_level is not None and requested_level not in LEVELS:
+        raise StudyError("Выбери уровень A1, A2 или B1.")
     if mode == "review":
         kind = "review"
         ids = []
@@ -66,9 +97,24 @@ async def start_study(database: Database, user: dict, mode: str, today: str) -> 
                     ids.append(uid)
         if not ids:
             raise StudyError("На сегодня повторений нет.")
+    elif mode == "lesson":
+        if requested_lesson not in BY_ID:
+            raise StudyError("Урок не найден.")
+        lesson = requested_lesson
+        level = BY_ID[lesson]["level"]
+        kind = "lesson"
+    elif mode == "exam":
+        done = await database.done_lesson_ids(telegram_id)
+        level = requested_level or level
+        if requested_week not in WEEKS[level]:
+            raise StudyError("Зачёт не найден.")
+        week = requested_week
+        if not set(WEEKS[level][week]).issubset(done):
+            raise StudyError("Сначала пройди уроки этой недели.")
+        kind = "exam"
     else:
         done = await database.done_lesson_ids(telegram_id)
-        remaining_levels = [*LEVEL_ORDER[LEVEL_ORDER.index(level):], *LEVEL_ORDER[:LEVEL_ORDER.index(level)]]
+        remaining_levels = [requested_level] if requested_level else [*LEVEL_ORDER[LEVEL_ORDER.index(level):], *LEVEL_ORDER[:LEVEL_ORDER.index(level)]]
         for candidate in remaining_levels:
             step = next_step(candidate, done, await database.passed_weeks(telegram_id, candidate))
             if step:
@@ -79,22 +125,31 @@ async def start_study(database: Database, user: dict, mode: str, today: str) -> 
         kind, value = step
         if kind == "exam":
             week = int(value)
-            ids = cards.exam_quiz(WEEKS[level][week])
         else:
             lesson = str(value)
-            ids = cards.lesson_quiz(lesson)
-            if BY_ID[lesson].get("parent_id"):
-                practice = f"m.{lesson}.2"
-                position = LEVELS[level].index(BY_ID[lesson])
-                if position % 3 == 1:
-                    practice = f"d.{lesson}.0"
-                elif position % 3 == 2:
-                    practice = next(iter(cards.of_kind(lesson, "o")), practice)
-                ids = [f"m.{lesson}.1", practice, *ids]
+    if kind == "exam":
+        ids = cards.exam_quiz(WEEKS[level][week])
+    elif kind == "lesson":
+        ids = lesson_cards(lesson)
     return {
         "id": secrets.token_urlsafe(15), "kind": kind, "level": level, "week": week, "lesson": lesson,
         "cards": ids, "custom": custom, "position": 0, "score": 0, "feedback": None,
+        "difficulty": difficulty, "mistakes": [], "change_level": mode == "course",
     }
+
+
+def lesson_cards(lesson: str) -> list[str]:
+    level = BY_ID[lesson]["level"]
+    ids = cards.lesson_quiz(lesson)
+    if BY_ID[lesson].get("parent_id"):
+        practice = f"m.{lesson}.2"
+        position = LEVELS[level].index(BY_ID[lesson])
+        if position % 3 == 1:
+            practice = f"d.{lesson}.0"
+        elif position % 3 == 2:
+            practice = next(iter(cards.of_kind(lesson, "o")), practice)
+        ids = [f"m.{lesson}.1", practice, *ids]
+    return ids
 
 
 def quiz_card(quiz: dict, uid: str) -> dict | None:
@@ -123,8 +178,10 @@ def study_view(quiz: dict | None) -> dict | None:
         "title": BY_ID[quiz["lesson"]]["title_ru"] if quiz["lesson"] else
         (f"Зачёт · Неделя {quiz['week']}" if quiz["kind"] == "exam" else "Повторение"),
         "feedback": quiz["feedback"], "card": None, "intro": None,
+        "lessonId": quiz["lesson"], "week": quiz["week"], "difficulty": quiz.get("difficulty", "guided"),
+        "mistakes": quiz.get("mistakes", []) if complete else [],
     }
-    if quiz["lesson"] is not None and index == 0:
+    if quiz["lesson"] is not None and index == 0 and quiz.get("difficulty", "guided") == "guided":
         lesson = BY_ID[quiz["lesson"]]
         result["intro"] = {"rule": lesson["grammar_ru"], "examples": lesson["examples"][:2]}
     if not complete:
@@ -135,7 +192,7 @@ def study_view(quiz: dict | None) -> dict | None:
                 "prompt": item["prompt"],
                 "options": item.get("options", item.get("shuffled", [])),
                 "listen": item["de"] if item["kind"] == "dictation" else item.get("listen", ""),
-                "hint": item.get("rule", "") if quiz["kind"] != "exam" else "",
+                "hint": item.get("rule") or item.get("why_ru", "") if quiz["kind"] != "exam" and quiz.get("difficulty", "guided") == "guided" else "",
             }
     return result
 
@@ -185,7 +242,14 @@ async def submit_study(
     await database.record_answer(user["telegram_id"], uid, correct, today)
     quiz["position"] = position + 1
     quiz["score"] += int(correct)
-    quiz["feedback"] = {"correct": correct, "sample": sample, "comment": comment}
+    if not correct and not comment:
+        comment = item.get("rule", "")
+    quiz["feedback"] = {
+        "correct": correct, "sample": sample, "comment": comment,
+        "language": "ru" if kind == "choice" else "de", "prompt": item["prompt"],
+    }
+    if not correct:
+        quiz.setdefault("mistakes", []).append(quiz["feedback"])
 
     if quiz["position"] == len(ids):
         telegram_id = user["telegram_id"]
@@ -203,5 +267,5 @@ async def submit_study(
                 user.get("streak", 0), user.get("last_study_on"), date.fromisoformat(today), user.get("freeze_used_on"),
             )
             await database.mark_study(telegram_id, today, streak, freeze)
-            if quiz["kind"] != "review" and quiz["level"] != level_name(user.get("level")):
+            if quiz.get("change_level", quiz["kind"] != "review") and quiz["level"] != level_name(user.get("level")):
                 await database.set_level(telegram_id, quiz["level"])

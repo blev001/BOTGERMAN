@@ -1,6 +1,9 @@
+import {petTake} from "./pet-choreography";
+import {hoofRig,paintLeg,type Leg} from "./hoof-rig";
+import {locateFace,paintFace,type PetFace} from "./pet-face";
 type Point = readonly [number, number];
 type Layer = { image: HTMLCanvasElement; pivot: Point };
-export type Rig = { height:number; blanket:readonly [number,number,number,number]; body: HTMLCanvasElement; head: Layer; ears: Layer; mane: Layer; tail: Layer; fore: Layer; hind: Layer; wing?: Layer; strands: Strand[] };
+export type Rig = { height:number; blanket:readonly [number,number,number,number]; body: HTMLCanvasElement; head: Layer; ears: Layer; mane: Layer; tail: Layer; legs:Leg[]; face:PetFace; wing?: Layer; strands: Strand[] };
 type Strand = { x:number;y:number;tone:string; phase:number };
 type Bounds = {left:number;top:number;right:number;bottom:number};
 type Motion = readonly [number,number,number,number,number,number];
@@ -15,7 +18,10 @@ const channels: Record<string,Motion> = {
   graze:[15,3,5,3,0,.65],drink:[15,4,5,2,0,1],eat:[12,4,5,4,0,1.85],
   rest:[3,1,3,1,0,.34],nap:[6,.7,1,1,0,.25],roll:[5,4,9,4,5,.9],
   poop:[-3,2,13,2,0,.7],clean:[-3,3,5,2,0,.7],blink:[1,2,2,1,0,1.1],
-  sidestep:[-4,3,7,3,6,1.4],
+  sidestep:[-4,3,7,3,6,1.4], curious:[-7,6,4,4,0,1.1], yawn:[-10,4,4,3,0,.64],
+  happy:[-9,6,11,4,0,1.45], giggle:[-8,7,12,4,1,2.15], sad:[13,.5,2,1,0,.56],
+  worry:[7,2,3,5,0,.86], talk:[-2,4,8,5,0,1.8], lick:[9,4,5,2,0,1.35],
+  victory:[-12,5,13,4,3,1.6], startle:[-14,9,14,7,4,2.2], paw:[-2,2,8,4,8,1.5],
 };
 const snacks:Record<string,Motion> = {
   hay:[15,2,4,3,0,1.6],carrot:[10,5,7,4,0,2.5],apple:[7,4,6,3,0,1.5],
@@ -59,26 +65,24 @@ export function buildRig(source:ImageData, bounds:Bounds, special?:string):Rig {
   const wingZone=(u:number,v:number)=>wings?Math.min(.68-u,.47-v):-1;
   const maneZone=(u:number,v:number)=>Math.min(u-(wings ? .63 : .46),.707-u,v-.21,.492-v);
   const tailZone=(u:number,v:number)=>Math.min(.228+Math.max(0,.52-v)*.12-u,v-(wings ? .42 : .31),.92-v);
-  const legZone=(u:number,v:number)=>Math.min(v-.655,u-.19);
+  const {legs,joint}=hoofRig(source,bounds,select=>makeImage(source,select));
   const test=(zone:(u:number,v:number)=>number,pad:number)=>(x:number,y:number)=>zone(...norm(x,y))>pad;
   const body=makeImage(source,(x,y)=>{
     const [u,v]=norm(x,y);
     // Shared pixels bridge the neck, hair roots and leg joints during a turn.
-    return headZone(u,v)<=.051 && maneZone(u,v)<=.031 && tailZone(u,v)<=.049 && legZone(u,v)<=.042 && wingZone(u,v)<=.05;
+    return headZone(u,v)<=.051 && maneZone(u,v)<=.031 && tailZone(u,v)<=.049 && y<=joint+3 && wingZone(u,v)<=.05;
   });
   const head={image:makeImage(source,(x,y)=>{const [u,v]=norm(x,y);return headZone(u,v)>-.024&&earZone(u,v)<=.034;}),pivot:at(wings ? .76 : .686,.462)};
   const ears={image:makeImage(source,(x,y)=>{const [u,v]=norm(x,y);return headZone(u,v)>-.014&&earZone(u,v)>-.026;}),pivot:at(wings ? .79 : .755,longEars ? .268 : .179)};
   const wing=wings?{image:makeImage(source,test(wingZone,-.025)),pivot:at(.51,.408)}:undefined;
   const mane={image:makeImage(source,test(maneZone,-.018)),pivot:at(wings ? .72 : .618,.325)};
-  const tail={image:makeImage(source,test(tailZone,-.016)),pivot:at(.227,.449)};
-  const fore={image:makeImage(source,(x,y)=>{const [u,v]=norm(x,y);return u>=.527&&legZone(u,v)>-.022;}),pivot:at(.684,.679)};
-  const hind={image:makeImage(source,(x,y)=>{const [u,v]=norm(x,y);return u<.527&&legZone(u,v)>-.022;}),pivot:at(.342,.685)};
+  const tail={image:makeImage(source,(x,y)=>y<joint+1&&test(tailZone,-.016)(x,y)),pivot:at(.227,.449)};
   const strands:Strand[]=[];
   for(let y=Math.floor(top+height*.28);y<top+height*.71;y+=3){
     for(let x=Math.floor(left+width*.21);x<left+width*.77;x+=3){
       const i=(y*source.width+x)*4;
       const [u,v]=norm(x,y);
-      if(source.data[i+3]!==255||headZone(u,v)>-.03||legZone(u,v)>-.035||tailZone(u,v)>-.015||strands.length>=78)continue;
+      if(source.data[i+3]!==255||headZone(u,v)>-.03||y>=joint-1||tailZone(u,v)>-.015||strands.length>=78)continue;
       const [r,g,b]=source.data.subarray(i,i+3);
       const contrast=Math.abs(r-source.data[i+4])+Math.abs(g-source.data[i+5]);
       if(r>240||Math.max(r,g,b)<43||contrast<7||(x*11+y*7)%9<5)continue;
@@ -86,7 +90,7 @@ export function buildRig(source:ImageData, bounds:Bounds, special?:string):Rig {
     }
   }
   const [blanketX,blanketY]=at(.35,.445);
-  return {height,body,head,ears,mane,tail,fore,hind,wing,strands,blanket:[blanketX,blanketY,width*.27,height*.19]};
+  return {height,body,head,ears,mane,tail,legs,face:locateFace(source,bounds,special),wing,strands,blanket:[blanketX,blanketY,width*.27,height*.19]};
 }
 
 function paintLayer(ctx:CanvasRenderingContext2D,layer:Layer,angle:number,slideX=0,slideY=0){
@@ -106,18 +110,19 @@ export function channelValues(action:string,snack:string|undefined,millis:number
 }
 export const idleMotion=channels.look;
 
-export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,action:string,motion:ReturnType<typeof channelValues>,dx:number,dy:number,skin="classic",growth=0,sleepPose=0,sleepingTouch=false) {
+export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,action:string,motion:ReturnType<typeof channelValues>,dx:number,dy:number,skin="classic",growth=0,sleepPose=0,sleepingTouch=false,elapsed=0) {
   const {phase,pitch,headMovement,tail,mane,stride}=motion;
-  const wave=Math.sin(phase), opposite=Math.sin(phase+Math.PI), shimmer=Math.sin(phase*.37);
+  const wave=Math.sin(phase), shimmer=Math.sin(phase*.37);
   const settles=["nap","rest","graze","drink"].includes(action);
-  const head=(pitch+wave*headMovement)*(growth<2?.6:growth===6?.83:1)+sleepPose*6;
+  const take=petTake(action,growth,elapsed,phase,stride);
+  const bodyBob=take.body*(1-sleepPose);
+  const head=(pitch+wave*headMovement+take.head)*(growth<2?.65:growth===6?.84:1)+sleepPose*6;
   const ear=Math.sin(phase*(sleepingTouch?9:1.71)-1.26)*(sleepingTouch||action==="ears"||action==="perk"||action==="call"?6:2.5);
   ctx.save();
-  ctx.translate(dx,dy+sleepPose*rig.height*.085);
+  ctx.translate(dx,dy+bodyBob+sleepPose*rig.height*.063);
   if(rig.wing)paintLayer(ctx,rig.wing,Math.sin(phase*.72)*(action==="gallop"||action==="play"?10:3));
-  paintLayer(ctx,rig.tail,Math.sin(phase*.82-1.1)*tail);
-  paintLayer(ctx,rig.hind,opposite*stride+58*sleepPose,0,-Math.round(Math.max(0,opposite)*stride*.3+rig.height*.119*sleepPose));
-  paintLayer(ctx,rig.fore,wave*stride-58*sleepPose,0,-Math.round(Math.max(0,wave)*stride*.28+rig.height*.119*sleepPose));
+  paintLayer(ctx,rig.tail,Math.sin(phase*.82-1.1)*tail+take.tail);
+  for(const leg of rig.legs)paintLeg(ctx,leg,action,phase,stride,rig.height,sleepPose,growth,bodyBob);
   ctx.drawImage(rig.body,0,0);
   if(skin!=="classic"){
     const [x,y,w,h]=rig.blanket;
@@ -138,6 +143,7 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,action:string,moti
   ctx.translate(-x,-y);
   ctx.drawImage(rig.head.image,0,0);
   paintLayer(ctx,rig.ears,ear);
+  paintFace(ctx,rig.face,action,phase,elapsed);
   ctx.restore();
   for(const point of rig.strands){
     if(Math.sin(phase*.53-point.phase)>.929){

@@ -2,20 +2,22 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {lessonGate,rareGoals} from "./catalog";
 import {destinations} from "./places";
 import {telegram} from "./telegram-host";
+import type {Lesson} from "./study-data";
 
 export type Food = "hay"|"carrot"|"apple"|"oats"|"brezel";
 export type CareAction = "feed"|"play"|"pet"|"drink"|"clean"|"wash"|"groom"|"sleep"|"wake"|"walk"|"checkup";
 export type Dropping = {id:number;x:number;y:number};
 export type Needs = {satiety:number;mood:number;hydration:number;hygiene:number;energy:number;at:number;sleepUntil:number};
-export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number};
+export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;completedIds?:string[];passedWeeks?:Record<string,number[]>};
 export type Game = {
   owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;
-  care:Record<number,Needs>;growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
+  care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
 };
 export type Snapshot = {game:Game;study:StudyProgress;notifications:boolean;serverTime:number};
 type Operation =
   | {op:"hatch"|"selectPet";pet:number}
   | {op:"selectLocation";location:number}
+  | {op:"mentor";pet:number|null}
   | {op:"drop";x:number;y:number}
   | {op:"selectSkin";skin:string}
   | {op:"care";action:CareAction;food?:Food}
@@ -77,6 +79,7 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
   }
   if(op.op==="selectPet"&&game.owned.includes(op.pet))game.active=op.pet;
   if(op.op==="selectLocation"&&destinations[op.location]?.[1]<=study.completed)game.location=op.location;
+  if(op.op==="mentor"&&(op.pet===null||(game.mastery?.[op.pet]?.lesson??0)>=6))game.mentor=op.pet;
   if(op.op==="notify")state.notifications=op.enabled;
   if(game.active!==null) {
     const key=game.active+":"+game.location;
@@ -145,16 +148,41 @@ export function useGame() {
     queue.current=update;
     return update;
   },[live,replace]);
-  function completeDemo() {
-    if(live||!current.current)return;
+  function completeDemo(lesson:Lesson,catalogIds:string[]=[]) {
+    if(live||!current.current||!lesson.passed)return;
     const next=structuredClone(current.current);
-    const number=next.study.completed=Math.min(216,next.study.completed+1);
-    next.study.levels={A1:Math.min(72,number),A2:Math.max(0,Math.min(72,number-72)),B1:Math.max(0,number-144)};
-    if(number>0)next.study.streak=1;
-    next.study.level=number>=144?"B1":number>=72?"A2":"A1";
-    if(next.game.active!==null){
-      const growth=next.game.growth??={};
-      growth[next.game.active]=Math.min(126,(growth[next.game.active]??0)+1);
+    const {study,game}=next;
+    const lessonId=lesson.lessonId;
+    const completed=study.completedIds??=[...catalogIds];
+    if(lesson.kind==="lesson"&&lessonId&&!completed.includes(lessonId)){
+      completed.push(lessonId);study.completed=completed.length;
+      study.levels[lesson.level]=(study.levels[lesson.level]??0)+1;
+    }
+    if(lesson.kind==="exam"&&lesson.week!==null&&lesson.week!==undefined){
+      const weeks=(study.passedWeeks??={})[lesson.level]??=[];
+      if(!weeks.includes(lesson.week)){
+        weeks.push(lesson.week);study.exams++;
+        if(lesson.score===lesson.total)study.perfectExams++;
+      }
+    }
+    study.streak=1;
+    const pet=game.active;
+    if(pet!==null){
+      const growth=game.growth??={};
+      const today=new Date().toLocaleDateString("en-CA");
+      if(game.creditDay!==today){game.creditDay=today;game.credits=[];}
+      const credit=lessonId??lesson.kind+":"+lesson.id;
+      if(!game.credits?.includes(credit)){
+        (game.credits??=[]).push(credit);
+        if((growth[pet]??0)>=126){
+          const badges=(game.mastery??={})[pet]??={};
+          badges[lesson.kind]=(badges[lesson.kind]??0)+1;
+        }else if(lesson.kind!=="exam"){
+          const bonus=game.mentor!=null&&game.mentor!==pet&&game.mentorDay!==today;
+          growth[pet]=Math.min(126,(growth[pet]??0)+1+Number(bonus));
+          if(bonus)game.mentorDay=today;
+        }
+      }
     }
     demoRewards(next);
     replace(next);

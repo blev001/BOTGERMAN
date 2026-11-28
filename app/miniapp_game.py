@@ -14,7 +14,7 @@ ORDINARY_PETS = 30
 PET_COUNT = 47
 GROWTH_THRESHOLDS = (0, 6, 18, 36, 60, 90, 126)
 TOTAL_LESSONS = sum(len(lessons) for lessons in LEVELS.values())
-LOCATION_THRESHOLDS = (0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 90, 102, 108, 120, 126, 144, 162, 180, 216, 48, 78, 96, 114, 132, 150, 168, 198)
+LOCATION_THRESHOLDS = (0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 90, 102, 108, 120, 126, 144, 162, 180, 216, 48, 78, 96, 114, 132, 150, 168, 198, 156, 92, 104, 138, 36)
 FOODS = {
     "hay": (26, 2), "carrot": (17, 10), "apple": (14, 14), "oats": (21, 6), "brezel": (10, 18),
 }
@@ -63,6 +63,11 @@ class Game(TypedDict):
     growth: dict[str, int]
     mess: dict[str, list[Dropping]]
     readyForMess: dict[str, int]
+    mastery: dict[str, dict[str, int]]
+    mentor: int | None
+    mentorDay: str
+    growthDay: str
+    growthCredits: list[str]
     foods: list[str]
     cleans: int
     balls: int
@@ -121,7 +126,7 @@ async def study_progress(database: Database, user: dict, at: int) -> StudyProgre
 def new_game() -> Game:
     return {
         "owned": [], "eggs": [secrets.randbelow(ORDINARY_PETS)], "active": None, "location": 0,
-        "skins": {}, "care": {}, "growth": {}, "mess": {}, "readyForMess": {}, "foods": [], "cleans": 0, "balls": 0, "drinks": 0, "grooms": 0, "sleeps": 0,
+        "skins": {}, "care": {}, "growth": {}, "mastery": {}, "mentor": None, "mentorDay": "", "growthDay": "", "growthCredits": [], "mess": {}, "readyForMess": {}, "foods": [], "cleans": 0, "balls": 0, "drinks": 0, "grooms": 0, "sleeps": 0,
         "inventory": {"hay": 3, "carrot": 2, "apple": 2, "oats": 2, "brezel": 2}, "lastRestock": "",
     }
 
@@ -191,6 +196,32 @@ def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
     game["eggs"].extend(index for index, unlocked in enumerate(goals, ORDINARY_PETS) if unlocked and index not in present)
 
 
+def credit_activity(game: Game, kind: str, credit: str, day: str) -> bool:
+    pet = game["active"]
+    if pet is None:
+        return False
+    if game["growthDay"] != day:
+        game["growthDay"] = day
+        game["growthCredits"] = []
+    if credit in game["growthCredits"]:
+        return False
+    key = str(pet)
+    growth = game["growth"].get(key, 0)
+    adult = growth >= GROWTH_THRESHOLDS[-1]
+    if not adult and kind == "exam":
+        return False
+    game["growthCredits"].append(credit)
+    if adult:
+        mastery = game["mastery"].setdefault(key, {})
+        mastery[kind] = mastery.get(kind, 0) + 1
+    else:
+        bonus = game["mentor"] is not None and game["mentor"] != pet and game["mentorDay"] != day
+        game["growth"][key] = min(GROWTH_THRESHOLDS[-1], growth + 1 + int(bonus))
+        if bonus:
+            game["mentorDay"] = day
+    return True
+
+
 def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None:
     op = body.get("op")
     if op == "hatch":
@@ -209,6 +240,13 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None
         if type(index) is not int or index not in game["owned"]:
             raise GameError("Этот питомец пока закрыт.")
         game["active"] = index
+        return
+    if op == "mentor":
+        mentor = body.get("pet")
+        if mentor is not None and (type(mentor) is not int or mentor not in game["owned"]
+                                   or game["mastery"].get(str(mentor), {}).get("lesson", 0) < 6):
+            raise GameError("Будущему наставнику нужно пройти шесть уроков после взросления.")
+        game["mentor"] = mentor
         return
     if op == "selectLocation":
         location = body.get("location")
@@ -301,6 +339,11 @@ async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
     state.setdefault("growth", {})
     state.setdefault("mess", {})
     state.setdefault("readyForMess", {})
+    state.setdefault("mastery", {})
+    state.setdefault("mentor", None)
+    state.setdefault("mentorDay", "")
+    state.setdefault("growthDay", "")
+    state.setdefault("growthCredits", [])
     return state, bool(row["notifications"])
 
 

@@ -1,0 +1,59 @@
+import curriculum from "./course-index.json";
+import type {StudyProgress} from "./game-client";
+
+declare const __BREZEL_PREVIEW__:boolean;
+export const levels=["A1","A2","B1"] as const;
+export type Level=typeof levels[number];
+export type Difficulty="guided"|"independent";
+export type Mode="course"|"lesson"|"exam"|"review";
+export type Card={kind:"choice"|"type"|"dictation"|"order";prompt:string;options:string[];listen:string;hint:string};
+export type Intro={rule:string;examples:{de:string;ru:string}[]};
+export type Feedback={correct:boolean;sample:string;comment:string;language?:string;prompt?:string};
+export type Lesson={
+  intro?:Intro|null;id:string;kind:"lesson"|"exam"|"review";level:string;lessonId?:string|null;
+  week?:number|null;difficulty?:Difficulty;position:number;total:number;score:number;ended:boolean;
+  passed:boolean;title:string;card:Card|null;feedback:Feedback|null;mistakes?:Feedback[];
+};
+export type Catalog={levels:typeof curriculum;completed:string[];exams:Record<string,number[]>};
+type PreviewCard=Card&{correct:number|string|string[]};
+type PreviewUnit={intro?:Intro;cards:PreviewCard[]};
+declare function require(path:string):Record<string,PreviewUnit>;
+const previewLessons=__BREZEL_PREVIEW__?require("./preview-lessons.json"):{};
+export function previewCatalog(study:StudyProgress):Catalog {
+  const ids=curriculum.flatMap(level=>level.weeks.flatMap(week=>week.lessons.map(lesson=>lesson.id)));
+  return {levels:curriculum,completed:study.completedIds??ids.slice(0,study.completed),exams:study.passedWeeks??{}};
+}
+export function previewStart(catalog:Catalog,mode:Mode,level:Level,difficulty:Difficulty,key?:string,week?:number):Lesson|undefined{
+  if(!__BREZEL_PREVIEW__)throw Error("Открой Brezel из чата с ботом Telegram.");
+  const structure=catalog.levels.find(item=>item.level===level);
+  const weeks=structure?.weeks??[];
+  const completed=new Set(catalog.completed);
+  const activeWeek=weeks.find(group=>group.lessons.some(item=>!completed.has(item.id))||!catalog.exams[level]?.includes(group.number));
+  const next=activeWeek?.lessons.find(item=>!completed.has(item.id));
+  const examWeek=mode==="exam"?week:mode==="course"&&!next?activeWeek?.number:undefined;
+  const id=examWeek!==undefined?level+":"+examWeek:mode==="lesson"?key:mode==="review"?weeks.flatMap(group=>group.lessons).find(item=>completed.has(item.id))?.id??weeks[0]?.lessons[0]?.id:next?.id;
+  if(!id)return;
+  const unit=(previewLessons as Record<string,PreviewUnit>)[id];
+  const info=weeks.flatMap(group=>group.lessons).find(item=>item.id===id);
+  if(!unit)return;
+  const kind=mode==="review"?"review":examWeek===undefined?"lesson":"exam";
+  return {id,kind,level,lessonId:kind==="lesson"?id:null,week:examWeek,difficulty,
+    position:0,total:unit.cards.length,score:0,ended:false,passed:false,card:difficulty==="guided"&&kind!=="exam"?unit.cards[0]:{...unit.cards[0],hint:""},feedback:null,mistakes:[],
+    title:kind==="review"?"Повторение":kind==="exam"?"Зачёт · Неделя "+examWeek:info?.title??"Немецкий",
+    intro:difficulty==="guided"&&kind==="lesson"?unit.intro:null};
+}
+export function previewAnswer(lesson:Lesson,value:number|string|number[]):Lesson {
+  if(!__BREZEL_PREVIEW__)throw Error("Открой Brezel из чата с ботом Telegram.");
+  const unit=(previewLessons as Record<string,PreviewUnit>)[lesson.id];
+  const question=unit.cards[lesson.position];
+  const normalize=(text:string)=>text.toLocaleLowerCase("de").normalize("NFKC").replace(/ß/g,"ss").replace(/[^\p{L}\p{N} ]/gu,"").trim().replace(/\s+/g," ");
+  const selected=Array.isArray(value)?value.map(i=>question.options[i]).join(" "):value;
+  const target=Array.isArray(question.correct)?question.correct.join(" "):question.correct;
+  const correct=typeof selected==="string"&&typeof target==="string"?normalize(selected)===normalize(target):selected===target;
+  const position=lesson.position+1,score=lesson.score+Number(correct),ended=position===lesson.total;
+  const feedback:Feedback={correct,sample:typeof target==="number"?question.options[target]:target,
+    language:question.kind==="choice"?"ru":"de",comment:question.hint,prompt:question.prompt};
+  const mistakes=correct?lesson.mistakes:[...(lesson.mistakes??[]),feedback];
+  const passed=ended&&(lesson.kind==="lesson"?correct&&score>=2:score>=Math.ceil(lesson.total*.75));
+  return {...lesson,position,score,ended,passed,mistakes,intro:null,feedback,card:unit.cards[position]?(lesson.difficulty==="guided"&&lesson.kind!=="exam"?unit.cards[position]:{...unit.cards[position],hint:""}):null};
+}
