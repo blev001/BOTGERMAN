@@ -8,9 +8,11 @@ import time
 import unittest
 import io
 import wave
+from datetime import datetime
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 
 from aiohttp import FormData
 from aiohttp.test_utils import TestClient, TestServer
@@ -194,6 +196,10 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
 
 class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        afternoon = datetime(2026, 11, 29, 12, tzinfo=ZoneInfo("Europe/Moscow")).timestamp()
+        clock = patch("app.miniapp.time.time", return_value=afternoon)
+        clock.start()
+        self.addCleanup(clock.stop)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.settings = Settings(TOKEN, "", "test-model", 1, frozenset(), Path(directory.name) / "test.db")
@@ -208,6 +214,30 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         data = await response.json()
         self.assertEqual(response.status, expected, data)
         return data
+
+    async def test_night_schedule_and_offline_care_from_a_clean_yard(self):
+        path = "/api/game"
+        zone = ZoneInfo("Europe/Moscow")
+        evening = int(datetime(2026, 11, 29, 22, 55, tzinfo=zone).timestamp())
+        bedtime = evening + 5 * 60
+        wake = bedtime + 9 * 3600
+        with patch("app.miniapp.time.time", return_value=evening):
+            pet, = (await self.api(path))["game"]["eggs"]
+            initial = await self.api(path, {"op": "hatch", "pet": pet})
+            self.assertEqual(initial["nightStartsAt"], bedtime)
+        with patch("app.miniapp.time.time", return_value=bedtime):
+            rejected = await self.api(path, {"op": "care", "action": "wake"}, expected=409)
+            self.assertIn("08:00", rejected["error"])
+        with patch("app.miniapp.time.time", return_value=wake):
+            morning = await self.api(path)
+            care = morning["game"]["care"][str(pet)]
+            self.assertEqual(care["satiety"], 39)
+            self.assertEqual(care["hydration"], 33)
+            self.assertGreater(care["energy"], initial["game"]["care"][str(pet)]["energy"])
+            piles = morning["game"]["mess"][f"{pet}:0"]
+            self.assertEqual(len(piles), 3)
+            self.assertEqual(morning["game"], (await self.api(path))["game"])
+            await self.api(path, {"op": "care", "action": "drink"})
 
     async def test_blanket_unlocks_through_care_and_is_equipped_per_pet(self):
         path = "/api/game"
@@ -526,8 +556,9 @@ class AdultPetTests(unittest.TestCase):
         game = new_game()
         first = game["eggs"][0]
         apply_game(game, {}, {"op": "hatch", "pet": first}, 1)
-        self.assertGreater(min(effective_needs(game["care"][str(first)], 24 * 3600 + 1)[key]
-                               for key in ("satiety", "mood", "hydration", "hygiene", "energy")), 30)
+        after_day = effective_needs(game["care"][str(first)], 24 * 3600 + 1)
+        self.assertEqual(after_day["satiety"], 0)
+        self.assertEqual(after_day["hydration"], 0)
         day = date(2026, 11, 1)
         for i in range(7):
             today = (day + timedelta(days=i * 2)).isoformat()

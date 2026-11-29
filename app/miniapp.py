@@ -23,7 +23,7 @@ from app.db import Database
 from app.gemini import Gemini, GeminiError
 from app.miniapp_game import (
     FOOD_REWARDS, GameError, age_yard_mess, apply_game, credit_activity, credit_food, effective_needs, init_game_tables, local_now,
-    read_game, refresh_rewards, save_game, study_progress,
+    night_schedule, profile_zone, read_game, refresh_rewards, save_game, study_progress,
 )
 from app.miniapp_study import (
     StudyError, init_study_table, read_study, save_study, start_study, study_catalog, study_view, submit_study,
@@ -291,8 +291,10 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             now = int(time.time())
             progress = await study_progress(database, profile, now)
             game, notifications = await read_game(database, telegram_id)
-            day = local_now(profile, now).date().isoformat()
-            age_yard_mess(game, now)
+            zone = profile_zone(profile)
+            day = datetime.fromtimestamp(now, tz=zone).date().isoformat()
+            age_yard_mess(game, now, zone)
+            previous_yard = (game["active"], game["location"])
             progress["dailyComplete"] = game["foodStudyDay"] == day
             progress["dailyReviewDone"] = game["dailyReviewDay"] == day
             refresh_rewards(game, progress, day)
@@ -303,14 +305,18 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                     notifications = body["enabled"]
                 else:
                     try:
-                        apply_game(game, progress, body, now)
+                        apply_game(game, progress, body, now, zone)
                     except GameError as error:
                         return reply_error(409, str(error))
                     refresh_rewards(game, progress, day)
+            if game["active"] is not None and previous_yard != (game["active"], game["location"]):
+                game["yardAt"][f"{game['active']}:{game['location']}"] = now
+            game["care"] = {key: effective_needs(value, now, zone) for key, value in game["care"].items()}
             await save_game(database, telegram_id, game, notifications)
-            snapshot = {**game, "care": {key: effective_needs(value, now) for key, value in game["care"].items()}}
+            night_start, night_end = night_schedule(now, zone)
             return web.json_response(
-                {"game": snapshot, "study": progress, "notifications": notifications, "serverTime": now},
+                {"game": game, "study": progress, "notifications": notifications, "serverTime": now,
+                 "nightStartsAt": night_start, "nightEndsAt": night_end},
                 headers={"Cache-Control": "no-store"},
             )
 

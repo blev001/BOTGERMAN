@@ -38,7 +38,7 @@ function initialCare():Care {
 }
 type StableProps = {breed:number;horse:string;location:string;needs:Needs;inventory:Record<Food,number>;skin:string;growth:number;growthLabel:string;
   foodBoost?:FoodBoost;foodStudyDays:number;
-  serverTime:number;droppings:readonly Dropping[];readyForMess:number;onDrop:(x:number,y:number)=>Promise<unknown>;
+  serverTime:number;nightStartsAt?:number;nightEndsAt?:number;droppings:readonly Dropping[];readyForMess:number;onDrop:(x:number,y:number)=>Promise<unknown>;
   talkOpen:boolean;onTalk:(opened:boolean)=>void;onCare:(action:CareAction,food?:Food)=>Promise<boolean>;memory:Record<string,Care>};
 type Ball = {phase:"ready"|"rolling"|"caught";x:number;start:number;target:number;time:number};
 type Command = {action:Action;until:number;food?:Food};
@@ -46,7 +46,7 @@ const movement:Partial<Record<Action,number>>={walk:8,trot:14,gallop:23,play:19,
 const serverActions:Partial<Record<Action,CareAction>>={walk:"walk",clean:"clean",groom:"groom",drink:"drink",pet:"pet",nap:"sleep"};
 const careMeters=[["satiety","Сытость"],["mood","Настроение"],["hydration","Вода"],["energy","Энергия"],["hygiene","Чистота"]] as const;
 
-export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,foodBoost,foodStudyDays,serverTime,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory}:StableProps) {
+export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,foodBoost,foodStudyDays,serverTime,nightStartsAt=0,nightEndsAt=0,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory}:StableProps) {
   const [care,setCare] = useState(() => memory[horse] ?? initialCare());
   const [command,setCommand] = useState<Command|null>(null);
   const [ball,setBall]=useState<Ball|null>(null);
@@ -73,7 +73,9 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const [clock,setClock]=useState(()=>Date.now());
   const observedAt=useRef({serverTime,local:Date.now()});
   if(observedAt.current.serverTime!==serverTime)observedAt.current={serverTime,local:Date.now()};
-  const sleeping=needs.sleepUntil>serverTime+Math.max(0,clock-observedAt.current.local)/1000;
+  const serverNow=serverTime+Math.max(0,clock-observedAt.current.local)/1000;
+  const nightSleep=nightStartsAt<=serverNow&&serverNow<nightEndsAt;
+  const sleeping=nightSleep||needs.sleepUntil>serverNow;
   const [pending,setPending]=useState<(Dropping&{location:string})|null>(null);
   const dropBusy=useRef(false);
   const blockedUntil=useRef(0);
@@ -82,7 +84,6 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const localDroppings=droppings;
   const currentDrop=pending?.location===location?pending:null;
   const visibleDroppings=currentDrop?[...localDroppings,currentDrop]:localDroppings;
-  const serverNow=serverTime+Math.max(0,clock-observedAt.current.local)/1000;
   const active = command && care.ticks < command.until ? command : null;
   const cycle = care.ticks < rhythm.length ? care.ticks : (care.ticks + breed % 7) % rhythm.length;
   const idle=needs.satiety<31&&["look","curious","perk"].includes(rhythm[cycle])?"impatient":rhythm[cycle];
@@ -94,7 +95,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const snack = active?.food;
   const special = collection[breed]?.special;
   const cat=isCat(special);
-  const mood = sleeping?"Спит":localDroppings.length>=3?"Недоволен грязью":needs.satiety<32?"Голоден":needs.hydration<28?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood<35?"Скучает":needs.mood>=68?"Доволен":"Любопытствует";
+  const mood = nightSleep?"Спит до 08:00":sleeping?"Спит":localDroppings.length>=3?"Недоволен грязью":needs.satiety<=50?"Голоден":needs.hydration<=50?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood<35?"Скучает":needs.mood>=68?"Доволен":"Любопытствует";
   const resting = action === "rest" || action === "nap";
   const actionLabel = snack?foods[snack].reaction:ball?.phase==="caught"?"Питомец поймал мяч":
     cat&&action==="paw"?"Скребёт лапой":cat&&action==="gallop"?"Носится по двору":cat&&action==="graze"?"Нюхает землю":petActions[action];
@@ -226,7 +227,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   function interact(next:Action, actionOverride?:CareAction) {
     const persist=actionOverride??serverActions[next];
     if(ballState.current)setGameBall(null);
-    if(sleeping&&persist!=="wake"&&persist!=="pet")return;
+    if(sleeping&&persist!=="pet"&&(nightSleep||persist!=="wake"))return;
     if(persist)void onCare(persist).then(accepted=>{
       const result=careReactions[persist];
       if(!accepted||!result)return;
@@ -294,7 +295,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       {ball.phase==="caught"&&<button className="soft-action" onClick={openBall}>Ещё бросок</button>}
       <button className="soft-action" onClick={()=>setGameBall(null)} aria-label="Закончить игру">×</button>
     </div>}
-    <button type="button" className="talk-entry" onClick={()=>onTalk(true)}><span aria-hidden="true">•••</span> Поговорить</button>
+    <button type="button" className="talk-entry" disabled={nightSleep} onClick={()=>onTalk(true)}><span aria-hidden="true">•••</span> Поговорить</button>
     {talkOpen&&<HorseTalk horse={horse} breed={breed} close={()=>onTalk(false)}/>}
     <div className="care-summary">
       <div className="pet-id"><strong>{horse.split(" · ")[0]}</strong>{horse.includes(" · ")&&<small>{horse.split(" · ")[1]}</small>}</div>
@@ -315,11 +316,11 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       <button type="button" disabled={sleeping} onClick={()=>interact("walk")}><i className="care-icon" data-icon="walk" aria-hidden="true">↗</i>Гулять</button>
       <button type="button" disabled={sleeping} aria-pressed={Boolean(ball)} onClick={()=>ball?setGameBall(null):openBall()}><i className="care-icon" data-icon="play" aria-hidden="true">●</i>Играть</button>
       <button type="button" onClick={()=>interact("pet")}><i className="care-icon" data-icon="pet" aria-hidden="true">♥</i>Гладить</button>
-      <button type="button" onClick={()=>setFeedMenu(!feedMenu)} aria-expanded={feedMenu}><i className="care-icon" data-icon="food" aria-hidden="true">◈</i>Корм</button>
+      <button type="button" disabled={sleeping} onClick={()=>setFeedMenu(!feedMenu)} aria-expanded={feedMenu}><i className="care-icon" data-icon="food" aria-hidden="true">◈</i>Корм</button>
       <button type="button" disabled={sleeping||!localDroppings.length} onClick={()=>interact("clean")}><i className="care-icon" data-icon="clean" aria-hidden="true">✦</i>Убрать{localDroppings.length>0&&<b aria-label={String(localDroppings.length)}>{localDroppings.length}</b>}</button>
       <button type="button" disabled={sleeping} onClick={()=>interact("drink")}><i className="care-icon" aria-hidden="true">◕</i>Напоить</button>
       <button type="button" disabled={sleeping} onClick={()=>interact("groom")}><i className="care-icon" aria-hidden="true">▤</i>Расчесать</button>
-      <button type="button" onClick={()=>sleeping?interact("perk","wake"):interact("nap")}><i className="care-icon" aria-hidden="true">☾</i>{sleeping?"Разбудить":"Сон"}</button>
+      <button type="button" disabled={nightSleep} onClick={()=>sleeping?interact("perk","wake"):interact("nap")}><i className="care-icon" aria-hidden="true">☾</i>{nightSleep?"До 08:00":sleeping?"Разбудить":"Сон"}</button>
       <button type="button" disabled={sleeping} onClick={()=>interact("shake","wash")}><i className="care-icon" aria-hidden="true">≈</i>Помыть</button>
       <button type="button" disabled={sleeping} onClick={()=>interact("call")}><i className="care-icon" aria-hidden="true">❯</i>Позвать</button>
       <button type="button" disabled={sleeping} onClick={()=>interact("gallop")}><i className="care-icon" aria-hidden="true">»</i>Бежать</button>

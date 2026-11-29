@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 from random import Random
 from typing import NamedTuple, TypedDict
@@ -85,6 +85,7 @@ class Game(TypedDict):
     growth: dict[str, int]
     mess: dict[str, list[Dropping]]
     readyForMess: dict[str, int]
+    yardAt: dict[str, int]
     mastery: dict[str, dict[str, int]]
     mentor: int | None
     mentorDay: str
@@ -118,12 +119,24 @@ async def init_game_tables(database: Database) -> None:
     await database.db.commit()
 
 
-def local_now(user: dict, at: int) -> datetime:
+def profile_zone(user: dict) -> ZoneInfo:
     try:
-        zone = ZoneInfo(user.get("timezone") or "Europe/Moscow")
+        return ZoneInfo(user.get("timezone") or "Europe/Moscow")
     except (TypeError, ZoneInfoNotFoundError):
-        zone = ZoneInfo("Europe/Moscow")
-    return datetime.fromtimestamp(at, tz=timezone.utc).astimezone(zone)
+        return ZoneInfo("Europe/Moscow")
+
+
+def local_now(user: dict, at: int) -> datetime:
+    return datetime.fromtimestamp(at, tz=profile_zone(user))
+
+
+def night_schedule(at: int, zone: ZoneInfo) -> tuple[int, int]:
+    local = datetime.fromtimestamp(at, tz=zone)
+    bedtime = local.replace(hour=23, minute=0, second=0, microsecond=0)
+    if local.hour < 8:
+        bedtime -= timedelta(days=1)
+    wake = (bedtime + timedelta(days=1)).replace(hour=8)
+    return int(bedtime.timestamp()), int(wake.timestamp())
 
 
 async def study_progress(database: Database, user: dict, at: int) -> StudyProgress:
@@ -156,7 +169,7 @@ def new_game() -> Game:
         "owned": [], "eggs": [secrets.randbelow(ORDINARY_PETS)], "active": None, "location": 0,
         "skins": {}, "blankets": [], "care": {}, "growth": {}, "mastery": {}, "mentor": None, "mentorDay": "", "growthDay": "", "growthCredits": [], "mess": {}, "readyForMess": {}, "foods": [], "cleans": 0, "balls": 0, "drinks": 0, "grooms": 0, "sleeps": 0,
         "inventory": {food: 3 if food == "hay" else 0 for food in FOODS}, "lastRestock": "",
-        "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0, "dailyReviewDay": "",
+        "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0, "dailyReviewDay": "", "yardAt": {},
     }
 
 
@@ -164,24 +177,34 @@ def initial_needs(at: int) -> Needs:
     return {"satiety": 75, "mood": 70, "hydration": 78, "hygiene": 85, "energy": 82, "at": at, "sleepUntil": 0}
 
 
-def effective_needs(needs: Needs, at: int) -> Needs:
+def effective_needs(needs: Needs, at: int, zone: ZoneInfo | None = None) -> Needs:
     elapsed = max(0, at - needs["at"])
     hours = elapsed // 3600
-    ticks = min(100, hours)
     energy = needs["energy"]
     until = needs["sleepUntil"]
+    start = needs["at"]
+    # A week is enough for energy to settle into its repeating day and night cycle.
+    for hour in range(max(0, hours - 168), hours):
+        tick = start + (hour + 1) * 3600
+        midpoint = tick - 1800
+        if until and until <= tick:
+            energy = min(100, energy + 48)
+            until = 0
+        elif until and midpoint < until:
+            continue
+        local_hour = datetime.fromtimestamp(midpoint, tz=zone).hour if zone is not None else 12
+        asleep = local_hour >= 23 or local_hour < 8
+        energy = min(100, energy + 7) if asleep else max(0, energy - 2)
     if until and at >= until:
         energy = min(100, energy + 48)
         until = 0
-    if not ticks and until == needs["sleepUntil"]:
-        return dict(needs)
     return {
-        "satiety": max(0, needs["satiety"] - ticks),
-        "mood": max(0, needs["mood"] - ticks),
-        "hydration": max(0, needs["hydration"] - ticks),
-        "hygiene": max(0, needs["hygiene"] - ticks),
-        "energy": energy if until else max(0, energy - ticks),
-        "at": needs["at"] + hours * 3600,
+        "satiety": max(0, needs["satiety"] - 4 * hours),
+        "mood": max(0, needs["mood"] - 2 * hours),
+        "hydration": max(0, needs["hydration"] - 5 * hours),
+        "hygiene": max(0, needs["hygiene"] - 2 * hours),
+        "energy": energy,
+        "at": start + hours * 3600,
         "sleepUntil": until,
     }
 
@@ -260,21 +283,28 @@ def credit_food(game: Game, kind: str, day: str) -> list[str]:
     return earned
 
 
-def age_yard_mess(game: Game, at: int) -> None:
-    key = str(game["active"])
-    piles = game["mess"].get(f"{key}:{game['location']}")
-    if not piles or len(piles) >= MAX_DROPPINGS:
+def age_yard_mess(game: Game, at: int, zone: ZoneInfo | None = None) -> None:
+    if game["active"] is None:
         return
-    latest = max(piles, key=lambda pile: pile["id"])
+    key = str(game["active"])
+    pen = f"{key}:{game['location']}"
+    needs = game["care"].get(key, initial_needs(at))
+    last_visit = game["yardAt"].get(pen, needs["at"])
+    game["yardAt"][pen] = max(last_visit, at)
+    piles = game["mess"].get(pen, [])
+    latest = max(piles, key=lambda pile: pile["id"]) if piles else {"id": last_visit, "x": 50.0, "y": 92.0}
     count = min(MAX_DROPPINGS - len(piles), max(0, (at - latest["id"]) // MESS_AGING_SECONDS))
+    if not count:
+        return
     for offset in range(count):
         piles.append({"id": latest["id"] + (offset + 1) * MESS_AGING_SECONDS,
                       "x": latest["x"], "y": latest["y"]})
-    if count:
-        needs = effective_needs(game["care"].get(key, initial_needs(at)), at)
-        needs["mood"] = max(0, needs["mood"] - count * 3)
-        needs["hygiene"] = max(0, needs["hygiene"] - count * 4)
-        game["care"][key] = needs
+    game["mess"][pen] = piles
+    game["readyForMess"][key] = max(game["readyForMess"].get(key, 0), at + 180)
+    needs = effective_needs(needs, at, zone)
+    needs["mood"] = max(0, needs["mood"] - count * 3)
+    needs["hygiene"] = max(0, needs["hygiene"] - count * 4)
+    game["care"][key] = needs
 
 
 def credit_activity(game: Game, kind: str, credit: str, day: str) -> bool:
@@ -310,7 +340,7 @@ def credit_activity(game: Game, kind: str, credit: str, day: str) -> bool:
     return True
 
 
-def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None:
+def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: ZoneInfo | None = None) -> None:
     op = body.get("op")
     if op == "hatch":
         index = body.get("pet")
@@ -348,13 +378,15 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None
         raise GameError("Сначала открой яйцо.")
     key = str(game["active"])
     pen = f"{key}:{game['location']}"
+    night_start, night_end = night_schedule(at, zone) if zone is not None else (0, 0)
+    night_sleep = night_start <= at < night_end
     if op == "drop":
         at_x, at_y = body.get("x"), body.get("y")
         if type(at_x) not in (int, float) or type(at_y) not in (int, float) or not 9 <= at_x <= 91 or not 55 <= at_y <= 96:
             raise GameError("Питомец сейчас не здесь.")
-        needs = effective_needs(game["care"].get(key, initial_needs(at)), at)
+        needs = effective_needs(game["care"].get(key, initial_needs(at)), at, zone)
         droppings = game["mess"].setdefault(pen, [])
-        if needs["sleepUntil"] > at or len(droppings) >= MAX_DROPPINGS or at < game["readyForMess"].get(key, 0):
+        if night_sleep or needs["sleepUntil"] > at or len(droppings) >= MAX_DROPPINGS or at < game["readyForMess"].get(key, 0):
             raise GameError("Питомец занят.")
         droppings.append({"id": at, "x": at_x, "y": at_y})
         game["readyForMess"][key] = at + 180
@@ -372,7 +404,9 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int) -> None
     action = body.get("action")
     if op != "care" or not isinstance(action, str) or action not in CARE_ACTIONS:
         raise GameError("Такого действия нет.")
-    needs = effective_needs(game["care"].get(key, initial_needs(at)), at)
+    needs = effective_needs(game["care"].get(key, initial_needs(at)), at, zone)
+    if night_sleep and action != "pet":
+        raise GameError("Питомец спит до 08:00.")
     if needs["sleepUntil"] > at and action not in ("wake", "pet"):
         raise GameError("Питомец спит.")
     if action == "feed":
@@ -445,6 +479,7 @@ async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
     state.setdefault("foodStudyDays", 0)
     state.setdefault("dailyReviewDay", "")
     state.setdefault("blankets", [])
+    state.setdefault("yardAt", {})
     return state, bool(row["notifications"])
 
 
@@ -484,7 +519,7 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
         game = json.loads(row["state"])
         if game["active"] is None:
             continue
-        needs = effective_needs(game["care"].get(str(game["active"]), initial_needs(now)), now)
+        needs = effective_needs(game["care"].get(str(game["active"]), initial_needs(now)), now, profile_zone(profile))
         if needs["sleepUntil"] > now:
             continue
         piles = len(game["mess"].get(f"{game['active']}:{game['location']}", []))

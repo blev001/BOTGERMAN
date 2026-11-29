@@ -127,6 +127,7 @@ export default function Brezel() {
             <StableScene key={current} breed={current} horse={collection[current].name} location={location[0]} memory={memory.current}
               talkOpen={talkOpen} onTalk={setTalkOpen} needs={data.game.care[current]??defaultNeeds()} inventory={data.game.inventory} skin={data.game.skins[current]??"classic"} growth={growth} growthLabel={stageName(current,growth)} foodBoost={foodBoost} foodStudyDays={data.game.foodStudyDays??0} serverTime={data.serverTime}
               droppings={data.game.mess?.[current+":"+data.game.location]??[]} readyForMess={data.game.readyForMess?.[current]??0}
+              nightStartsAt={data.nightStartsAt} nightEndsAt={data.nightEndsAt}
               onDrop={(x,y)=>session.apply({op:"drop",x,y})}
               onCare={async(action,food)=>{telegram()?.HapticFeedback?.impactOccurred("light");return Boolean(await session.apply({op:"care",action,food}));}}/>
             {growth===6&&<button className="soft-action" onClick={()=>setPetPreview(current)}>Цели взрослого питомца ↗</button>}

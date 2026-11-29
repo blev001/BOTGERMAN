@@ -25,7 +25,7 @@ export type Game = {
   care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
   foodBoosts?:Partial<Record<number,FoodBoost>>;foodStudyDay?:string;foodStudyDays?:number;dailyReviewDay?:string;lastRestock?:string;
 };
-export type Snapshot = {game:Game;study:StudyProgress;notifications:boolean;serverTime:number};
+export type Snapshot = {game:Game;study:StudyProgress;notifications:boolean;serverTime:number;nightStartsAt?:number;nightEndsAt?:number};
 type Operation =
   | {op:"hatch"|"selectPet";pet:number}
   | {op:"selectLocation";location:number}
