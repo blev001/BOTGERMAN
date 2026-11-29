@@ -318,10 +318,10 @@ class Database:
         )
         return [dict(row) for row in await cursor.fetchall()]
 
-    async def done_lesson_ids(self, telegram_id: int) -> set[str]:
+    async def done_lesson_ids(self, telegram_id: int, *, include_skipped: bool = True) -> set[str]:
         cursor = await self.db.execute(
-            "SELECT lesson_id FROM lesson_results WHERE telegram_id = ? AND passed = 1",
-            (telegram_id,),
+            "SELECT lesson_id FROM lesson_results WHERE telegram_id = ? AND passed = 1 AND (? OR skipped = 0)",
+            (telegram_id, include_skipped),
         )
         return expand_done({row["lesson_id"] for row in await cursor.fetchall()})
 

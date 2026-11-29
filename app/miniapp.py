@@ -7,6 +7,7 @@ import hmac
 import json
 import logging
 import re
+import secrets
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -28,6 +29,7 @@ from app.miniapp_game import (
     init_game_tables, local_now, night_schedule, profile_zone, read_game, refresh_rewards, restock_hay,
     save_game, study_progress,
 )
+from app.miniapp_pictures import picture_feedback, unlocked_pictures
 from app.miniapp_study import (
     StudyError, assess_recording, init_study_table, read_study, save_study, start_study, study_catalog,
     study_view, submit_study, voice_practice_card,
@@ -528,6 +530,51 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                 await save_study(database, telegram_id, quiz)
             return web.json_response({"study": study_view(quiz, voice=True)}, headers={"Cache-Control": "no-store"})
 
+    async def study_pictures(request: web.Request) -> web.Response:
+        user, rejection = authorized(request)
+        if rejection is not None:
+            return rejection
+        assert user is not None
+        telegram_id = user["id"]
+        completed = await database.done_lesson_ids(telegram_id, include_skipped=False)
+        unlocked = unlocked_pictures(completed)
+        headers = {"Cache-Control": "no-store"}
+        if request.method == "GET":
+            picked = secrets.SystemRandom().sample(list(unlocked), min(10, len(unlocked)))
+            return web.json_response(
+                {"cards": [{"id": key, "image": unlocked[key]["image"]} for key in picked],
+                 "voice": settings.has_gemini}, headers=headers,
+            )
+
+        word = unlocked.get(request.match_info["card"])
+        if word is None:
+            return reply_error(404, "Эта карточка пока недоступна.")
+        if request.content_type == "multipart/form-data":
+            try:
+                _, recording, mime = await read_voice_parts(request, ())
+            except (ValueError, AssertionError) as error:
+                return reply_error(400, str(error) or "Не удалось прочитать запись.")
+            async with locks[telegram_id % len(locks)]:
+                profile = await get_profile(user)
+                source = next(lesson for lesson in word["lessons"] if lesson in completed)
+                card = {"lesson_id": source, "prompt": f"Назови по-немецки, что изображено ({word['ru']}).",
+                        "de": word["de"]}
+                try:
+                    verdict = await assess_recording(database, settings, provider, profile, card, user_day(profile), (recording, mime))
+                except StudyError as error:
+                    return reply_error(409, str(error))
+            answer = verdict["transcript"].strip()
+        else:
+            try:
+                payload = await request.json()
+                answer = payload.get("answer") if isinstance(payload, dict) else None
+                if not isinstance(answer, str) or len(answer) > 120:
+                    raise ValueError
+            except (ValueError, UnicodeError):
+                return reply_error(400, "Не удалось прочитать ответ.")
+            answer = answer.strip()
+        return web.json_response(picture_feedback(word, answer), headers=headers)
+
     async def horse_talk(request: web.Request) -> web.Response:
         user, rejection = authorized(request)
         if rejection is not None:
@@ -666,6 +713,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     app.router.add_get("/api/study", study_route, allow_head=False)
     app.router.add_post("/api/study", study_route)
     app.router.add_post("/api/study/voice-practice", voice_practice)
+    app.router.add_get("/api/study/pictures", study_pictures, allow_head=False)
+    app.router.add_post("/api/study/pictures/{card}", study_pictures)
     app.router.add_get("/api/study/dialogues", study_dialogue, allow_head=False)
     app.router.add_get("/api/study/dialogues/{scene}", study_dialogue, allow_head=False)
     app.router.add_post("/api/study/dialogues/{scene}", study_dialogue)

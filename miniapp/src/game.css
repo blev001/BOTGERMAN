@@ -12,6 +12,8 @@
 .app-error,.connection-status{padding:12px;border-radius:12px;background:var(--tile);color:var(--ink)}
 .app-error{border:2px solid #cb7859;display:grid;gap:5px}
 .page-panel,.lesson-card,.lesson-feedback,.lesson-card form{display:grid;gap:12px;align-content:start;min-width:0}
+.picture-card-art{display:grid;place-items:center;min-height:144px;border:1px solid var(--stroke);border-radius:16px;
+  background:radial-gradient(ellipse at 50% 60%,var(--tile),var(--paper-edge));font:76px/1.2 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .page-panel h2,.page-panel h3{margin:0;font-weight:950;line-height:1.12;letter-spacing:-.045em}
 .page-panel h2{font-size:32px}.page-panel h3{font-size:21px}
 .page-panel progress{width:100%;accent-color:var(--accent);height:16px}

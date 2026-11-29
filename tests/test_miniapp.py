@@ -171,6 +171,59 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
     def auth(self, user: int) -> dict:
         return {"X-Telegram-Init-Data": signed(user)}
 
+    async def test_picture_cards_require_completed_lessons_and_accept_text_and_voice(self):
+        from app.db import Database
+        from app.miniapp_pictures import PICTURE_WORDS
+
+        endpoint = "/api/study/pictures"
+        bread = next(key for key, word in PICTURE_WORDS.items() if word["de"] == "das Brot")
+        endpoint_card = f"{endpoint}/{bread}"
+        auth = self.auth(11)
+        unauthenticated = await self.client.get(endpoint)
+        self.assertEqual(unauthenticated.status, 401)
+        start = await self.client.get(endpoint, headers=auth)
+        self.assertEqual((await start.json())["cards"], [])
+        blocked = await self.client.post(endpoint_card, headers=auth, json={"answer": "Brot"})
+        self.assertEqual(blocked.status, 404)
+
+        db = Database(Path(self.directory.name) / "test.db")
+        await db.connect()
+        try:
+            await db.create_user(11, "Lena")
+            first, second, *_ = PICTURE_WORDS[bread]["lessons"]
+            await db.save_lesson_result(11, first, 0, 5, passed=False)
+            await db.save_lesson_result(11, second, 0, 5, skipped=True)
+            still_locked = await self.client.get(endpoint, headers=auth)
+            self.assertEqual((await still_locked.json())["cards"], [])
+            await db.save_lesson_result(11, first, 5, 5)
+        finally:
+            await db.close()
+
+        unlocked = await self.client.get(endpoint, headers=auth)
+        deck = await unlocked.json()
+        self.assertTrue(deck["voice"])
+        self.assertIn({"id": bread, "image": PICTURE_WORDS[bread]["image"]}, deck["cards"])
+        self.assertTrue(all(set(card) == {"id", "image"} for card in deck["cards"]))
+        other = await self.client.get(endpoint, headers=self.auth(12))
+        self.assertEqual((await other.json())["cards"], [])
+        typed = await self.client.post(endpoint_card, headers=auth, json={"answer": "Brot"})
+        self.assertEqual(await typed.json(), {"correct": True, "articleMissing": True, "answer": "Brot",
+                                             "de": "das Brot", "ru": "хлеб"})
+        wrong = await self.client.post(endpoint_card, headers=auth, json={"answer": "die Brot"})
+        self.assertFalse((await wrong.json())["correct"])
+
+        self.provider.assess_answer = AsyncMock(return_value={"transcript": "Das ist ein Brot."})
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as recording:
+            recording.setparams((1, 2, 8_000, 0, "NONE", "not compressed"))
+            recording.writeframes(bytes(1600))
+        form = FormData()
+        form.add_field("audio", buffer.getvalue(), filename="voice.wav")
+        spoken = await self.client.post(endpoint_card, headers=auth, data=form)
+        self.assertEqual(spoken.status, 200, await spoken.text())
+        self.assertTrue((await spoken.json())["correct"])
+        self.provider.assess_answer.assert_awaited_once()
+
     async def test_speech_returns_audio_only_to_signed_sessions(self):
         from unittest.mock import patch
 

@@ -4,6 +4,7 @@ import {HorseMotion} from "./motion";
 import {playCue,speakGerman} from "./retro-audio";
 import {levels,previewAnswer,previewCatalog,previewStart,type Catalog,type Difficulty,type Lesson,type Level,type Mode,type StudyReward} from "./study-data";
 import {StudyDialogues} from "./study-dialogues";
+import {StudyPictures} from "./study-pictures";
 import {StudyTheory} from "./study-theory";
 import {telegram} from "./telegram-host";
 import {VoiceMessage} from "./voice-message";
@@ -15,6 +16,7 @@ type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;sk
 export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Props) {
   const [dialoguesOpen,setDialoguesOpen]=useState(false);
   const [theoryOpen,setTheoryOpen]=useState(false);
+  const [picturesOpen,setPicturesOpen]=useState(false);
   const [lesson,setLesson]=useState<Lesson|null>(null);
   const [resume,setResume]=useState<Lesson|null>(null);
   const [catalog,setCatalog]=useState(()=>previewCatalog(progress));
@@ -153,6 +155,7 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
     requestAnimationFrame(()=>theoryEntry.current?.focus());
   }}/>;
   if(dialoguesOpen)return <StudyDialogues live={live} initialLevel={level} guided={difficulty==="guided"} onBack={()=>setDialoguesOpen(false)}/>;
+  if(picturesOpen)return <StudyPictures live={live} completed={catalog.completed} onBack={()=>setPicturesOpen(false)}/>;
   if(!lesson)return <section className="page-panel study-page" ref={section}>
     <div className="textbook-hero">
       <div><span className="textbook-tag">DEUTSCH</span><h2>Учебник</h2><p>{progress.completed} из {progress.total} уроков</p></div>
@@ -181,10 +184,17 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
       </div>
       <small>{difficulty==="guided"?"Сначала разберём ситуацию, правило и примеры с переводом. Во время задания можно открыть подсказку или вернуться к объяснению.":"Попробуй выполнить задания своими силами. После ответа появятся образец и пояснение."}</small>
     </div>
-    <div className="study-quick">
-      <button className="soft-action" disabled={loading} onClick={()=>resume?(resetView(),setLesson(resume)):void start("course")}>{resume?"Вернуться к занятию":`Продолжить ${level}`}</button>
-      <button className="soft-action" disabled={loading||(live&&progress.due===0)} onClick={()=>void start("review")}>Повторение{progress.due?" · "+progress.due:""}</button>
-    </div>
+    <button className="soft-action" disabled={loading} onClick={()=>resume?(resetView(),setLesson(resume)):void start("course")}>{resume?"Вернуться к занятию":`Продолжить ${level}`}</button>
+    <section className="textbook-week" aria-label="Повторение">
+      <button type="button" className="week-title practice-entry" disabled={loading||(live&&progress.due===0)} onClick={()=>void start("review")}>
+        <span><strong>Повторение{progress.due?" · "+progress.due:""}</strong><small>Задания, которые пора вспомнить</small></span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <button type="button" className="week-title practice-entry" onClick={()=>setPicturesOpen(true)}>
+        <span><strong>Слова по картинкам</strong><small>Карточки из пройденных уроков</small></span>
+        <span aria-hidden="true">›</span>
+      </button>
+    </section>
     <button type="button" className="week-title practice-entry" onClick={()=>setDialoguesOpen(true)}>
       <span><strong>Переписки</strong><small>Договорись о встрече, сделай заказ или реши проблему</small></span>
       <span aria-hidden="true">›</span>
