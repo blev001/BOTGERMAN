@@ -1,17 +1,16 @@
 import {useEffect,useRef,useState} from "react";
-import berlin from "../art/berlin-door-cathedral.webp";
-import doner from "../art/berlin-marzahn-doner.webp";
-import lake from "../art/koenigssee.webp";
+import {findPlace,LocationArt} from "./places";
 import {speakGerman} from "./retro-audio";
 import {levels,type Level} from "./study-data";
 import {findTopics,topics,type Topic} from "./theory-topics";
 import "./study-theory.css";
 
 const bookmarkKey="brezel.theory.bookmarks";
-const scenes:Record<string,{src:string;caption:string}>={
-  "two-way":{src:lake,caption:"Wo? Am See."},
-  subjunctive:{src:doner,caption:"Ich hätte gern einen Döner."},
+const scenes:Record<string,{place:ReturnType<typeof findPlace>;caption:string}>={
+  "two-way":{place:findPlace("Бавария · озеро Кёнигсзе"),caption:"Wo? Am See."},
+  subjunctive:{place:findPlace("Берлин · дёнерная"),caption:"Ich hätte gern einen Döner."},
 };
+const coverPlace=findPlace("Берлинский кафедральный собор");
 
 function readBookmarks():Set<string> {
   try {
@@ -72,7 +71,7 @@ export function StudyTheory({onBack}:{onBack:()=>void}) {
       <section className="theory-examples">
         <h3>Примеры с переводом</h3>
         {scene&&<figure className="theory-scene">
-          <img src={scene.src} alt="" loading="lazy" />
+          <div className="theory-scene-picture"><LocationArt place={scene.place} thumbnail/></div>
           <figcaption lang="de">{scene.caption}</figcaption>
         </figure>}
         {article.examples.map(([de,ru,why])=><div className="theory-example" key={de}>
@@ -94,8 +93,8 @@ export function StudyTheory({onBack}:{onBack:()=>void}) {
   return <section className="page-panel study-page theory-page" ref={page} aria-labelledby="theory-title">
     <button type="button" className="textbook-back soft-action" onClick={onBack}>‹ К учебнику</button>
     <header className="theory-cover">
-      <img src={berlin} alt="" />
-      <div>
+      <LocationArt place={coverPlace}/>
+      <div className="theory-cover-title">
         <h2 id="theory-title" ref={heading} tabIndex={-1}>Теория</h2>
         <p>Грамматика немецкого A1–B1</p>
       </div>

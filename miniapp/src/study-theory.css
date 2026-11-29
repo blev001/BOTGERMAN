@@ -6,8 +6,9 @@
 .theory-page h2{overflow-wrap:anywhere}
 .theory-page h3{font-size:17px}
 .theory-cover{position:relative;display:grid;align-items:end;min-height:154px;overflow:hidden;border-radius:20px;background:#302344;color:#fff}
-.theory-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 54%}
-.theory-cover div{position:relative;padding:28px 14px 13px;background:linear-gradient(transparent,#211332 90%)}
+.app-screen .theory-cover{padding:0!important;align-items:end}
+.theory-cover .portrait-art,.theory-scene .portrait-art{position:absolute;inset:0}
+.theory-cover-title{position:relative;padding:28px 14px 13px;background:linear-gradient(transparent,#211332 90%)}
 .theory-cover h2,.theory-cover p{color:#fff}
 .theory-cover p{font-size:13px}
 .theory-filters,.theory-article-head,.theory-examples,.theory-related{display:grid;gap:9px}
@@ -15,8 +16,10 @@
 .theory-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 .theory-search input{width:100%;min-height:44px;padding:7px 10px;border-radius:12px;border:1px solid var(--stroke);background:var(--tile);color:var(--ink)}
 .theory-search input::-webkit-search-cancel-button{display:none}
+.theory-filters .segmented{grid-template-columns:repeat(4,minmax(0,1fr))}
+.theory-filters .segmented button{padding-inline:4px}
 .theory-page .theory-bookmarks,.theory-article-head button,.theory-example button{justify-self:start}
-.theory-page .theory-bookmarks[aria-pressed=true],.theory-article-head button[aria-pressed=true]{background:var(--sky);border-color:var(--accent)}
+.theory-page .theory-bookmarks[aria-pressed=true],.theory-article-head button[aria-pressed=true]{background:var(--sky);border-color:var(--accent);color:var(--ink)}
 .theory-page .theory-count,.theory-topic-meta,.theory-example-note{color:var(--muted);font-size:13px}
 .theory-results{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .theory-results .lesson-entry{min-height:57px}
@@ -32,6 +35,6 @@
 .theory-diagram li:nth-child(2n){border-bottom:3px solid var(--accent)}
 .theory-diagram small{color:var(--muted)}
 .theory-scene{margin:0;overflow:hidden;border:1px solid var(--stroke);border-radius:16px;background:var(--paper-edge)}
-.theory-scene img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;object-position:center 47%}
+.theory-scene-picture{position:relative;aspect-ratio:2/1;overflow:hidden}
 .theory-scene figcaption{padding:8px 13px;font-weight:850}
 .theory-related button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
