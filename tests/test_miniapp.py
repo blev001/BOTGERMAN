@@ -24,6 +24,27 @@ from app.miniapp import MAX_AGE_SECONDS, create_app, verified_user
 TOKEN = "test-token"
 
 
+def lesson_answers(lesson_id: str) -> list:
+    from app import cards
+    from app.miniapp_study import lesson_cards
+
+    answers = []
+    for uid in lesson_cards(lesson_id):
+        card = cards.CARDS[uid]
+        if card["kind"] == "choice":
+            answers.append(card["answer"])
+        elif card["kind"] == "order":
+            available = list(enumerate(card["shuffled"]))
+            ordered = []
+            for word in card["words"]:
+                offset = next(i for i, (_, candidate) in enumerate(available) if candidate == word)
+                ordered.append(available.pop(offset)[0])
+            answers.append(ordered)
+        else:
+            answers.append(card["de"])
+    return answers
+
+
 def signed(telegram_id: int, timestamp: int | None = None) -> str:
     fields = {
         "auth_date": str(int(time.time()) if timestamp is None else timestamp),
@@ -209,23 +230,25 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
         wrong_card = await self.client.post(path, headers=auth, data=form(0))
         self.assertEqual(wrong_card.status, 409)
         self.provider.assess_answer.assert_not_awaited()
-        for position, choice in enumerate((0, 1)):
+        answers = lesson_answers("l01a")
+        for position, answer in enumerate(answers[:-1]):
             result = await self.client.post(path, headers=auth, json={
-                "op": "answer", "id": uid, "position": position, "answer": choice,
+                "op": "answer", "id": uid, "position": position, "answer": answer,
             })
             self.assertEqual(result.status, 200)
             study = (await result.json())["study"]
         self.assertTrue(study["card"]["voice"])
-        denied = await self.client.post(path, data=form(2))
+        last = len(answers) - 1
+        denied = await self.client.post(path, data=form(last))
         self.assertEqual(denied.status, 401)
-        response = await self.client.post(path, headers=auth, data=form(2))
+        response = await self.client.post(path, headers=auth, data=form(last))
         self.assertEqual(response.status, 200)
         result = (await response.json())["study"]
         self.assertTrue(result["passed"])
         self.assertTrue(result["feedback"]["spoken"])
         self.assertEqual(result["feedback"]["answer"], "Guten Morgen!")
         self.assertIn("Morgen", result["feedback"]["pronunciation"])
-        duplicate = await self.client.post(path, headers=auth, data=form(2))
+        duplicate = await self.client.post(path, headers=auth, data=form(last))
         self.assertEqual(duplicate.status, 409)
         self.assertEqual((await duplicate.json())["study"], result)
         self.provider.assess_answer.assert_awaited_once()
@@ -401,7 +424,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(next_step, resumed)
         await self.api(study_path, first_reply, expected=409)
         quiz_id = quiz["id"]
-        for position, answer in ((1, 1), (2, "Guten Morgen!")):
+        for position, answer in enumerate(lesson_answers(quiz["lessonId"])[1:], start=1):
             result = await self.api(study_path, {"op": "answer", "id": quiz_id, "position": position, "answer": answer})
         self.assertTrue(result["study"]["passed"])
         progress = await self.api(game_path)
@@ -440,7 +463,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         for user, difficulty in ((101, "guided"), (102, "independent")):
             payload = await self.api("/api/study", {"op": "start", "mode": "course", "difficulty": difficulty}, user=user)
             quiz = payload["study"]
-            for position, answer in ((0, 0), (1, 1)):
+            for position, answer in enumerate(lesson_answers(quiz["lessonId"])[:-1]):
                 payload = await self.api("/api/study", {
                     "op": "answer", "id": quiz["id"], "position": position, "answer": answer,
                 }, user=user)
@@ -484,13 +507,13 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(midway["game"]["inventory"]["carrot"], 0)
         lesson = (await self.api(path, start))["study"]
         self.assertTrue(lesson["dailyLast"])
-        for position, answer in ((0, 0), (1, 1), (2, "Guten Morgen!")):
+        for position, answer in enumerate(lesson_answers(first_lesson)):
             response = await self.api(path, {"op": "answer", "id": lesson["id"], "position": position, "answer": answer})
         self.assertEqual(response["study"]["reward"]["foods"], ["carrot"])
         await self.api(path, start, expected=409)
         self.assertTrue((await self.api(game_path))["study"]["dailyComplete"])
         repeated = (await self.api(path, {"op": "start", "mode": "lesson", "lesson": first_lesson}))["study"]
-        for position, answer in ((0, 0), (1, 1), (2, "Guten Morgen!")):
+        for position, answer in enumerate(lesson_answers(first_lesson)):
             await self.api(path, {"op": "answer", "id": repeated["id"], "position": position, "answer": answer})
         self.assertEqual((await self.api(game_path))["game"]["inventory"]["carrot"], 1)
 
@@ -506,13 +529,15 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         pet, = state["game"]["eggs"]
         await self.api("/api/game", {"op": "hatch", "pet": pet})
         quiz = (await self.api(path, {"op": "start", "mode": "course"}))["study"]
-        for position, answer in ((0, 0), (1, 1)):
+        answers = lesson_answers(quiz["lessonId"])
+        for position, answer in enumerate(answers[:-1]):
             await self.api(path, {"op": "answer", "id": quiz["id"], "position": position, "answer": answer})
-        final_answer = {"op": "answer", "id": quiz["id"], "position": 2, "answer": "Guten Morgen!"}
+        last = len(answers) - 1
+        final_answer = {"op": "answer", "id": quiz["id"], "position": last, "answer": answers[-1]}
         with (patch("app.miniapp.save_study", side_effect=aiosqlite.OperationalError("simulated write failure")),
               self.assertLogs("app.miniapp", "ERROR")):
             await self.api(path, final_answer, expected=503)
-        self.assertEqual((await self.api(path))["study"]["position"], 2)
+        self.assertEqual((await self.api(path))["study"]["position"], last)
         self.assertEqual((await self.api("/api/game"))["study"]["completed"], 0)
         result = await self.api(path, final_answer)
         self.assertTrue(result["study"]["passed"])
@@ -521,7 +546,29 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         await database.connect()
         self.addAsyncCleanup(database.close)
         cursor = await database.db.execute("SELECT count(*) FROM attempts WHERE telegram_id = 101")
-        self.assertEqual((await cursor.fetchone())[0], 3)
+        self.assertEqual((await cursor.fetchone())[0], len(answers))
+
+    async def test_existing_three_question_lesson_can_finish_with_old_pass_rule(self):
+        from app.db import Database
+        from app.miniapp_study import read_study, save_study
+
+        path = "/api/study"
+        start = {"op": "start", "mode": "lesson", "lesson": "l01a"}
+        lesson = (await self.api(path, start))["study"]
+        self.assertEqual(lesson["total"], 5)
+        database = Database(self.settings.db_path)
+        await database.connect()
+        self.addAsyncCleanup(database.close)
+        stored = await read_study(database, 101)
+        stored.update(cards=stored["cards"][:2] + stored["cards"][-1:], position=2, score=1)
+        await save_study(database, 101, stored)
+        resumed = (await self.api(path))["study"]
+        self.assertEqual((resumed["position"], resumed["total"]), (2, 3))
+        result = (await self.api(path, {"op": "answer", "id": lesson["id"], "position": 2,
+                                        "answer": lesson_answers("l01a")[-1]}))["study"]
+        self.assertTrue(result["passed"])
+        self.assertEqual((result["score"], result["total"]), (2, 3))
+        self.assertEqual((await self.api(path, start))["study"]["total"], 5)
 
     async def test_berghain_and_lesson_reward_gates(self):
         from app.course import LEVELS
@@ -833,6 +880,33 @@ class AdultPetTests(unittest.TestCase):
 
 
 class TextbookPresentationTests(unittest.TestCase):
+    def test_lesson_lengths_match_catalog_and_expanded_lessons_require_final_reply(self):
+        from app import cards
+        from app.course import LEVELS
+        from app.course.lesson_practice import PRACTICE
+        from app.miniapp_study import curriculum, lesson_cards, passed_study
+
+        self.assertEqual(set(PRACTICE), {unit["id"] for units in LEVELS.values() for unit in units})
+        for level in curriculum():
+            counts = set()
+            for week in level["weeks"]:
+                for unit in week["lessons"]:
+                    ids = lesson_cards(unit["id"])
+                    counts.add(len(ids))
+                    self.assertEqual(len(set(ids)), unit["questions"])
+                    self.assertEqual(len(ids), unit["questions"])
+                    self.assertEqual(ids[-1], f"play.{unit['id']}")
+                    self.assertTrue(all(cards.CARDS[uid]["lesson_id"] == unit["id"] for uid in ids))
+            self.assertEqual(counts, {5, 6, 7})
+
+        for uid, score in (("l01a", 4), ("a2l03a", 5), ("b1l07a", 6)):
+            ids = lesson_cards(uid)
+            state = {"kind": "lesson", "cards": ids, "position": len(ids), "score": score,
+                     "feedback": {"correct": True}}
+            self.assertTrue(passed_study(state))
+            self.assertFalse(passed_study({**state, "score": score - 1}))
+            self.assertFalse(passed_study({**state, "feedback": {"correct": False}}))
+
     def test_all_published_lessons_have_a_guide_and_clear_exercises(self):
         from app import cards
         from app.course import LEVELS

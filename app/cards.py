@@ -6,6 +6,7 @@ from difflib import SequenceMatcher
 
 from app.course import BY_ID, LESSONS, LEVELS
 from app.course.encounters import ALTERNATIVES
+from app.course.lesson_practice import PRACTICE
 from app.course.weekly_scenes import FOLLOWUPS, SCENES
 
 _ARTICLE = re.compile(r"^(der|die|das) ([A-ZÄÖÜ][\wäöüßÄÖÜ-]*)$")
@@ -94,32 +95,38 @@ def _build() -> dict[str, dict]:
                 "lenient": False,
             }
         for index, example in enumerate(lesson["examples"]):
-            de, ru = example["de"], example["ru"]
-            words = [token.strip(".,!?;:") for token in de.split()]
-            words = [token for token in words if token]
-            if 3 <= len(words) <= 9:
-                cid = f"o.{lid}.{index}"
+            cards.update(_example_cards(lid, f"o.{lid}.{index}", f"d.{lid}.{index}", **example))
+        if lid in PRACTICE:
+            count, examples = PRACTICE[lid]
+            for index, (de, ru) in enumerate(examples, start=1):
+                prefix = f"practice.{lid}.{index}"
+                cards.update(_example_cards(lid, f"{prefix}.order", f"{prefix}.dictation", de, ru))
+            if count >= 6:
+                cid = f"practice.{lid}.write"
+                de, ru = examples[0]
                 cards[cid] = {
-                    "id": cid,
-                    "kind": "order",
-                    "lesson_id": lid,
-                    "prompt": f"Передайте эту мысль по-немецки: нажимайте слова в нужном порядке.\n{ru}",
-                    "de": de,
-                    "ru": ru,
-                    "words": words,
-                    "shuffled": _shuffle(cid, words),
+                    "id": cid, "kind": "type", "lesson_id": lid, "de": de, "ru": ru,
+                    "prompt": f"Передай эту мысль по-немецки:\n{ru}", "spoken": True,
+                    "rule": lesson["grammar_ru"],
                 }
-            cid = f"d.{lid}.{index}"
-            cards[cid] = {
-                "id": cid,
-                "kind": "dictation",
-                "lesson_id": lid,
-                "prompt": "Послушайте запись и напишите услышанную фразу. При необходимости включите её ещё раз медленнее.",
-                "de": de,
-                "ru": ru,
-                "lenient": True,
-            }
     return cards
+
+
+def _example_cards(lid: str, order_id: str, dictation_id: str, de: str, ru: str) -> dict[str, dict]:
+    variants = {}
+    words = [word for token in de.split() if (word := token.strip(".,!?;:"))]
+    if 3 <= len(words) <= 9:
+        variants[order_id] = {
+            "id": order_id, "kind": "order", "lesson_id": lid, "de": de, "ru": ru,
+            "prompt": f"Передайте эту мысль по-немецки: нажимайте слова в нужном порядке.\n{ru}",
+            "words": words, "shuffled": _shuffle(order_id, words),
+        }
+    variants[dictation_id] = {
+        "id": dictation_id, "kind": "dictation", "lesson_id": lid, "de": de, "ru": ru,
+        "prompt": "Послушайте запись и напишите услышанную фразу. При необходимости включите её ещё раз медленнее.",
+        "lenient": True,
+    }
+    return variants
 
 
 def _shuffle(seed: str, words: list[str]) -> list[str]:

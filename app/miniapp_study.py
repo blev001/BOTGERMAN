@@ -7,6 +7,7 @@ from datetime import date
 from app import cards
 from app.config import Settings
 from app.course import BY_ID, LEVEL_ORDER, LEVELS
+from app.course.lesson_practice import PRACTICE
 from app.course.textbook import exercise_view, explanation, lesson_guide
 from app.db import Database
 from app.gemini import Gemini, GeminiError
@@ -44,7 +45,8 @@ def curriculum() -> list[dict]:
     return [
         {"level": level, "weeks": [
             {"number": week, "lessons": [
-                {"id": uid, "title": BY_ID[uid]["title_ru"], "scene": BY_ID[uid]["encounter"][0]}
+                {"id": uid, "title": BY_ID[uid]["title_ru"], "scene": BY_ID[uid]["encounter"][0],
+                 "questions": PRACTICE[uid][0]}
                 for uid in ids
             ]}
             for week, ids in WEEKS[level].items()
@@ -189,17 +191,27 @@ async def start_study(database: Database, user: dict, mode: str, today: str, *,
 
 
 def lesson_cards(lesson: str) -> list[str]:
-    level = BY_ID[lesson]["level"]
-    ids = cards.lesson_quiz(lesson)
-    if BY_ID[lesson].get("parent_id"):
-        practice = f"m.{lesson}.2"
-        position = LEVELS[level].index(BY_ID[lesson])
-        if position % 3 == 1:
-            practice = f"d.{lesson}.0"
-        elif position % 3 == 2:
-            practice = next(iter(cards.of_kind(lesson, "o")), practice)
-        ids = [f"m.{lesson}.1", practice, *ids]
-    return ids
+    unit = BY_ID[lesson]
+    if not unit.get("parent_id"):
+        return cards.lesson_quiz(lesson)
+
+    practice = f"m.{lesson}.2"
+    position = LEVELS[unit["level"]].index(unit)
+    if position % 3 == 1:
+        practice = f"d.{lesson}.0"
+    elif position % 3 == 2:
+        practice = next(iter(cards.of_kind(lesson, "o")), practice)
+
+    count, examples = PRACTICE[lesson]
+    transfer = []
+    for index, _ in enumerate(examples, start=1):
+        prefix = f"practice.{lesson}.{index}"
+        order = f"{prefix}.order"
+        transfer.append(order if cards.card(order) else f"{prefix}.dictation")
+    ids = [f"m.{lesson}.1", practice, transfer[0], f"s.{lesson}.1"]
+    if count >= 6:
+        ids.append(f"practice.{lesson}.write")
+    return [*ids, *transfer[1:], *cards.lesson_quiz(lesson)]
 
 
 def quiz_card(quiz: dict, uid: str) -> dict | None:
@@ -210,8 +222,11 @@ def passed_study(quiz: dict) -> bool:
     total = len(quiz["cards"])
     if quiz["position"] < total:
         return False
-    if quiz["kind"] == "lesson" and total == 3:
-        return quiz["feedback"]["correct"] and quiz["score"] >= 2
+    if quiz["kind"] == "lesson":
+        if total == 3:
+            return quiz["feedback"]["correct"] and quiz["score"] >= 2
+        if total and quiz["cards"][-1].startswith("play."):
+            return quiz["feedback"]["correct"] and quiz["score"] >= pass_mark(total)
     return quiz["score"] >= pass_mark(total)
 
 

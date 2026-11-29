@@ -22,6 +22,8 @@ export type Catalog={levels:typeof curriculum;completed:string[];exams:Record<st
 type PreviewCard=Card&{correct:number|string|string[];ruleFeedback:string;correctFeedback:string;reply:string};
 type PreviewUnit={intro?:Intro;cards:PreviewCard[]};
 const previewCard=(card:PreviewCard,guided:boolean):Card=>guided?card:{...card,hint:"",wordBank:undefined};
+const previewCards=(unit:PreviewUnit,kind:Lesson["kind"])=>kind==="review"
+  ?[...unit.cards.slice(0,2),unit.cards[unit.cards.length-1]]:unit.cards;
 declare function require(path:string):Record<string,PreviewUnit>;
 const previewLessons=__BREZEL_PREVIEW__?require("./preview-lessons.json"):{};
 export function previewCatalog(study:StudyProgress):Catalog {
@@ -52,15 +54,17 @@ export function previewStart(catalog:Catalog,mode:Mode,level:Level,difficulty:Di
   const info=weeks.flatMap(group=>group.lessons).find(item=>item.id===id);
   if(!unit)return;
   const kind=mode==="review"?"review":examWeek===undefined?"lesson":"exam";
+  const items=previewCards(unit,kind);
   return {id,kind,level,lessonId:kind==="lesson"?id:null,week:examWeek,difficulty,
-    position:0,total:unit.cards.length,score:0,ended:false,passed:false,card:previewCard(unit.cards[0],difficulty==="guided"&&kind!=="exam"),feedback:null,mistakes:[],
+    position:0,total:items.length,score:0,ended:false,passed:false,card:previewCard(items[0],difficulty==="guided"&&kind!=="exam"),feedback:null,mistakes:[],
     title:kind==="review"?"Повторение":kind==="exam"?"Зачёт · Неделя "+examWeek:info?.title??"Немецкий",
     intro:difficulty==="guided"&&kind==="lesson"?unit.intro:null};
 }
 export function previewAnswer(lesson:Lesson,value:number|string|number[]):Lesson {
   if(!__BREZEL_PREVIEW__)throw Error("Открой Brezel из чата с ботом Telegram.");
   const unit=(previewLessons as Record<string,PreviewUnit>)[lesson.id];
-  const question=unit.cards[lesson.position];
+  const items=previewCards(unit,lesson.kind);
+  const question=items[lesson.position];
   const normalize=(text:string)=>text.toLocaleLowerCase("de").normalize("NFKC").replace(/ß/g,"ss").replace(/[^\p{L}\p{N} ]/gu,"").trim().replace(/\s+/g," ");
   const selected=Array.isArray(value)?value.map(i=>question.options[i]).join(" "):value;
   const target=Array.isArray(question.correct)?question.correct.join(" "):question.correct;
@@ -71,6 +75,7 @@ export function previewAnswer(lesson:Lesson,value:number|string|number[]):Lesson
     prompt:[question.scene,question.goal].filter(Boolean).join(" · ")||question.prompt,
     answer:typeof selected==="number"?question.options[selected]:selected,reply:correct?question.reply:""};
   const mistakes=correct?lesson.mistakes:[...(lesson.mistakes??[]),feedback];
-  const passed=ended&&(lesson.kind==="lesson"?correct&&score>=2:score>=Math.ceil(lesson.total*.75));
-  return {...lesson,position,score,ended,passed,mistakes,feedback,card:unit.cards[position]?previewCard(unit.cards[position],lesson.difficulty==="guided"&&lesson.kind!=="exam"):null};
+  const required=lesson.kind==="lesson"&&lesson.total===3?2:Math.ceil(lesson.total*.75);
+  const passed=ended&&score>=required&&(lesson.kind!=="lesson"||correct);
+  return {...lesson,position,score,ended,passed,mistakes,feedback,card:items[position]?previewCard(items[position],lesson.difficulty==="guided"&&lesson.kind!=="exam"):null};
 }

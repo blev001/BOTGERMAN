@@ -200,7 +200,7 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
           </button>
           {currentWeek===unit.number&&<ol>{unit.lessons.map((item,index)=><li key={item.id}>
             <button type="button" className="lesson-entry" disabled={loading} onClick={()=>void start("lesson",item.id)}>
-              <span className="lesson-number">{completed.has(item.id)?"✓":index+1}</span><span><strong>{item.title}</strong><small>{item.scene}</small></span><span aria-hidden="true">›</span>
+              <span className="lesson-number">{completed.has(item.id)?"✓":index+1}</span><span><strong>{item.title}</strong><small>{item.scene} · {item.questions} заданий</small></span><span aria-hidden="true">›</span>
             </button>
           </li>)}<li><button className="lesson-entry" disabled={loading||done<unit.lessons.length} onClick={()=>void start("exam",undefined,unit.number)}>
             <span className="lesson-number">✦</span><span><strong>{examDone?"Зачёт сдан":"Зачёт недели"}</strong><small>{done<unit.lessons.length?"Откроется после всех уроков недели":"Ситуации и самостоятельные ответы"}</small></span>
