@@ -1,0 +1,28 @@
+{
+  "locations": [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 90, 102, 108, 120, 126, 144, 162, 180, 216, 48, 78, 96, 114, 132, 150, 168, 198, 156, 92, 104, 138, 36, 174, 26, 58, 112, 146, 34, 64, 82, 46, 70, 100, 154, 176, 190, 204, 216, 184],
+  "ordinary": {"count": 30, "firstLesson": 6, "lessonStep": 7, "baseCare": 3, "careStep": 10, "care": [null, ["balls", "поймай мяч"], ["drinks", "напои питомца"], ["cleans", "убери двор"], ["grooms", "расчеши питомца"]]},
+  "rare": [
+    {"id": "pegasus", "metric": "perfectExams", "target": 1, "label": "Сдать недельный зачёт без ошибок"},
+    {"id": "mango", "metric": "foods", "target": 3, "label": "Угостить питомцев тремя видами корма", "lessons": 6},
+    {"id": "stinky", "metric": "cleans", "target": 3, "label": "Трижды убрать за питомцем", "lessons": 12},
+    {"id": "donkey", "metric": "balls", "target": 3, "label": "Трижды поиграть с мячом", "lessons": 9},
+    {"id": "camel", "metric": "drinks", "target": 3, "label": "Трижды напоить питомца", "lessons": 18},
+    {"id": "zebra", "metric": "lessons", "target": 24, "label": "Пройти 24 урока"},
+    {"id": "mule", "metric": "grooms", "target": 5, "label": "Пять раз расчесать питомца", "lessons": 30},
+    {"id": "unicorn", "metric": "lessons", "target": 144, "label": "Пройти 144 урока"},
+    {"id": "secret", "metric": "lessons", "target": 216, "label": "Завершить все 216 уроков"},
+    {"id": "przewalski", "metric": "lessons", "target": 30, "label": "Пройти 30 уроков"},
+    {"id": "sorraia", "metric": "lessons", "target": 42, "label": "Пройти 42 урока"},
+    {"id": "yakut", "metric": "lessons", "target": 54, "label": "Пройти 54 урока"},
+    {"id": "falabella", "metric": "lessons", "target": 66, "label": "Пройти 66 уроков"},
+    {"id": "knabstrupper", "metric": "lessons", "target": 90, "label": "Пройти 90 уроков"},
+    {"id": "curly", "metric": "lessons", "target": 120, "label": "Пройти 120 уроков"},
+    {"id": "skeleton", "metric": "exams", "target": 18, "label": "Сдать 18 недельных зачётов"},
+    {"id": "ghost", "metric": "lessons", "target": 192, "label": "Пройти 192 урока"},
+    {"id": "sivka", "metric": "lessons", "target": 48, "label": "Пройти 48 уроков"},
+    {"id": "fire-steed", "metric": "lessons", "target": 156, "label": "Пройти 156 уроков"},
+    {"id": "symbiont", "metric": "lessons", "target": 204, "label": "Пройти 204 урока"},
+    {"id": "wendy", "metric": "perfectExams", "target": 8, "label": "Сдать 8 недельных зачётов без ошибок", "lessons": 72},
+    {"id": "casper", "metric": "exams", "target": 36, "label": "Сдать все 36 недельных зачётов", "lessons": 216}
+  ]
+}

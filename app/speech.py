@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 import tempfile
+import wave
 from collections import OrderedDict
 from pathlib import Path
 
@@ -38,7 +39,7 @@ def item_text(lesson: dict, key: str) -> tuple[str, str] | None:
     return pool[index]["de"], pool[index]["ru"]
 
 
-async def _ffmpeg(args: list[str]) -> None:
+async def _ffmpeg(args: list[str], *, timeout: float | None = None) -> None:
     process = await asyncio.create_subprocess_exec(
         imageio_ffmpeg.get_ffmpeg_exe(),
         "-y",
@@ -48,7 +49,13 @@ async def _ffmpeg(args: list[str]) -> None:
         stdout=asyncio.subprocess.DEVNULL,
         stderr=asyncio.subprocess.PIPE,
     )
-    _, err = await process.communicate()
+    try:
+        _, err = await asyncio.wait_for(process.communicate(), timeout)
+    except (asyncio.TimeoutError, asyncio.CancelledError):
+        if process.returncode is None:
+            process.kill()
+        await process.communicate()
+        raise
     if process.returncode != 0:
         detail = err.decode("utf-8", errors="replace")[:300]
         raise RuntimeError(detail or "ffmpeg не собрал голосовое")
@@ -66,6 +73,25 @@ def _cleanup(names: list[str]) -> None:
             os.remove(name)
         except OSError:
             pass
+
+
+async def lesson_voice_wav(audio: bytes, mime: str) -> bytes:
+    formats = {"audio/webm": "matroska", "audio/mp4": "mov", "audio/m4a": "mov",
+               "audio/ogg": "ogg", "audio/wav": "wav", "audio/mp3": "mp3"}
+    with tempfile.TemporaryDirectory() as folder:
+        source, target = Path(folder) / "recording", Path(folder) / "voice.wav"
+        source.write_bytes(audio)
+        try:
+            await _ffmpeg(["-protocol_whitelist", "file", "-f", formats[mime], "-i", str(source),
+                           "-map", "0:a:0", "-af", "apad=whole_dur=2", "-t", "31", "-ac", "1", "-ar", "16000",
+                           "-c:a", "pcm_s16le", str(target)], timeout=8)
+            with wave.open(str(target), "rb") as audio_file:
+                frames = audio_file.getnframes()
+            if not 800 <= frames <= 488000:
+                raise ValueError("Запиши короткую реплику продолжительностью до 30 секунд.")
+        except (KeyError, OSError, RuntimeError, wave.Error, asyncio.TimeoutError) as error:
+            raise ValueError("Не удалось прочитать запись. Запиши ответ ещё раз или напиши его.") from error
+        return target.read_bytes()
 
 
 _OPUS = ["-c:a", "libopus", "-b:a", "48k", "-ac", "1"]

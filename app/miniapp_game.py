@@ -11,13 +11,14 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.course import LEVELS, LEVEL_ORDER
 from app.db import Database
+from app.progress import visible_streak
 
-ORDINARY_PETS = 30
-PET_COUNT = 52
+REWARD_CATALOG = json.loads(Path(__file__).with_name("reward_catalog.json").read_text(encoding="utf-8"))
+ORDINARY_PETS = REWARD_CATALOG["ordinary"]["count"]
+PET_COUNT = ORDINARY_PETS + len(REWARD_CATALOG["rare"])
 GROWTH_THRESHOLDS = (0, 6, 18, 36, 60, 90, 126)
 TOTAL_LESSONS = sum(len(lessons) for lessons in LEVELS.values())
-LOCATION_THRESHOLDS = (0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 90, 102, 108, 120, 126, 144, 162, 180, 216, 48, 78, 96, 114, 132, 150, 168, 198, 156, 92, 104, 138, 36,
-                       174, 26, 58, 112, 146, 34, 64, 82, 46, 70, 100, 154, 176, 190, 204, 216, 184)
+LOCATION_THRESHOLDS = REWARD_CATALOG["locations"]
 FOODS = {
     "hay": (26, 2), "carrot": (17, 10), "apple": (14, 14), "oats": (21, 6), "brezel": (10, 18),
 }
@@ -25,6 +26,7 @@ FOOD_REWARDS = {"carrot": (1, 2), "apple": (3, 3), "oats": (5, 4), "brezel": (7,
 FOOD_BOOST_USES = 3
 CARE_ACTIONS = {"feed", "play", "pet", "drink", "clean", "wash", "groom", "sleep", "wake", "walk", "checkup"}
 MAX_MSG_GAP = 8 * 60 * 60
+NOTIFICATION_LEASE = 300
 CRITICAL_NEED = 30
 MAX_DROPPINGS = 8
 MESS_AGING_SECONDS = 3 * 3600
@@ -32,8 +34,11 @@ BLANKETS = json.loads(Path(__file__).with_name("blankets.json").read_text(encodi
 
 
 def ordinary_egg_goal(index: int) -> tuple[int, str | None, int]:
-    care = (None, "balls", "drinks", "cleans", "grooms")[index % 5]
-    return 6 + index * 7, care, 0 if care is None else 3 + index // 10
+    spec = REWARD_CATALOG["ordinary"]
+    task = spec["care"][index % len(spec["care"])]
+    lessons = spec["firstLesson"] + index * spec["lessonStep"]
+    count = spec["baseCare"] + index // spec["careStep"] if task else 0
+    return lessons, task[0] if task else None, count
 
 
 class GameError(ValueError):
@@ -65,6 +70,7 @@ class StudyProgress(TypedDict):
     perfectExams: int
     due: int
     streak: int
+    bestStreak: int
     dailyComplete: bool
     dailyReviewDone: bool
 
@@ -116,6 +122,9 @@ async def init_game_tables(database: Database) -> None:
         )
         """
     )
+    columns = await database.db.execute("PRAGMA table_info(miniapp_game)")
+    if not any(row["name"] == "notify_after" for row in await columns.fetchall()):
+        await database.db.execute("ALTER TABLE miniapp_game ADD COLUMN notify_after INTEGER NOT NULL DEFAULT 0")
     await database.db.commit()
 
 
@@ -150,6 +159,8 @@ async def study_progress(database: Database, user: dict, at: int) -> StudyProgre
         if score["passed"]
     ]
     level = user.get("level")
+    today = local_now(user, at).date()
+    streak = user.get("streak", 0)
     return {
         "completed": sum(per_level.values()),
         "total": TOTAL_LESSONS,
@@ -157,8 +168,9 @@ async def study_progress(database: Database, user: dict, at: int) -> StudyProgre
         "level": level if level in LEVELS else "A1",
         "exams": len(scores),
         "perfectExams": sum(score["total"] > 0 and score["score"] >= score["total"] for score in scores),
-        "due": await database.review_count(telegram_id, local_now(user, at).date().isoformat()),
-        "streak": user.get("streak", 0),
+        "due": await database.review_count(telegram_id, today.isoformat()),
+        "streak": visible_streak(streak, user.get("last_study_on"), today, user.get("freeze_used_on")),
+        "bestStreak": max(streak, user.get("best_streak", 0)),
         "dailyComplete": False,
         "dailyReviewDone": False,
     }
@@ -215,7 +227,7 @@ def award_blankets(game: Game, progress: StudyProgress) -> None:
         "drinks": game["drinks"], "cleans": game["cleans"], "games": game["balls"],
         "sleeps": game["sleeps"], "grooms": game["grooms"], "foods": len(game["foods"]),
         "exams": progress["exams"], "perfectExams": progress["perfectExams"],
-        "streak": progress["streak"], "pets": len(game["owned"]),
+        "streak": progress.get("bestStreak", progress["streak"]), "pets": len(game["owned"]),
         "adults": sum(game["growth"].get(str(pet), 0) >= GROWTH_THRESHOLDS[-1] for pet in game["owned"]),
         "A1": progress["levels"]["A1"], "A2": progress["levels"]["A2"],
     }
@@ -245,31 +257,11 @@ def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
         lessons, care, count = ordinary_egg_goal(index)
         if index not in present and completed >= lessons and (care is None or care_counts[care] >= count):
             game["eggs"].append(index)
-    goals = (
-        progress["perfectExams"] >= 1,
-        completed >= 6 and len(game["foods"]) >= 3,
-        completed >= 12 and game["cleans"] >= 3,
-        completed >= 9 and game["balls"] >= 3,
-        completed >= 18 and game["drinks"] >= 3,
-        completed >= 24,
-        completed >= 30 and game["grooms"] >= 5,
-        completed >= 144,
-        completed >= progress["total"],
-        completed >= 30,
-        completed >= 42,
-        completed >= 54,
-        completed >= 66,
-        completed >= 90,
-        completed >= 120,
-        progress["exams"] >= 18,
-        completed >= 192,
-        completed >= 48,
-        completed >= 156,
-        completed >= 204,
-        completed >= 72 and progress["perfectExams"] >= 8,
-        completed >= progress["total"] and progress["exams"] >= 36,
-    )
-    game["eggs"].extend(index for index, unlocked in enumerate(goals, ORDINARY_PETS) if unlocked and index not in present)
+    counts = {**care_counts, "lessons": completed, "foods": len(game["foods"]),
+              "exams": progress["exams"], "perfectExams": progress["perfectExams"]}
+    for index, goal in enumerate(REWARD_CATALOG["rare"], ORDINARY_PETS):
+        if index not in present and completed >= goal.get("lessons", 0) and counts[goal["metric"]] >= goal["target"]:
+            game["eggs"].append(index)
 
 
 def credit_food(game: Game, kind: str, day: str) -> list[str]:
@@ -289,8 +281,9 @@ def age_yard_mess(game: Game, at: int, zone: ZoneInfo | None = None) -> None:
     key = str(game["active"])
     pen = f"{key}:{game['location']}"
     needs = game["care"].get(key, initial_needs(at))
-    last_visit = game["yardAt"].get(pen, needs["at"])
-    game["yardAt"][pen] = max(last_visit, at)
+    yard = game.setdefault("yardAt", {})
+    last_visit = yard.get(pen, needs["at"])
+    yard[pen] = max(last_visit, at)
     piles = game["mess"].get(pen, [])
     latest = max(piles, key=lambda pile: pile["id"]) if piles else {"id": last_visit, "x": 50.0, "y": 92.0}
     count = min(MAX_DROPPINGS - len(piles), max(0, (at - latest["id"]) // MESS_AGING_SECONDS))
@@ -305,6 +298,11 @@ def age_yard_mess(game: Game, at: int, zone: ZoneInfo | None = None) -> None:
     needs["mood"] = max(0, needs["mood"] - count * 3)
     needs["hygiene"] = max(0, needs["hygiene"] - count * 4)
     game["care"][key] = needs
+
+
+def advance_care(game: Game, at: int, zone: ZoneInfo) -> None:
+    age_yard_mess(game, at, zone)
+    game["care"] = {pet: effective_needs(needs, at, zone) for pet, needs in game["care"].items()}
 
 
 def credit_activity(game: Game, kind: str, credit: str, day: str) -> bool:
@@ -507,8 +505,8 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
         """
         SELECT users.telegram_id, users.timezone, miniapp_game.state, miniapp_game.last_sent_at
         FROM miniapp_game JOIN users USING(telegram_id)
-        WHERE notifications=1 AND last_sent_at <= ?
-        """, (now - MAX_MSG_GAP,),
+        WHERE notifications=1 AND last_sent_at <= ? AND notify_after <= ?
+        """, (now - MAX_MSG_GAP, now),
     )
     result = []
     for row in await cursor.fetchall():
@@ -519,7 +517,8 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
         game = json.loads(row["state"])
         if game["active"] is None:
             continue
-        needs = effective_needs(game["care"].get(str(game["active"]), initial_needs(now)), now, profile_zone(profile))
+        advance_care(game, now, profile_zone(profile))
+        needs = game["care"].get(str(game["active"]), initial_needs(now))
         if needs["sleepUntil"] > now:
             continue
         piles = len(game["mess"].get(f"{game['active']}:{game['location']}", []))
@@ -563,8 +562,20 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
 
 async def claim_notification(database: Database, telegram_id: int, at: int) -> bool:
     cursor = await database.db.execute(
-        "UPDATE miniapp_game SET last_sent_at=? WHERE telegram_id=? AND notifications=1 AND last_sent_at<=?",
-        (at, telegram_id, at - MAX_MSG_GAP),
+        """UPDATE miniapp_game SET notify_after=?
+           WHERE telegram_id=? AND notifications=1 AND last_sent_at<=? AND notify_after<=?""",
+        (at + NOTIFICATION_LEASE, telegram_id, at - MAX_MSG_GAP, at),
     )
     await database.db.commit()
     return cursor.rowcount == 1
+
+
+async def finish_notification(database: Database, telegram_id: int, claimed_at: int, *,
+                              delivered_at: int = 0, retry_at: int = 0, blocked: bool = False) -> None:
+    await database.db.execute(
+        """UPDATE miniapp_game SET notify_after=?, last_sent_at=MAX(last_sent_at, ?),
+                  notifications=CASE WHEN ? THEN 0 ELSE notifications END
+           WHERE telegram_id=? AND notify_after=?""",
+        (retry_at, delivered_at, blocked, telegram_id, claimed_at + NOTIFICATION_LEASE),
+    )
+    await database.db.commit()

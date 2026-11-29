@@ -5,7 +5,7 @@ function counts(game:Game,study:StudyProgress) {
   return {
     lessons:study.completed,studyDays:game.foodStudyDays??0,drinks:game.drinks,cleans:game.cleans,
     games:game.balls,sleeps:game.sleeps,grooms:game.grooms,foods:game.foods.length,exams:study.exams,
-    perfectExams:study.perfectExams,streak:study.streak,pets:game.owned.length,
+    perfectExams:study.perfectExams,streak:study.bestStreak??study.streak,pets:game.owned.length,
     adults:game.owned.filter(id=>(game.growth?.[id]??0)>=126).length,A1:study.levels.A1,A2:study.levels.A2,
   };
 }

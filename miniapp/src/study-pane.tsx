@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from "react";
-import {foodRewards,request,type FoodBoost,type StudyProgress} from "./game-client";
+import {ApiError,foodRewards,request,type FoodBoost,type StudyProgress} from "./game-client";
 import {HorseMotion} from "./motion";
 import {playCue,speakGerman} from "./retro-audio";
 import {levels,previewAnswer,previewCatalog,previewStart,type Catalog,type Difficulty,type Lesson,type Level,type Mode,type StudyReward} from "./study-data";
 import {telegram} from "./telegram-host";
+import {VoiceMessage} from "./voice-message";
 
 type Response={study:Lesson|null};
 const levelLabels:Record<Level,string>={A1:"Основы",A2:"Повседневность",B1:"Общение"};
@@ -57,11 +58,30 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
     }catch(problem){setError((problem as Error).message);}
     finally{setLoading(false);busy.current=false;}
   }
-  async function submit(value:number|string|number[]) {
-    if(!lesson||busy.current||!lesson.card)return;
+  async function submit(value:number|string|number[]|Blob) {
+    if(!lesson||busy.current||!lesson.card)return false;
     busy.current=true;setError("");setLoading(true);
     try{
-      const next=live?(await request<Response>("/api/study",{op:"answer",id:lesson.id,position:lesson.position,answer:value})).study:previewAnswer(lesson,value);
+      let next:Lesson|null;
+      if(live){
+        let body:object={op:"answer",id:lesson.id,position:lesson.position,answer:value};
+        if(value instanceof Blob){
+          const form=new FormData();
+          form.append("id",lesson.id);form.append("position",String(lesson.position));form.append("audio",value,"voice");
+          body=form;
+        }
+        try{
+          next=(await request<Response>("/api/study",body)).study;
+        }catch(problem){
+          const recovered=problem instanceof ApiError&&problem.status===409
+            ?(problem.body as Response|null)?.study:null;
+          if(!recovered||recovered.id!==lesson.id||recovered.position<=lesson.position)throw problem;
+          next=recovered;
+        }
+      }else{
+        if(value instanceof Blob)return false;
+        next=previewAnswer(lesson,value);
+      }
       if(next){
         if(next.ended){
           const reward=onFinish(next);
@@ -73,7 +93,8 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
         playCue(correct?"correct":"retry");
         telegram()?.HapticFeedback?.notificationOccurred(correct?"success":"error");
       }
-    }catch(problem){setError((problem as Error).message);}
+      return Boolean(next);
+    }catch(problem){setError((problem as Error).message);return false;}
     finally{setLoading(false);busy.current=false;}
   }
   function insertLetter(letter:string){
@@ -160,10 +181,11 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
       <div className="study-reaction">{pet!==null&&<div className="study-pet"><HorseMotion index={pet} growth={growth} skin={skin} action={feedback.correct?"victory":"worry"}/></div>}
         <span className="reaction-icon" aria-hidden="true">{feedback.correct?"✓":"↻"}</span>
         <strong>{feedback.correct?"Верно!":"Пока не получилось"}</strong></div>
-      {!feedback.correct&&feedback.answer&&<div><small>Твой ответ</small><p lang={feedback.language??"de"}>{feedback.answer}</p></div>}
+      {(feedback.spoken||!feedback.correct)&&feedback.answer&&<div><small>{feedback.spoken?"Что услышали в записи":"Твой ответ"}</small><p lang={feedback.language??"de"}>{feedback.answer}</p></div>}
       <div><small>{feedback.correct?"Подходящий ответ":"Вот как можно ответить"}</small>
         <p lang={feedback.language??"de"}>{feedback.sample}</p></div>
       {feedback.comment&&<div><small>{feedback.correct?"Почему так":"На что обратить внимание"}</small><p>{feedback.comment}</p></div>}
+      {feedback.pronunciation&&<div><small>Произношение</small><p>{feedback.pronunciation}</p></div>}
       {feedback.reply&&<div className="lesson-dialogue"><small>Собеседник отвечает</small>
         <p lang="de">{feedback.reply}</p>
         <button className="soft-action" onClick={()=>speakGerman(feedback.reply!)}>Послушать реплику</button>
@@ -199,6 +221,10 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
       {card.goal&&<blockquote className="exercise-goal">{card.goal}</blockquote>}
       {card.listen&&<div className="word-tray"><button className="soft-action" onClick={()=>speakGerman(card.listen)}>♫ Прослушать</button>
         {card.kind==="dictation"&&<button className="soft-action" onClick={()=>speakGerman(card.listen,true)}>Медленнее</button>}</div>}
+      {card.voice&&<section aria-label="Ответ голосом">
+        <strong>Ответь голосом или текстом</strong>
+        <VoiceMessage key={lesson.id+":"+lesson.position} live={live} disabled={loading} send={submit}/>
+      </section>}
       {card.kind==="choice"&&<>
         <div className="choice-grid" aria-label="Варианты ответа">
           {card.options.map((value,i)=><button className="soft-action choice-answer" key={i} disabled={loading} aria-pressed={choice===i}

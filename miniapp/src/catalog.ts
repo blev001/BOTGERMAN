@@ -1,3 +1,5 @@
+import rewardCatalog from "../../app/reward_catalog.json";
+
 type Color = "gray" | "purple" | "green" | "yellow" | "cyan" | "pink" | "blue" | "orange" | "red";
 type Mark = "waves" | "blaze" | "fringe" | "dapples" | "socks" | "patches";
 
@@ -70,47 +72,26 @@ const specialEntries: Entry[] = [
 ];
 export const collection = [...ordinary,...specialEntries];
 export const isCat=(special?:string)=>special==="wendy"||special==="casper";
-export const rareGoals = [
-  {id:"pegasus",target:1,label:"Сдать недельный зачёт без ошибок"},
-  {id:"mango",target:3,lessons:6,label:"Угостить питомцев тремя видами корма"},
-  {id:"stinky",target:3,lessons:12,label:"Трижды убрать за питомцем"},
-  {id:"donkey",target:3,lessons:9,label:"Трижды поиграть с мячом"},
-  {id:"camel",target:3,lessons:18,label:"Трижды напоить питомца"},
-  {id:"zebra",target:24,label:"Пройти 24 урока"},
-  {id:"mule",target:5,lessons:30,label:"Пять раз расчесать питомца"},
-  {id:"unicorn",target:144,label:"Пройти 144 урока"},
-  {id:"secret",target:216,label:"Завершить все 216 уроков"},
-  {id:"przewalski",target:30,label:"Пройти 30 уроков"},
-  {id:"sorraia",target:42,label:"Пройти 42 урока"},
-  {id:"yakut",target:54,label:"Пройти 54 урока"},
-  {id:"falabella",target:66,label:"Пройти 66 уроков"},
-  {id:"knabstrupper",target:90,label:"Пройти 90 уроков"},
-  {id:"curly",target:120,label:"Пройти 120 уроков"},
-  {id:"skeleton",target:18,label:"Сдать 18 недельных зачётов"},
-  {id:"ghost",target:192,label:"Пройти 192 урока"},
-  {id:"sivka",target:48,label:"Пройти 48 уроков"},
-  {id:"fire-steed",target:156,label:"Пройти 156 уроков"},
-  {id:"symbiont",target:204,label:"Пройти 204 урока"},
-  {id:"wendy",target:8,lessons:72,label:"Сдать 8 недельных зачётов без ошибок"},
-  {id:"casper",target:36,lessons:216,label:"Сдать все 36 недельных зачётов"},
-] as const;
-
-export const lessonGate=(goal:typeof rareGoals[number])=>"lessons" in goal?goal.lessons:0;
+type CareMetric="balls"|"drinks"|"cleans"|"grooms";
+type RareGoal={id:string;target:number;label:string;lessons?:number;metric:CareMetric|"lessons"|"foods"|"exams"|"perfectExams"};
+export const rareGoals=rewardCatalog.rare as readonly RareGoal[];
+export const ordinaryPetCount=rewardCatalog.ordinary.count;
+export const lessonGate=(goal:RareGoal)=>goal.lessons??0;
 export function ordinaryEggGoal(id:number) {
-  const care=[null,["balls","поймай мяч"],["drinks","напои питомца"],["cleans","убери двор"],["grooms","расчеши питомца"]] as const;
-  const task=care[id%care.length];
-  const lessons=6+7*id;
-  const count=task?3+Math.floor(id/10):0;
+  const spec=rewardCatalog.ordinary;
+  const task=spec.care[id%spec.care.length] as [CareMetric,string]|null;
+  const lessons=spec.firstLesson+id*spec.lessonStep;
+  const count=task?spec.baseCare+Math.floor(id/spec.careStep):0;
   return {lessons,key:task?.[0],count,label:`Уроки: ${lessons}${task?` · ${task[1]} ×${count}`:""}`};
 }
 
 export function petEggRequirement(id:number) {
-  const rare=rareGoals[id-30];
+  const rare=rareGoals[id-ordinaryPetCount];
   if(!rare)return ordinaryEggGoal(id).label;
   const lessons=lessonGate(rare);
   return lessons?`${rare.label} · Уроки: ${lessons}`:rare.label;
 }
 
 export function petUnlockDescription(id:number,firstPet:number|undefined) {
-  return id===firstPet&&id<30?"Вылупился из случайного яйца, полученного в начале игры.":petEggRequirement(id);
+  return id===firstPet&&id<ordinaryPetCount?"Вылупился из случайного яйца, полученного в начале игры.":petEggRequirement(id);
 }

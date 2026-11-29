@@ -183,6 +183,54 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await persisted.json(), dialogue)
         self.provider.roleplay.assert_awaited_once()
 
+    async def test_first_a1_dialogue_accepts_voice_and_recovers_a_saved_answer(self):
+        self.provider.assess_answer = AsyncMock(return_value={
+            "transcript": "Guten Morgen!", "accepted": True, "feedback_ru": "Подходящее приветствие.",
+            "pronunciation_ru": "Хорошо слышно окончание слова Morgen.",
+        })
+        path = "/api/study"
+        auth = self.auth(11)
+        response = await self.client.post(path, headers=auth, json={"op": "start", "mode": "lesson", "lesson": "l01a"})
+        self.assertEqual(response.status, 200)
+        study = (await response.json())["study"]
+        uid = study["id"]
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setparams((1, 2, 8_000, 0, "NONE", "not compressed"))
+            wav.writeframes(bytes(1600))
+
+        def form(position: int) -> FormData:
+            payload = FormData()
+            payload.add_field("id", uid)
+            payload.add_field("position", str(position))
+            payload.add_field("audio", buffer.getvalue(), filename="voice.wav")
+            return payload
+
+        wrong_card = await self.client.post(path, headers=auth, data=form(0))
+        self.assertEqual(wrong_card.status, 409)
+        self.provider.assess_answer.assert_not_awaited()
+        for position, choice in enumerate((0, 1)):
+            result = await self.client.post(path, headers=auth, json={
+                "op": "answer", "id": uid, "position": position, "answer": choice,
+            })
+            self.assertEqual(result.status, 200)
+            study = (await result.json())["study"]
+        self.assertTrue(study["card"]["voice"])
+        denied = await self.client.post(path, data=form(2))
+        self.assertEqual(denied.status, 401)
+        response = await self.client.post(path, headers=auth, data=form(2))
+        self.assertEqual(response.status, 200)
+        result = (await response.json())["study"]
+        self.assertTrue(result["passed"])
+        self.assertTrue(result["feedback"]["spoken"])
+        self.assertEqual(result["feedback"]["answer"], "Guten Morgen!")
+        self.assertIn("Morgen", result["feedback"]["pronunciation"])
+        duplicate = await self.client.post(path, headers=auth, data=form(2))
+        self.assertEqual(duplicate.status, 409)
+        self.assertEqual((await duplicate.json())["study"], result)
+        self.provider.assess_answer.assert_awaited_once()
+        self.assertEqual(self.provider.assess_answer.await_args.kwargs["audio_mime"], "audio/wav")
+
     async def test_unverified_data_cannot_read_or_send(self):
         response = await self.client.get("/api/horse-talk/chat")
         self.assertEqual(response.status, 401)
@@ -238,6 +286,23 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(piles), 3)
             self.assertEqual(morning["game"], (await self.api(path))["game"])
             await self.api(path, {"op": "care", "action": "drink"})
+
+    async def test_current_streak_expires_but_record_and_reward_survive(self):
+        from app.db import Database
+
+        await self.api("/api/game")
+        database = Database(self.settings.db_path)
+        await database.connect()
+        self.addAsyncCleanup(database.close)
+        await database.mark_study(101, "2026-11-21", 14)
+        study = (await self.api("/api/game"))["study"]
+        self.assertEqual(study["streak"], 0)
+        self.assertEqual(study["bestStreak"], 14)
+        await database.mark_study(101, "2026-11-29", 1)
+        snapshot = await self.api("/api/game")
+        self.assertEqual(snapshot["study"]["streak"], 1)
+        self.assertEqual(snapshot["study"]["bestStreak"], 14)
+        self.assertIn("fortnight", snapshot["game"]["blankets"])
 
     async def test_blanket_unlocks_through_care_and_is_equipped_per_pet(self):
         path = "/api/game"
@@ -485,6 +550,31 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         needs.update(energy=0, sleepUntil=0)
         await save_game(database, 101, game, notifications)
         self.assertIn("уже на нуле", (await pending_notifications(database, tomorrow))[0][1])
+
+    async def test_notification_retry_uses_offline_dirt_and_only_success_starts_cooldown(self):
+        from app.db import Database
+        from app.miniapp_game import claim_notification, finish_notification, pending_notifications, read_game, save_game
+
+        state = await self.api("/api/game")
+        pet = state["game"]["eggs"][0]
+        await self.api("/api/game", {"op": "hatch", "pet": pet})
+        await self.api("/api/game", {"op": "notify", "enabled": True})
+        database = Database(self.settings.db_path)
+        await database.connect()
+        self.addAsyncCleanup(database.close)
+        now = state["serverTime"]
+        game, notifications = await read_game(database, 101)
+        game["yardAt"][f"{pet}:0"] = now - 9 * 3600
+        await save_game(database, 101, game, notifications)
+        reminders = await pending_notifications(database, now)
+        self.assertIn("Во дворе грязно", reminders[0].message)
+        self.assertTrue(await claim_notification(database, 101, now))
+        await finish_notification(database, 101, now, retry_at=now+600)
+        self.assertEqual(await pending_notifications(database, now+599), [])
+        self.assertEqual(len(await pending_notifications(database, now+600)), 1)
+        self.assertTrue(await claim_notification(database, 101, now+600))
+        await finish_notification(database, 101, now+600, delivered_at=now+610)
+        self.assertEqual(await pending_notifications(database, now+3600), [])
 
 
     async def test_textbook_selects_any_level_and_keeps_exam_requirements(self):

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram import BaseMiddleware
-from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import BotCommand, CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, ReplyKeyboardRemove, TelegramObject, WebAppInfo
@@ -27,7 +27,7 @@ from app.extras import router as extras_router
 from app.handlers import router
 from app.keyboards import start_keyboard
 from app.miniapp import create_app
-from app.miniapp_game import claim_notification, init_game_tables, pending_notifications, read_game, save_game
+from app.miniapp_game import claim_notification, finish_notification, init_game_tables, pending_notifications, read_game, save_game
 from app.plan import WEEKS, level_name, next_step
 from app.progress import missed_days, should_scold
 from app.render import MENU_ALL, reminder_body, scold_pack, streak_for_reminder, weekly_summary_text
@@ -170,16 +170,29 @@ async def remind_pet_care(bot: Bot, db: Database, settings: Settings, url: str) 
     for telegram_id, message, voice in await pending_notifications(db, now):
         if settings.allowed_ids and telegram_id not in settings.allowed_ids:
             continue
-        if await claim_notification(db, telegram_id, now):
+        claimed = int(time.time())
+        if not await claim_notification(db, telegram_id, claimed):
+            continue
+        try:
             if voice and voice_file.is_file():
                 try:
                     await bot.send_voice(telegram_id, FSInputFile(voice_file), caption=message, reply_markup=markup)
-                    continue
-                except TelegramForbiddenError:
-                    continue
-                except TelegramAPIError:
-                    log.warning("Could not send the Brezel pet voice note")
-            await _send(bot, telegram_id, message, markup)
+                except TelegramBadRequest:
+                    await bot.send_message(telegram_id, message, reply_markup=markup)
+            else:
+                await bot.send_message(telegram_id, message, reply_markup=markup)
+        except TelegramForbiddenError:
+            await finish_notification(db, telegram_id, claimed, blocked=True)
+            log.info("Brezel care notifications disabled because Telegram rejected delivery")
+        except TelegramRetryAfter as error:
+            await finish_notification(db, telegram_id, claimed, retry_at=int(time.time()) + error.retry_after)
+            log.warning("Brezel care notification delayed by Telegram")
+            break
+        except TelegramAPIError:
+            await finish_notification(db, telegram_id, claimed, retry_at=int(time.time()) + 600)
+            log.warning("Brezel care notification scheduled for retry")
+        else:
+            await finish_notification(db, telegram_id, claimed, delivered_at=int(time.time()))
 
 
 def launch_router(url: str, locks: tuple[asyncio.Lock, ...] | None = None) -> Router:

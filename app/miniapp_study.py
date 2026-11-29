@@ -12,9 +12,16 @@ from app.db import Database
 from app.gemini import Gemini, GeminiError
 from app.plan import WEEKS, level_name, next_step, pass_mark
 from app.progress import advance_streak
+from app.speech import lesson_voice_wav
 
 
 DIFFICULTIES = ("guided", "independent")
+VOICE_LESSONS = frozenset(("l01a", "l01b", "l02a", "l02b", "l03a", "l03b"))
+
+
+def allows_voice(quiz: dict, card: dict) -> bool:
+    return (quiz["kind"] in ("lesson", "review") and card.get("lesson_id") in VOICE_LESSONS
+            and card["id"].startswith(("play.", "recall.play.")))
 
 
 def curriculum() -> list[dict]:
@@ -192,7 +199,7 @@ def passed_study(quiz: dict) -> bool:
     return quiz["score"] >= pass_mark(total)
 
 
-def study_view(quiz: dict | None) -> dict | None:
+def study_view(quiz: dict | None, *, voice: bool = False) -> dict | None:
     if quiz is None:
         return None
     ids = quiz["cards"]
@@ -218,6 +225,8 @@ def study_view(quiz: dict | None) -> dict | None:
         item = quiz_card(quiz, ids[index])
         if item is not None:
             exercise = exercise_view(item)
+            if voice and allows_voice(quiz, item):
+                exercise["voice"] = True
             if quiz["kind"] == "exam" or quiz.get("difficulty", "guided") != "guided":
                 exercise["hint"] = ""
                 exercise.pop("wordBank", None)
@@ -227,6 +236,7 @@ def study_view(quiz: dict | None) -> dict | None:
 
 async def submit_study(
     database: Database, settings: Settings, gemini: Gemini, user: dict, quiz: dict, answer: object, today: str,
+    *, audio: tuple[bytes, str] | None = None,
 ) -> None:
     position = quiz["position"]
     ids = quiz["cards"]
@@ -238,7 +248,28 @@ async def submit_study(
         raise StudyError("Это задание устарело. Открой урок заново.")
     kind = item["kind"]
     comment = ""
-    if kind == "choice":
+    pronunciation = ""
+    if audio is not None:
+        if not settings.has_gemini or not allows_voice(quiz, item):
+            raise StudyError("В этом задании можно ответить текстом.")
+        if not await database.reserve_ai(user["telegram_id"], today, settings.gemini_daily_limit):
+            raise StudyError("Дневной лимит проверки голоса исчерпан. Можно ответить текстом.")
+        try:
+            recording = await lesson_voice_wav(*audio)
+        except ValueError as error:
+            raise StudyError(str(error)) from error
+        try:
+            verdict = await gemini.assess_answer(BY_ID[item["lesson_id"]], item, audio=recording, audio_mime="audio/wav")
+        except GeminiError as error:
+            raise StudyError("Проверка голоса временно недоступна. Повтори отправку или ответь текстом.") from error
+        answer = verdict["transcript"].strip()
+        if not answer:
+            raise StudyError("Не удалось разобрать речь. Запиши ответ ещё раз или напиши его.")
+        correct = verdict["accepted"]
+        sample = item["de"]
+        comment = verdict["feedback_ru"]
+        pronunciation = verdict["pronunciation_ru"]
+    elif kind == "choice":
         if type(answer) is not int or not 0 <= answer < len(item["options"]):
             raise StudyError("Выбери один ответ.")
         correct = answer == item["answer"]
@@ -284,6 +315,8 @@ async def submit_study(
         "prompt": " · ".join(part for part in (display["scene"], display["goal"]) if part) or display["prompt"],
         "answer": submitted, "reply": item.get("reply", "") if correct else "",
     }
+    if audio is not None:
+        quiz["feedback"].update(spoken=True, pronunciation=pronunciation)
     if not correct:
         quiz.setdefault("mistakes", []).append(quiz["feedback"])
 

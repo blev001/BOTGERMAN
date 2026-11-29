@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {lessonGate,ordinaryEggGoal,rareGoals} from "./catalog";
+import {lessonGate,ordinaryEggGoal,ordinaryPetCount,rareGoals} from "./catalog";
 import {awardDemoBlankets} from "./blankets";
 import {destinations} from "./places";
 import {telegram} from "./telegram-host";
@@ -19,7 +19,7 @@ const todayKey=()=>new Date().toLocaleDateString("en-CA");
 export type CareAction = "feed"|"play"|"pet"|"drink"|"clean"|"wash"|"groom"|"sleep"|"wake"|"walk"|"checkup";
 export type Dropping = {id:number;x:number;y:number};
 export type Needs = {satiety:number;mood:number;hydration:number;hygiene:number;energy:number;at:number;sleepUntil:number};
-export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;completedIds?:string[];passedWeeks?:Record<string,number[]>;dailyComplete?:boolean;dailyReviewDone?:boolean};
+export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;bestStreak?:number;completedIds?:string[];passedWeeks?:Record<string,number[]>;dailyComplete?:boolean;dailyReviewDone?:boolean};
 export type Game = {
   owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;blankets?:string[];
   care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
@@ -40,22 +40,27 @@ const time=()=>Math.floor(Date.now()/1000);
 const lessonTotals:Record<string,number>={A1:72,A2:72,B1:72};
 export {lessonTotals};
 
-export async function request<T>(path:string,body?:object):Promise<T> {
+export class ApiError extends Error {
+  constructor(message:string,readonly status:number,readonly body:unknown){super(message);}
+}
+
+export async function request<T>(path:string,body?:object|FormData):Promise<T> {
+  const form=body instanceof FormData;
   const response=await fetch(path,{
     method:body?"POST":"GET",
-    headers:{"X-Telegram-Init-Data":telegram()?.initData??"","Content-Type":"application/json"},
-    body:body===undefined?undefined:JSON.stringify(body),
+    headers:{"X-Telegram-Init-Data":telegram()?.initData??"",...(!form&&body?{"Content-Type":"application/json"}:{})},
+    body:form?body:body===undefined?undefined:JSON.stringify(body),
   });
   const output=await response.json().catch(()=>null);
   if(!response.ok||output===null) {
-    throw Error(output?.error||(response.status>=500?"Brezel временно недоступен. Попробуй ещё раз через минуту.":"Не удалось загрузить данные."));
+    throw new ApiError(output?.error||(response.status>=500?"Brezel временно недоступен. Попробуй ещё раз через минуту.":"Не удалось загрузить данные."),response.status,output);
   }
   return output;
 }
 
 function demoInitial():Snapshot {
   const motion=location.hash==="#motion";
-  return {game:{owned:motion?[31]:[],eggs:motion?[]:[Math.floor(Math.random()*30)],active:motion?31:null,location:0,skins:{},care:motion?{31:defaultNeeds()}:{},growth:{},mess:{},readyForMess:{},foods:[],cleans:0,balls:0,drinks:0,grooms:0,sleeps:0,inventory:{hay:3,carrot:motion?2:0,apple:motion?2:0,oats:motion?2:0,brezel:motion?2:0}},
+  return {game:{owned:motion?[31]:[],eggs:motion?[]:[Math.floor(Math.random()*ordinaryPetCount)],active:motion?31:null,location:0,skins:{},care:motion?{31:defaultNeeds()}:{},growth:{},mess:{},readyForMess:{},foods:[],cleans:0,balls:0,drinks:0,grooms:0,sleeps:0,inventory:{hay:3,carrot:motion?2:0,apple:motion?2:0,oats:motion?2:0,brezel:motion?2:0}},
     study:{completed:0,total:216,levels:{A1:0,A2:0,B1:0},level:"A1",exams:0,perfectExams:0,due:0,streak:0},notifications:false,serverTime:time()};
 }
 function demoRead():Snapshot {
@@ -76,8 +81,9 @@ function demoSave(state:Snapshot) {
   catch { /* preview can run without storage */ }
 }
 export function goalCounts(game:Game,study:StudyProgress) {
-  const n=study.completed;
-  return [study.perfectExams,game.foods.length,game.cleans,game.balls,game.drinks,n,game.grooms,n,n,n,n,n,n,n,n,study.exams,n,n,n,n,study.perfectExams,study.exams];
+  const counts={lessons:study.completed,perfectExams:study.perfectExams,exams:study.exams,
+    foods:game.foods.length,cleans:game.cleans,balls:game.balls,drinks:game.drinks,grooms:game.grooms};
+  return rareGoals.map(goal=>counts[goal.metric]);
 }
 function demoRewards(state:Snapshot) {
   const {game,study}=state;
@@ -90,16 +96,16 @@ function demoRewards(state:Snapshot) {
     game.lastRestock=today;
   }
   if(!game.owned.length){
-    game.eggs=[game.eggs.find(id=>id>=0&&id<30)??Math.floor(Math.random()*30)];
+    game.eggs=[game.eggs.find(id=>id>=0&&id<ordinaryPetCount)??Math.floor(Math.random()*ordinaryPetCount)];
     game.location=0;
     return;
   }
   const reserved=new Set([...game.owned,...game.eggs]);
-  for(let id=0;id<30;id++){
+  for(let id=0;id<ordinaryPetCount;id++){
     const goal=ordinaryEggGoal(id);
     if(!reserved.has(id)&&study.completed>=goal.lessons&&(!goal.key||game[goal.key]>=goal.count))game.eggs.push(id);
   }
-  goalCounts(game,study).forEach((value,idx)=>{if(value>=rareGoals[idx].target&&study.completed>=lessonGate(rareGoals[idx])&&!reserved.has(idx+30))game.eggs.push(idx+30);});
+  goalCounts(game,study).forEach((value,idx)=>{if(value>=rareGoals[idx].target&&study.completed>=lessonGate(rareGoals[idx])&&!reserved.has(idx+ordinaryPetCount))game.eggs.push(idx+ordinaryPetCount);});
 }
 function demoGame(previous:Snapshot,op:Operation):Snapshot {
   const state=structuredClone(previous);

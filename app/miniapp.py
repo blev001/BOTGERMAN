@@ -13,7 +13,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 from urllib.parse import parse_qsl
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import aiosqlite
 from aiohttp import web
@@ -22,7 +21,7 @@ from app.config import Settings, load_settings
 from app.db import Database
 from app.gemini import Gemini, GeminiError
 from app.miniapp_game import (
-    FOOD_REWARDS, GameError, age_yard_mess, apply_game, credit_activity, credit_food, effective_needs, init_game_tables, local_now,
+    FOOD_REWARDS, GameError, advance_care, apply_game, credit_activity, credit_food, init_game_tables, local_now,
     night_schedule, profile_zone, read_game, refresh_rewards, save_game, study_progress,
 )
 from app.miniapp_study import (
@@ -51,16 +50,19 @@ def voice_mime(audio: bytes) -> str | None:
     return None
 
 
-async def read_voice(request: web.Request) -> tuple[int, bytes, str]:
+async def read_voice_parts(request: web.Request, fields: tuple[str, ...]) -> tuple[dict[str, str], bytes, str]:
     if request.content_length and request.content_length > MAX_VOICE_BYTES + 24_576:
         raise ValueError("Запись слишком длинная. Максимум 2 МБ.")
     reader = await request.multipart()
-    revision = await reader.next()
-    if revision is None or revision.name != "revision":
-        raise ValueError("Открой сцену и попробуй ещё раз.")
-    raw = await revision.read_chunk(8192)
-    if not raw.isdigit() or len(raw) > 12:
-        raise ValueError("Открой сцену и попробуй ещё раз.")
+    values = {}
+    for field in fields:
+        part = await reader.next()
+        if part is None or part.name != field:
+            raise ValueError("Открой задание и попробуй ещё раз.")
+        raw = await part.read_chunk(8192)
+        if not raw or len(raw) > 64 or not raw.isascii():
+            raise ValueError("Открой задание и попробуй ещё раз.")
+        values[field] = raw.decode("ascii")
     part = await reader.next()
     if part is None or part.name != "audio":
         raise ValueError("Прикрепи аудиозапись.")
@@ -75,7 +77,15 @@ async def read_voice(request: web.Request) -> tuple[int, bytes, str]:
     mime = voice_mime(audio)
     if mime is None or len(audio) < 32:
         raise ValueError("Не получилось прочитать аудио. Попробуй записать ещё раз.")
-    return int(raw), bytes(audio), mime
+    return values, bytes(audio), mime
+
+
+async def read_voice(request: web.Request) -> tuple[int, bytes, str]:
+    values, audio, mime = await read_voice_parts(request, ("revision",))
+    raw = values["revision"]
+    if not raw.isdigit() or len(raw) > 12:
+        raise ValueError("Открой сцену и попробуй ещё раз.")
+    return int(raw), audio, mime
 
 
 @dataclass(frozen=True)
@@ -157,11 +167,7 @@ def verified_user(init_data: str, token: str, *, now: int | None = None) -> dict
 
 
 def user_day(user: dict) -> str:
-    try:
-        zone = ZoneInfo(user["timezone"])
-    except (KeyError, TypeError, ZoneInfoNotFoundError):
-        zone = ZoneInfo("Europe/Moscow")
-    return datetime.now(zone).date().isoformat()
+    return local_now(user, int(time.time())).date().isoformat()
 
 
 def normalize_turn(message: str, response: dict, *, last: bool) -> Turn:
@@ -293,7 +299,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             game, notifications = await read_game(database, telegram_id)
             zone = profile_zone(profile)
             day = datetime.fromtimestamp(now, tz=zone).date().isoformat()
-            age_yard_mess(game, now, zone)
+            advance_care(game, now, zone)
             previous_yard = (game["active"], game["location"])
             progress["dailyComplete"] = game["foodStudyDay"] == day
             progress["dailyReviewDone"] = game["dailyReviewDay"] == day
@@ -311,7 +317,6 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                     refresh_rewards(game, progress, day)
             if game["active"] is not None and previous_yard != (game["active"], game["location"]):
                 game["yardAt"][f"{game['active']}:{game['location']}"] = now
-            game["care"] = {key: effective_needs(value, now, zone) for key, value in game["care"].items()}
             await save_game(database, telegram_id, game, notifications)
             night_start, night_end = night_schedule(now, zone)
             return web.json_response(
@@ -326,18 +331,28 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             return rejection
         assert user is not None
         telegram_id = user["id"]
+        audio = None
+        if request.method == "POST":
+            try:
+                if request.content_type == "multipart/form-data":
+                    values, recording, mime = await read_voice_parts(request, ("id", "position"))
+                    position = values["position"]
+                    if not position.isdigit() or len(position) > 4:
+                        raise ValueError("Открой задание и попробуй ещё раз.")
+                    body = {"op": "answer", "id": values["id"], "position": int(position)}
+                    audio = (recording, "audio/m4a" if mime == "audio/mp4" else mime)
+                else:
+                    body = await request.json()
+                    if not isinstance(body, dict):
+                        raise ValueError
+            except (ValueError, UnicodeError, AssertionError) as error:
+                return reply_error(400, (str(error) or "Не удалось прочитать ответ.") if request.content_type == "multipart/form-data" else "Не удалось прочитать ответ.")
         async with locks[telegram_id % len(locks)]:
             quiz = await read_study(database, telegram_id)
             if request.method == "GET":
                 if request.query.get("catalog") == "1":
                     return web.json_response(await study_catalog(database, telegram_id), headers={"Cache-Control": "no-store"})
-                return web.json_response({"study": study_view(quiz)}, headers={"Cache-Control": "no-store"})
-            try:
-                body = await request.json()
-                if not isinstance(body, dict):
-                    raise ValueError
-            except (ValueError, UnicodeError):
-                return reply_error(400, "Не удалось прочитать ответ.")
+                return web.json_response({"study": study_view(quiz, voice=settings.has_gemini)}, headers={"Cache-Control": "no-store"})
             profile = await get_profile(user)
             today = user_day(profile)
             try:
@@ -357,7 +372,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                         if game["foodStudyDay"] == today:
                             raise StudyError("Занятие на сегодня уже выполнено. Следующее будет завтра.")
                         if quiz and quiz.get("dailyDay") == today and quiz["position"] < len(quiz["cards"]):
-                            return web.json_response({"study": study_view(quiz)}, headers={"Cache-Control": "no-store"})
+                            return web.json_response({"study": study_view(quiz, voice=settings.has_gemini)}, headers={"Cache-Control": "no-store"})
                         options = {"daily_reviewed": game["dailyReviewDay"] == today,
                                    "recall_index": game["foodStudyDays"]}
                     quiz = await start_study(database, profile, mode, today, requested_lesson=requested_lesson,
@@ -366,11 +381,14 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                     await save_study(database, telegram_id, quiz)
                 elif body.get("op") == "answer":
                     if not quiz or body.get("id") != quiz["id"] or type(body.get("position")) is not int or body["position"] != quiz["position"]:
-                        return reply_error(409, "Задание уже изменилось. Открой урок снова.")
+                        return web.json_response(
+                            {"error": "Задание уже изменилось.", "study": study_view(quiz, voice=settings.has_gemini)},
+                            status=409, headers={"Cache-Control": "no-store"},
+                        )
                     answers = Database(settings.db_path)
                     try:
                         await answers.connect(initialize=False)
-                        await submit_study(answers, settings, provider, profile, quiz, body.get("answer"), today)
+                        await submit_study(answers, settings, provider, profile, quiz, body.get("answer"), today, audio=audio)
                         result = study_view(quiz)
                         if result and result["passed"]:
                             game, notifications = await read_game(answers, telegram_id)
@@ -405,7 +423,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             except aiosqlite.Error:
                 log.exception("Could not save a Mini App study attempt")
                 return reply_error(503, "Ответ пока не сохранился. Попробуй отправить ещё раз.")
-            return web.json_response({"study": study_view(quiz)}, headers={"Cache-Control": "no-store"})
+            return web.json_response({"study": study_view(quiz, voice=settings.has_gemini)}, headers={"Cache-Control": "no-store"})
 
     async def horse_talk(request: web.Request) -> web.Response:
         user, rejection = authorized(request)

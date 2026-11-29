@@ -140,6 +140,7 @@ class Database:
                 ("level", "TEXT NOT NULL DEFAULT 'A1'"),
                 ("goals", "TEXT NOT NULL DEFAULT ''"),
                 ("freeze_used_on", "TEXT"),
+                ("best_streak", "INTEGER NOT NULL DEFAULT 0"),
                 ("last_summary_on", "TEXT"),
                 ("last_missed", "TEXT"),
             ),
@@ -547,8 +548,9 @@ class Database:
 
     async def mark_study(self, telegram_id: int, day: str, streak: int, freeze_used_on: str | None = None, *, commit: bool = True) -> None:
         await self.db.execute(
-            "UPDATE users SET last_study_on = ?, streak = ?, freeze_used_on = COALESCE(?, freeze_used_on) WHERE telegram_id = ?",
-            (day, streak, freeze_used_on, telegram_id),
+            """UPDATE users SET last_study_on = ?, best_streak = MAX(best_streak, streak, ?),
+                      streak = ?, freeze_used_on = COALESCE(?, freeze_used_on) WHERE telegram_id = ?""",
+            (day, streak, streak, freeze_used_on, telegram_id),
         )
         if commit:
             await self.db.commit()

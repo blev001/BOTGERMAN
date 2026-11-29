@@ -3,7 +3,7 @@ import {destinations,LocationArt,LocationMotion} from "./places";
 import {StableScene,type Care} from "./stable-scene";
 import {HorseArt} from "./horse-art";
 import {EggVisual} from "./egg-visual";
-import {collection,lessonGate,petEggRequirement,rareGoals} from "./catalog";
+import {collection,lessonGate,ordinaryPetCount,petEggRequirement,rareGoals} from "./catalog";
 import {defaultNeeds,foodRewards,goalCounts,lessonTotals,useGame} from "./game-client";
 import {StudyPane} from "./study-pane";
 import {telegram} from "./telegram-host";
@@ -159,7 +159,7 @@ export default function Brezel() {
             <div className="section-kicker">ТВОЙ КУРС</div><h2>{data.study.completed} из {data.study.total}</h2>
             <progress value={data.study.completed} max={data.study.total} aria-label="Прогресс курса"/>
             <div className="level-strip">{Object.entries(lessonTotals).map(([level,total])=><div key={level}><strong>{level}</strong><small>{data.study.levels[level]}/{total}</small></div>)}</div>
-            <div className="level-strip"><div><strong>{data.study.exams}</strong><small>зачёты</small></div><div><strong>{data.study.streak}</strong><small>дни подряд</small></div><div><strong>{data.study.due}</strong><small>на повторение</small></div></div>
+            <div className="level-strip"><div><strong>{data.study.exams}</strong><small>зачёты</small></div><div><strong>{data.study.streak}</strong><small>дни подряд</small>{data.study.bestStreak!==undefined&&<small>Рекорд: {data.study.bestStreak}</small>}</div><div><strong>{data.study.due}</strong><small>на повторение</small></div></div>
             <h3>Взросление{current!==null?" · "+collection[current].name.split(" · ")[0]:""}</h3>
             <ol className="achievement-list">
               {stages.map(([count],i)=><li key={count} data-done={count<=growthPoints}><span aria-hidden="true">{growth===i?"◆":count<growthPoints?"✓":"◇"}</span><div><strong>{stageName(current,i)}</strong><small>{count===0?"С рождения":`${Math.min(count,growthPoints)} / ${count} очков роста`}</small></div></li>)}
@@ -172,7 +172,7 @@ export default function Brezel() {
               const count=goalCounts(data.game,data.study)[i];
               const required=lessonGate(goal);
               const done=count>=goal.target&&data.study.completed>=required;
-              const entry=collection[30+i];
+              const entry=collection[ordinaryPetCount+i];
               return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":`${Math.min(count,goal.target)} из ${goal.target}${required?" · "+Math.min(data.study.completed,required)+"/"+required+" уроков":""}`}</small><small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
             })}</ol>
             <label className="notify-setting"><span>Звуки игры</span><input type="checkbox" checked={soundOn} onChange={event=>{setSoundOn(soundPreference(event.currentTarget.checked));playCue("tap");}}/></label>
