@@ -9,12 +9,13 @@ export type Mode="daily"|"course"|"lesson"|"exam"|"review";
 export type Card={kind:"choice"|"type"|"dictation"|"order";prompt:string;instruction:string;scene:string;speaker:string;goal:string;options:string[];listen:string;hint:string;wordBank?:string[];voice?:boolean};
 export type Intro={scene:string;opening:string;openingTranslation:string;objective:string;rule:string;application:string;terms:{title:string;text:string}[];examples:{de:string;ru:string}[]};
 export type Feedback={correct:boolean;sample:string;comment:string;language?:string;prompt?:string;answer?:string;reply?:string;spoken?:boolean;pronunciation?:string};
+export type VoicePractice={prompt:string;feedback:Feedback|null};
 export type StudyReward={foods:Treat[];growth:number;pet:number|null;multiplier:number};
 export type Lesson={
   intro?:Intro|null;id:string;kind:"lesson"|"exam"|"review";level:string;lessonId?:string|null;
   week?:number|null;difficulty?:Difficulty;position:number;total:number;score:number;ended:boolean;
   passed:boolean;title:string;card:Card|null;feedback:Feedback|null;mistakes?:Feedback[];
-  reward?:StudyReward;
+  reward?:StudyReward;voicePractice?:VoicePractice;
   daily?:boolean;dailyLast?:boolean;
 };
 export type Catalog={levels:typeof curriculum;completed:string[];exams:Record<string,number[]>};

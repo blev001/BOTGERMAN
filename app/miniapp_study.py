@@ -17,11 +17,27 @@ from app.speech import lesson_voice_wav
 
 DIFFICULTIES = ("guided", "independent")
 VOICE_LESSONS = frozenset(("l01a", "l01b", "l02a", "l02b", "l03a", "l03b"))
+VOICE_PRACTICE_LESSONS = frozenset(week[-1] for weeks in WEEKS.values() for week in weeks.values())
+VOICE_PROMPTS = {
+    "l09b": "Показываешь другу план квартиры. Скажи по-немецки слово «комната» с определённым артиклем.",
+    "l21b": "За завтраком тебя спрашивают, что ты обычно пьёшь. Скажи, что пьёшь кофе.",
+    "l33b": "Звонишь другу из отпуска. Расскажи, что ехал на поезде.",
+    "a2l30b": "Друг спрашивает, когда ты позвонишь. Скажи, что позвонишь завтра. Начни с Morgen и используй настоящее время.",
+    "b1l12b": "Звонишь в компанию. Вежливо попроси собеседника прислать счёт. Используй würden.",
+}
 
 
 def allows_voice(quiz: dict, card: dict) -> bool:
     return (quiz["kind"] in ("lesson", "review") and card.get("lesson_id") in VOICE_LESSONS
             and card["id"].startswith(("play.", "recall.play.")))
+
+
+def voice_practice_card(quiz: dict) -> dict | None:
+    lesson_id = quiz["lesson"]
+    if quiz["kind"] != "lesson" or lesson_id not in VOICE_PRACTICE_LESSONS or not passed_study(quiz):
+        return None
+    card = cards.CARDS[f"recall.play.{lesson_id}"]
+    return {**card, "prompt": VOICE_PROMPTS.get(lesson_id, card["prompt"])}
 
 
 def curriculum() -> list[dict]:
@@ -219,6 +235,9 @@ def study_view(quiz: dict | None, *, voice: bool = False) -> dict | None:
         result["intro"] = lesson_guide(quiz["lesson"])
     if complete and "reward" in quiz:
         result["reward"] = quiz["reward"]
+    practice = voice_practice_card(quiz) if voice and complete else None
+    if practice is not None:
+        result["voicePractice"] = {"prompt": practice["prompt"], "feedback": quiz.get("voicePracticeFeedback")}
     if "dailyDay" in quiz:
         result.update(daily=True, dailyLast=quiz["dailyLast"])
     if not complete:
@@ -232,6 +251,27 @@ def study_view(quiz: dict | None, *, voice: bool = False) -> dict | None:
                 exercise.pop("wordBank", None)
             result["card"] = exercise
     return result
+
+
+async def assess_recording(
+    database: Database, settings: Settings, gemini: Gemini, user: dict, card: dict, today: str,
+    audio: tuple[bytes, str],
+) -> dict:
+    if not settings.has_gemini:
+        raise StudyError("Проверка голоса сейчас недоступна.")
+    if not await database.reserve_ai(user["telegram_id"], today, settings.gemini_daily_limit):
+        raise StudyError("Дневной лимит проверки голоса исчерпан.")
+    try:
+        recording = await lesson_voice_wav(*audio)
+    except ValueError as error:
+        raise StudyError(str(error)) from error
+    try:
+        verdict = await gemini.assess_answer(BY_ID[card["lesson_id"]], card, audio=recording, audio_mime="audio/wav")
+    except GeminiError as error:
+        raise StudyError("Проверка голоса временно недоступна. Попробуй отправить ещё раз.") from error
+    if not verdict["transcript"].strip():
+        raise StudyError("Не удалось разобрать речь. Попробуй записать ещё раз.")
+    return verdict
 
 
 async def submit_study(
@@ -252,19 +292,11 @@ async def submit_study(
     if audio is not None:
         if not settings.has_gemini or not allows_voice(quiz, item):
             raise StudyError("В этом задании можно ответить текстом.")
-        if not await database.reserve_ai(user["telegram_id"], today, settings.gemini_daily_limit):
-            raise StudyError("Дневной лимит проверки голоса исчерпан. Можно ответить текстом.")
         try:
-            recording = await lesson_voice_wav(*audio)
-        except ValueError as error:
-            raise StudyError(str(error)) from error
-        try:
-            verdict = await gemini.assess_answer(BY_ID[item["lesson_id"]], item, audio=recording, audio_mime="audio/wav")
-        except GeminiError as error:
-            raise StudyError("Проверка голоса временно недоступна. Повтори отправку или ответь текстом.") from error
+            verdict = await assess_recording(database, settings, gemini, user, item, today, audio)
+        except StudyError as error:
+            raise StudyError(f"{error} Можно ответить текстом.") from error
         answer = verdict["transcript"].strip()
-        if not answer:
-            raise StudyError("Не удалось разобрать речь. Запиши ответ ещё раз или напиши его.")
         correct = verdict["accepted"]
         sample = item["de"]
         comment = verdict["feedback_ru"]

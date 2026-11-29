@@ -231,6 +231,62 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
         self.provider.assess_answer.assert_awaited_once()
         self.assertEqual(self.provider.assess_answer.await_args.kwargs["audio_mime"], "audio/wav")
 
+    async def test_optional_voice_practice_is_offered_once_per_week_on_all_levels(self):
+        from app.course import BY_ID
+        from app.db import Database
+        from app.miniapp_study import lesson_cards, save_study, study_view
+        from app.plan import WEEKS
+
+        def completed(uid: str) -> dict:
+            ids = lesson_cards(uid)
+            return {"id": uid, "kind": "lesson", "level": BY_ID[uid]["level"], "lesson": uid, "week": None,
+                    "position": len(ids), "cards": ids, "score": len(ids), "feedback": {"correct": True}}
+
+        for weeks in WEEKS.values():
+            for ids in weeks.values():
+                offered = [uid for uid in ids if "voicePractice" in study_view(completed(uid), voice=True)]
+                self.assertEqual(offered, ids[-1:])
+
+        self.provider.assess_answer = AsyncMock(return_value={
+            "transcript": "Die Gäste waren schon gegangen.", "accepted": True,
+            "feedback_ru": "Понятная фраза.", "pronunciation_ru": "",
+        })
+        database = Database(Path(self.directory.name) / "test.db")
+        await database.connect()
+        self.addAsyncCleanup(database.close)
+        await database.create_user(42, "Lena")
+        final_lesson = WEEKS["B1"][1][-1]
+        quiz = completed(final_lesson)
+        await save_study(database, 42, quiz)
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setparams((1, 2, 8_000, 0, "NONE", "not compressed"))
+            wav.writeframes(bytes(1600))
+
+        def form(attempt: str) -> FormData:
+            payload = FormData()
+            payload.add_field("id", attempt)
+            payload.add_field("audio", buffer.getvalue(), filename="voice.wav")
+            return payload
+
+        path = "/api/study/voice-practice"
+        denied = await self.client.post(path, data=form(final_lesson))
+        self.assertEqual(denied.status, 401)
+        stale = await self.client.post(path, headers=self.auth(42), data=form("old"))
+        self.assertEqual(stale.status, 409)
+        result = await self.client.post(path, headers=self.auth(42), data=form(final_lesson))
+        self.assertEqual(result.status, 200)
+        completed_study = (await result.json())["study"]
+        self.assertEqual(completed_study["score"], quiz["score"])
+        self.assertEqual(completed_study["position"], quiz["position"])
+        self.assertTrue(completed_study["passed"])
+        self.assertEqual(completed_study["voicePractice"]["feedback"]["answer"], "Die Gäste waren schon gegangen.")
+        progress = await self.client.get("/api/study?catalog=1", headers=self.auth(42))
+        self.assertEqual((await progress.json())["completed"], [])
+        retry = await self.client.post(path, headers=self.auth(42), data=form(final_lesson))
+        self.assertEqual((await retry.json())["study"], completed_study)
+        self.provider.assess_answer.assert_awaited_once()
+
     async def test_unverified_data_cannot_read_or_send(self):
         response = await self.client.get("/api/horse-talk/chat")
         self.assertEqual(response.status, 401)

@@ -28,6 +28,8 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
   const [hint,setHint]=useState(false);
   const [introRead,setIntroRead]=useState(false);
   const [showGuide,setShowGuide]=useState(false);
+  const [practiceOpen,setPracticeOpen]=useState(false);
+  const [practiceError,setPracticeError]=useState("");
   const busy=useRef(false);
   const section=useRef<HTMLElement>(null);
   const answerInput=useRef<HTMLInputElement>(null);
@@ -45,6 +47,7 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
   useEffect(()=>{section.current?.scrollIntoView({block:"start"});},[lesson?.id,showFeedback]);
   function resetView(){
     setShowFeedback(false);setAnswer("");setChosen([]);setChoice(null);setKeyboard(false);setHint(false);setIntroRead(false);setShowGuide(false);setError("");
+    setPracticeOpen(false);setPracticeError("");
   }
   async function start(mode:Mode,key?:string,weekNumber?:number,targetLevel:Level=level,targetDifficulty=difficulty) {
     if(busy.current)return;
@@ -97,6 +100,21 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
     }catch(problem){setError((problem as Error).message);return false;}
     finally{setLoading(false);busy.current=false;}
   }
+
+  async function submitPractice(audio:Blob) {
+    if(!lesson?.voicePractice||busy.current)return false;
+    busy.current=true;setLoading(true);setPracticeError("");
+    try{
+      const form=new FormData();
+      form.append("id",lesson.id);form.append("audio",audio,"voice");
+      const {study}=await request<Response>("/api/study/voice-practice",form);
+      if(!study?.voicePractice?.feedback)throw Error("Результат пока недоступен. Попробуй отправить запись ещё раз.");
+      setLesson(study);
+      playCue(study.voicePractice.feedback.correct?"correct":"retry");
+      return true;
+    }catch(problem){setPracticeError((problem as Error).message);return false;}
+    finally{setLoading(false);busy.current=false;}
+  }
   function insertLetter(letter:string){
     const input=answerInput.current;
     if(!input)return;
@@ -117,6 +135,8 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
   const tiles=card?.kind==="order"?card.options:bankActive?bank:undefined;
   const intro=lesson?.intro&&(showGuide||!introRead&&lesson.position===0)?lesson.intro:null;
   const feedback=showFeedback?lesson?.feedback:null;
+  const voicePractice=lesson?.voicePractice;
+  const practiceFeedback=voicePractice?.feedback;
   const group=catalog.levels.find(item=>item.level===level);
   const completed=new Set(catalog.completed);
   const currentWeek=week===undefined
@@ -261,6 +281,27 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
       {!!lesson.reward?.foods.length&&<p className="growth-bonus">Заработано: {lesson.reward.foods.map(food=>foodRewards[food].name).join(", ")}</p>}
       {(lesson.mistakes?.length??0)>0&&<details><summary>Разбор ошибок · {lesson.mistakes?.length}</summary>
         {lesson.mistakes?.map((error,i)=><div className="mistake" key={i}><small>{error.prompt}</small><p lang={error.language}>{error.sample}</p>{error.comment&&<small>{error.comment}</small>}</div>)}</details>}
+      {voicePractice&&<section className="lesson-card" aria-label="Дополнительное голосовое задание">
+        {practiceOpen?<>
+          <strong>Голосовая практика</strong>
+          <p>{voicePractice.prompt}</p>
+          {practiceFeedback?<>
+            <div><small>Что услышали в записи</small><p lang="de">{practiceFeedback.answer}</p></div>
+            {practiceFeedback.comment&&<p>{practiceFeedback.comment}</p>}
+            {practiceFeedback.pronunciation&&<div><small>Произношение</small><p>{practiceFeedback.pronunciation}</p></div>}
+            <button type="button" className="soft-action" lang="de" onClick={()=>speakGerman(practiceFeedback.sample)}>{practiceFeedback.sample} ♪</button>
+          </>:<VoiceMessage live={live} disabled={loading} send={submitPractice}/>}
+          {practiceError&&<p role="alert">{practiceError}</p>}
+          <button type="button" className="soft-action" disabled={loading} onClick={()=>setPracticeOpen(false)}>
+            {practiceFeedback?"Свернуть разбор":"Свернуть задание"}
+          </button>
+        </>:<>
+          <button type="button" className="soft-action" disabled={loading} onClick={()=>setPracticeOpen(true)}>
+            {practiceFeedback?"Посмотреть разбор записи":"Попробовать голосовое задание"}
+          </button>
+          <small>Практика по желанию. Урок уже засчитан.</small>
+        </>}
+      </section>}
       {lesson.passed?<button className="primary-action" disabled={loading} onClick={()=>{
         if(lesson.daily&&lesson.dailyLast){resetView();setLesson(null);return;}
         void start(lesson.daily?"daily":"course",undefined,undefined,lesson.daily?level:lesson.level as Level,lesson.difficulty);

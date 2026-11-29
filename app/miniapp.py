@@ -25,7 +25,8 @@ from app.miniapp_game import (
     night_schedule, profile_zone, read_game, refresh_rewards, save_game, study_progress,
 )
 from app.miniapp_study import (
-    StudyError, init_study_table, read_study, save_study, start_study, study_catalog, study_view, submit_study,
+    StudyError, assess_recording, init_study_table, read_study, save_study, start_study, study_catalog,
+    study_view, submit_study, voice_practice_card,
 )
 from app.speech import web_audio
 
@@ -425,6 +426,35 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                 return reply_error(503, "Ответ пока не сохранился. Попробуй отправить ещё раз.")
             return web.json_response({"study": study_view(quiz, voice=settings.has_gemini)}, headers={"Cache-Control": "no-store"})
 
+    async def voice_practice(request: web.Request) -> web.Response:
+        user, rejection = authorized(request)
+        if rejection is not None:
+            return rejection
+        assert user is not None
+        try:
+            fields, recording, mime = await read_voice_parts(request, ("id",))
+        except (ValueError, AssertionError) as error:
+            return reply_error(400, str(error) or "Не удалось прочитать запись.")
+        telegram_id = user["id"]
+        async with locks[telegram_id % len(locks)]:
+            quiz = await read_study(database, telegram_id)
+            card = voice_practice_card(quiz) if quiz and quiz["id"] == fields["id"] else None
+            if card is None or not settings.has_gemini:
+                return reply_error(409, "Голосовое задание сейчас недоступно.")
+            assert quiz is not None
+            if "voicePracticeFeedback" not in quiz:
+                profile = await get_profile(user)
+                try:
+                    verdict = await assess_recording(database, settings, provider, profile, card, user_day(profile), (recording, mime))
+                except StudyError as error:
+                    return reply_error(409, str(error))
+                quiz["voicePracticeFeedback"] = {
+                    "correct": verdict["accepted"], "answer": verdict["transcript"].strip(), "sample": card["de"],
+                    "comment": verdict["feedback_ru"], "pronunciation": verdict["pronunciation_ru"],
+                }
+                await save_study(database, telegram_id, quiz)
+            return web.json_response({"study": study_view(quiz, voice=True)}, headers={"Cache-Control": "no-store"})
+
     async def horse_talk(request: web.Request) -> web.Response:
         user, rejection = authorized(request)
         if rejection is not None:
@@ -562,6 +592,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     app.router.add_post("/api/game", game_route)
     app.router.add_get("/api/study", study_route, allow_head=False)
     app.router.add_post("/api/study", study_route)
+    app.router.add_post("/api/study/voice-practice", voice_practice)
     if index is not None:
         app.router.add_static("/assets", index.parent)
     return app
