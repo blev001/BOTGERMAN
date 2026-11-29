@@ -8,12 +8,13 @@ import {StudyPictures} from "./study-pictures";
 import {StudyTheory} from "./study-theory";
 import {telegram} from "./telegram-host";
 import {VoiceMessage} from "./voice-message";
+import type {PracticeMode} from "./catalog";
 
 type Response={study:Lesson|null};
 const levelLabels:Record<Level,string>={A1:"Основы",A2:"Повседневность",B1:"Общение"};
 const cardLabels={choice:"Понять смысл",type:"Ответить по-немецки",dictation:"Диктант",order:"Собрать фразу"};
-type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;skin?:string;foodBoost?:FoodBoost;onFinish:(lesson:Lesson)=>StudyReward|void};
-export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Props) {
+type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;skin?:string;foodBoost?:FoodBoost;onFinish:(lesson:Lesson)=>StudyReward|void;onPractice:(mode:PracticeMode,unit?:string)=>void};
+export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish,onPractice}:Props) {
   const [dialoguesOpen,setDialoguesOpen]=useState(false);
   const [theoryOpen,setTheoryOpen]=useState(false);
   const [picturesOpen,setPicturesOpen]=useState(false);
@@ -117,6 +118,7 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
       const {study}=await request<Response>("/api/study/voice-practice",form);
       if(!study?.voicePractice?.feedback)throw Error("Результат пока недоступен. Попробуй отправить запись ещё раз.");
       setLesson(study);
+      if(study.voicePractice.feedback.correct)onPractice("voice");
       playCue(study.voicePractice.feedback.correct?"correct":"retry");
       return true;
     }catch(problem){setPracticeError((problem as Error).message);return false;}
@@ -154,8 +156,8 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
     setTheoryOpen(false);
     requestAnimationFrame(()=>theoryEntry.current?.focus());
   }}/>;
-  if(dialoguesOpen)return <StudyDialogues live={live} initialLevel={level} guided={difficulty==="guided"} onBack={()=>setDialoguesOpen(false)}/>;
-  if(picturesOpen)return <StudyPictures live={live} completed={catalog.completed} onBack={()=>setPicturesOpen(false)}/>;
+  if(dialoguesOpen)return <StudyDialogues live={live} initialLevel={level} guided={difficulty==="guided"} onBack={()=>setDialoguesOpen(false)} onComplete={id=>onPractice("dialogues",id)}/>;
+  if(picturesOpen)return <StudyPictures live={live} completed={catalog.completed} onBack={()=>setPicturesOpen(false)} onCorrect={id=>onPractice("pictures",id)}/>;
   if(!lesson)return <section className="page-panel study-page" ref={section}>
     <div className="textbook-hero">
       <div><span className="textbook-tag">DEUTSCH</span><h2>Учебник</h2><p>{progress.completed} из {progress.total} уроков</p></div>
@@ -191,7 +193,7 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
         <span aria-hidden="true">›</span>
       </button>
       <button type="button" className="week-title practice-entry" onClick={()=>setPicturesOpen(true)}>
-        <span><strong>Слова по картинкам</strong><small>Карточки из пройденных уроков</small></span>
+        <span><strong>Слова по картинкам</strong><small>Узнано разных слов: {progress.practice?.pictures??0}</small></span>
         <span aria-hidden="true">›</span>
       </button>
     </section>

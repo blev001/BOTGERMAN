@@ -29,6 +29,7 @@ if (offline) {
   const preview = head + '<style>' + styles + '</style></head><body><div id="root"></div><script>' + script.replaceAll("</script", "<\\/script") + "</script></body></html>";
   await writeFile(join(dist, "brezel-preview.html"), preview);
   await writeFile(join(dist, "brezel-growth-preview.html"), preview.replace('<html lang="ru">', '<html lang="ru" data-review="ages">'));
+  await writeFile(join(dist, "brezel-rewards-preview.html"), preview.replace('<html lang="ru">', '<html lang="ru" data-review="new-rewards">'));
 } else {
   const outputs = Object.keys(result.metafile.outputs);
   const script = basename(outputs.find(file => file.endsWith(".js")));

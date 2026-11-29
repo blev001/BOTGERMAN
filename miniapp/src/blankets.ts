@@ -7,6 +7,7 @@ function counts(game:Game,study:StudyProgress) {
     games:game.balls,sleeps:game.sleeps,grooms:game.grooms,foods:game.foods.length,exams:study.exams,
     perfectExams:study.perfectExams,streak:study.bestStreak??study.streak,pets:game.owned.length,
     adults:game.owned.filter(id=>(game.growth?.[id]??0)>=126).length,A1:study.levels.A1,A2:study.levels.A2,
+    pictures:0,reviews:0,dialogues:0,voice:0,...study.practice,
   };
 }
 type Blanket=Omit<(typeof catalog)[number],"metric">&{

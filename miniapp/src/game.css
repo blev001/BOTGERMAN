@@ -97,8 +97,20 @@ button:disabled{opacity:.48;cursor:default}
 .age-options button{display:grid;place-items:center;gap:4px;font-size:11px;align-content:start;text-align:center}
 .age-options .animated-foal{position:static;width:min(100%,86px);height:auto;aspect-ratio:1}
 .egg-visual .illustration-crop img{object-position:center}
+.device-egg{display:grid;place-items:center}
+.device-egg-loop{position:absolute;z-index:-1;top:-3%;left:43%;width:14%;height:14%;border:3px solid #d5c4a8;border-radius:100%;box-shadow:0 0 0 1px #5c4946}
+.device-egg-display{position:absolute;top:30%;left:22%;width:56%;height:36%;display:grid;place-items:center;overflow:hidden;
+  border-radius:15%;background:#c6d4ad;border:3px solid #4b4a40;box-shadow:inset 0 2px 4px #444c3f90,0 1px 0 #eddbc978;
+  background-image:linear-gradient(90deg,#4f624c17 1px,transparent 1px),linear-gradient(#4f624c17 1px,transparent 1px);background-size:5px 5px}
+.device-egg-mascot{width:63%;max-height:82%;filter:grayscale(1) sepia(.7) contrast(1.55);mix-blend-mode:multiply}
+.device-egg-controls{position:absolute;top:72%;left:29%;width:42%;height:8%;display:flex;justify-content:space-between}
+.device-egg-controls i{height:100%;aspect-ratio:1;border-radius:50%;background:var(--egg-button);border:1px solid #422b35;
+  box-shadow:inset 0 1px 1px #fff8,0 1px 1px #32255270}
+.device-egg-controls i:nth-child(2){transform:translateY(35%)}
 .review-egg{display:grid;place-items:center;padding:12px;background:var(--tile);border-radius:13px}
 .review-egg .egg-visual{width:75px}
+.review-reward-egg{display:flex;align-items:center;gap:14px;padding:8px 14px;border:1px solid var(--stroke);border-radius:15px;background:var(--tile)}
+.review-reward-egg .egg-visual{width:64px;flex:none;filter:drop-shadow(0 3px 4px #39260b38)}
 .preview-review a{color:var(--ink);font-weight:850}
 .custom-portrait,.food-art{container-type:size}
 .custom-portrait .illustration-crop,.food-art .illustration-crop{width:min(100cqw,calc(100cqh * var(--art-ratio)));height:auto}

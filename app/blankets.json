@@ -41,5 +41,9 @@
   {"id": "city-nylon", "name": "Городской нейлон", "inspiration": "Prada", "metric": "exams", "target": 12, "label": "Сдать 12 зачётов", "base": "#292938", "trim": "#95979f", "accent": "#62637a", "pattern": "panels"},
   {"id": "courtyard-weave", "name": "Мягкое плетение", "inspiration": "Bottega Veneta", "metric": "studyDays", "target": 30, "label": "Закончить 30 дневных занятий", "base": "#447659", "trim": "#dec6a4", "accent": "#234a45", "pattern": "woven"},
   {"id": "sunlit-mosaic", "name": "Золотая мозаика", "inspiration": "Versace", "metric": "lessons", "target": 150, "label": "Пройти 150 уроков", "base": "#272537", "trim": "#ffdf9c", "accent": "#e6b34e", "pattern": "mosaic"},
-  {"id": "silver-runway", "name": "Серебряное ателье", "inspiration": "Balenciaga", "metric": "perfectExams", "target": 14, "label": "Сдать 14 зачётов без ошибок", "base": "#3d3c44", "trim": "#f2ebe5", "accent": "#949aaa", "pattern": "speed"}
+  {"id": "silver-runway", "name": "Серебряное ателье", "inspiration": "Balenciaga", "metric": "perfectExams", "target": 14, "label": "Сдать 14 зачётов без ошибок", "base": "#3d3c44", "trim": "#f2ebe5", "accent": "#949aaa", "pattern": "speed"},
+  {"id": "picture-book", "name": "Книжка с картинками", "metric": "pictures", "target": 10, "label": "Узнать 10 разных слов по картинкам", "base": "#ead4a0", "trim": "#344d67", "accent": "#e57b63", "pattern": "mosaic"},
+  {"id": "reminder-ribbon", "name": "Лента на память", "metric": "reviews", "target": 15, "label": "Пройти 15 повторений", "base": "#52658f", "trim": "#e9d7f6", "accent": "#a876b4", "pattern": "ribbon"},
+  {"id": "lettercloth", "name": "Письмо другу", "metric": "dialogues", "target": 3, "label": "Завершить 3 разные переписки", "base": "#4a7568", "trim": "#f1d1a0", "accent": "#94c6ad", "pattern": "cargo"},
+  {"id": "voice-wave", "name": "Звуковая волна", "metric": "voice", "target": 3, "label": "Успешно ответить голосом в 3 дополнительных заданиях", "base": "#472e57", "trim": "#ffd1bb", "accent": "#de7e9a", "pattern": "silk"}
 ]

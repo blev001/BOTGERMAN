@@ -25,6 +25,7 @@ export function hoofRig(source:ImageData,bounds:Bounds,special?:string) {
   const {left,top,right}=bounds,w=right-left+1;
   let bottom=bounds.bottom;
   const solid=(x:number,y:number)=>{
+    if(special==="elephant"&&x>=left+w*.76&&y<top+(bounds.bottom-top)*.88)return false;
     const i=(y*source.width+x)*4;
     const pixels=source.data;
     return special==="ghost"

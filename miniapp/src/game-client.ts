@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {lessonGate,ordinaryEggGoal,ordinaryPetCount,rareGoals} from "./catalog";
+import {lessonGate,ordinaryEggGoal,ordinaryPetCount,practiceMet,rareGoals,type PracticeCounts,type PracticeMode} from "./catalog";
 import {awardDemoBlankets} from "./blankets";
-import {destinations} from "./places";
+import {placeUnlocked} from "./places";
 import {telegram} from "./telegram-host";
 import type {Lesson,StudyReward} from "./study-data";
 
@@ -21,12 +21,13 @@ const todayKey=()=>new Date().toLocaleDateString("en-CA");
 export type CareAction = "feed"|"play"|"pet"|"drink"|"clean"|"wash"|"groom"|"sleep"|"wake"|"walk"|"checkup";
 export type Dropping = {id:number;x:number;y:number};
 export type Needs = {satiety:number;mood:number;hydration:number;hygiene:number;energy:number;at:number;sleepUntil:number};
-export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;bestStreak?:number;completedIds?:string[];passedWeeks?:Record<string,number[]>;dailyComplete?:boolean;dailyReviewDone?:boolean};
+export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;bestStreak?:number;completedIds?:string[];passedWeeks?:Record<string,number[]>;dailyComplete?:boolean;dailyReviewDone?:boolean;practice?:PracticeCounts};
 export type Game = {
   owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;blankets?:string[];
   care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
   foodBoosts?:Partial<Record<number,FoodBoost>>;foodStudyDay?:string;foodStudyDays?:number;dailyReviewDay?:string;
   hayRestockAt?:number;hayLessons?:number;
+  previewPractice?:Partial<Record<PracticeMode,string[]>>;
 };
 export type Snapshot = {game:Game;study:StudyProgress;notifications:boolean;serverTime:number;nightStartsAt?:number;nightEndsAt?:number};
 type Operation =
@@ -86,7 +87,8 @@ function demoSave(state:Snapshot) {
 }
 export function goalCounts(game:Game,study:StudyProgress) {
   const counts={lessons:study.completed,perfectExams:study.perfectExams,exams:study.exams,
-    foods:game.foods.length,cleans:game.cleans,balls:game.balls,drinks:game.drinks,grooms:game.grooms};
+    foods:game.foods.length,cleans:game.cleans,balls:game.balls,drinks:game.drinks,grooms:game.grooms,
+    pictures:0,reviews:0,dialogues:0,voice:0,...study.practice};
   return rareGoals.map(goal=>counts[goal.metric]);
 }
 function demoRewards(state:Snapshot) {
@@ -113,7 +115,11 @@ function demoRewards(state:Snapshot) {
     const goal=ordinaryEggGoal(id);
     if(!reserved.has(id)&&study.completed>=goal.lessons&&(!goal.key||game[goal.key]>=goal.count))game.eggs.push(id);
   }
-  goalCounts(game,study).forEach((value,idx)=>{if(value>=rareGoals[idx].target&&study.completed>=lessonGate(rareGoals[idx])&&!reserved.has(idx+ordinaryPetCount))game.eggs.push(idx+ordinaryPetCount);});
+  goalCounts(game,study).forEach((value,idx)=>{
+    const goal=rareGoals[idx];
+    const pet=idx+ordinaryPetCount;
+    if(value>=goal.target&&study.completed>=lessonGate(goal)&&practiceMet(study.practice,goal.practice)&&!reserved.has(pet))game.eggs.push(pet);
+  });
 }
 function demoGame(previous:Snapshot,op:Operation):Snapshot {
   const state=structuredClone(previous);
@@ -126,7 +132,7 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
     game.eggs=game.eggs.filter(id=>id!==op.pet);game.owned.push(op.pet);game.active=op.pet;game.care[op.pet]=defaultNeeds();
   }
   if(op.op==="selectPet"&&game.owned.includes(op.pet))game.active=op.pet;
-  if(op.op==="selectLocation"&&(op.location===0||game.owned.length>0)&&destinations[op.location]?.[1]<=study.completed)game.location=op.location;
+  if(op.op==="selectLocation"&&placeUnlocked(op.location,state))game.location=op.location;
   if(op.op==="mentor"&&(op.pet===null||(game.mastery?.[op.pet]?.lesson??0)>=6))game.mentor=op.pet;
   if(op.op==="notify")state.notifications=op.enabled;
   if(game.active!==null) {
@@ -215,6 +221,10 @@ export function useGame() {
     const next=structuredClone(current.current);
     next.serverTime=time();
     const {study,game}=next;
+    if(lesson.kind==="review"){
+      const progress=study.practice??={};
+      progress.reviews=(progress.reviews??0)+1;
+    }
     demoRewards(next);
     const lessonId=lesson.lessonId;
     const completed=study.completedIds??=[...catalogIds];
@@ -274,5 +284,16 @@ export function useGame() {
     replace(next);
     return reward;
   }
-  return {data,refresh,error,apply,live,completeDemo};
+  function practiceChanged(mode:PracticeMode,unit?:string){
+    if(live){void refresh();return;}
+    if(!unit||!current.current)return;
+    const next=structuredClone(current.current);
+    const seen=(next.game.previewPractice??={})[mode]??=[];
+    if(seen.includes(unit))return;
+    seen.push(unit);
+    (next.study.practice??={})[mode]=seen.length;
+    demoRewards(next);
+    replace(next);
+  }
+  return {data,refresh,error,apply,live,completeDemo,practiceChanged};
 }

@@ -11,7 +11,7 @@ export function measureHead(source:ImageData,bounds:Bounds,stage:number,special?
   const young=Math.max(0,1-stage/4);
   const cat=isCat(special);
   const start=Math.round(top+h*(special==="secret"?.13:.19));
-  const end=Math.round(top+h*(special==="secret"?.49:special==="camel"?.54:cat?.65:.56+young*.16));
+  const end=Math.round(top+h*(special==="secret"?.49:special==="elephant"?.42:special==="camel"?.54:cat?.65:.56+young*.16));
   const rowEdge=(y:number)=>{
     for(let x=right;x>=left+w*.57;x--){
       const i=(y*source.width+x)*4;
@@ -89,7 +89,7 @@ export function locateFace(source:ImageData,bounds:Bounds,outline:Outline,specia
       if(value.a>=140){mouth=mouthAt(x,y,value);break;}
     }
   }
-  return {eye,mouth,special};
+  return {eye,mouth:special==="elephant"?null:mouth,special};
 }
 type Expression={lid:number;curve:number;brow:number;gaze:number;shine:number;cheek?:number};
 const expressions:Record<string,Expression>={

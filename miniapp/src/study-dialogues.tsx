@@ -12,7 +12,7 @@ type Overview=Record<string,"new"|"active"|"done">;
 const emptySession:Session={revision:0,step:0,completed:false,turns:[]};
 const endpoint="/api/study/dialogues";
 
-export function StudyDialogues({live,initialLevel,guided,onBack}:{live:boolean;initialLevel:Level;guided:boolean;onBack:()=>void}) {
+export function StudyDialogues({live,initialLevel,guided,onBack,onComplete}:{live:boolean;initialLevel:Level;guided:boolean;onBack:()=>void;onComplete:(id:string)=>void}) {
   const [level,setLevel]=useState(initialLevel);
   const [scene,setScene]=useState<Scene|null>(null);
   const [overview,setOverview]=useState<Overview>({});
@@ -32,7 +32,7 @@ export function StudyDialogues({live,initialLevel,guided,onBack}:{live:boolean;i
       {scene?"‹ К перепискам":"‹ К учебнику"}
     </button>
     {scene
-      ?<DialogueChat key={scene.id} scene={scene} live={live} guided={guided} stored={preview[scene.id]??emptySession}
+      ?<DialogueChat key={scene.id} scene={scene} live={live} guided={guided} stored={preview[scene.id]??emptySession} onComplete={()=>onComplete(scene.id)}
         onPreview={state=>{
           setPreview(current=>({...current,[scene.id]:state}));
           setOverview(current=>({...current,[scene.id]:state.completed?"done":state.turns.length?"active":"new"}));
@@ -52,7 +52,7 @@ export function StudyDialogues({live,initialLevel,guided,onBack}:{live:boolean;i
   </section>;
 }
 
-function DialogueChat({scene,live,guided,stored,onPreview}:{scene:Scene;live:boolean;guided:boolean;stored:Session;onPreview:(state:Session)=>void}) {
+function DialogueChat({scene,live,guided,stored,onPreview,onComplete}:{scene:Scene;live:boolean;guided:boolean;stored:Session;onPreview:(state:Session)=>void;onComplete:()=>void}) {
   const [session,setSession]=useState<Session|null>(live?null:stored);
   const [loading,setLoading]=useState(live);
   const [retrieval,setRetrieval]=useState(0);
@@ -98,6 +98,7 @@ function DialogueChat({scene,live,guided,stored,onPreview}:{scene:Scene;live:boo
       if(!live)onPreview(next);
       setSession(next);setMessage("");setShowSample(guided);
       if(!reset&&next.step===scene.steps.length){
+        onComplete();
         playCue("correct");
         telegram()?.HapticFeedback?.notificationOccurred("success");
       }

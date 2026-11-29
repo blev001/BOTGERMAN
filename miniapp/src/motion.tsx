@@ -6,6 +6,7 @@ import { collection } from "./catalog";
 import { buildRig, channelValues, idleMotion, paintRig } from "./foal-rig";
 import {paintFittedBlanket} from "./blanket-fit";
 import type { MotionState, Rig } from "./foal-rig";
+import {petMotionProfile} from "./pet-motion-profile";
 
 type Cell = readonly [number,number,number,number];
 type Source = { url:string; cell:Cell; matte?:boolean };
@@ -134,6 +135,7 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     const source=portraitSource(index,growth);
     const special=collection[index]?.special;
+    const profile=petMotionProfile(special);
     loadSprite(source.url).then(portrait=>{
       if(disposed)return;
       const [, ,width,height]=source.cell;
@@ -159,7 +161,7 @@ export function HorseMotion({index,action,snack,growth=0,skin="classic",sleeping
         if(element.dataset.facing!==facing)element.dataset.facing=facing;
         if(!reduced.matches){
           lastPose="";
-          const motion=channelValues(action,snack,dt*(ageEnergy[growth]??1)*playback,phase,settings,1-Math.exp(-dt*playback/115));
+          const motion=channelValues(action,snack,dt*(ageEnergy[growth]??1)*profile.tempo*playback,phase,settings,1-Math.exp(-dt*playback/115));
           settings=motion.settings;
           phase=motion.phase;
           sleepPose+=((action==="nap"?1:0)-sleepPose)*(1-Math.exp(-dt*playback/235));

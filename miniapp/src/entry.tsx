@@ -19,7 +19,9 @@ function render() {
     </main>);
     return;
   }
-  root.render(__BREZEL_PREVIEW__&&(location.hash==="#ages"||document.documentElement.dataset.review==="ages")?<AgePreview/>:<Brezel/>);
+  const rewardPreview=__BREZEL_PREVIEW__&&(location.hash==="#new-rewards"||document.documentElement.dataset.review==="new-rewards");
+  root.render(rewardPreview?<AgePreview key="new-rewards" rewards/>:
+    __BREZEL_PREVIEW__&&(location.hash==="#ages"||document.documentElement.dataset.review==="ages")?<AgePreview key="ages"/>:<Brezel/>);
 }
 render();
 if(__BREZEL_PREVIEW__)window.addEventListener("hashchange",render);

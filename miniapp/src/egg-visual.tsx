@@ -3,6 +3,7 @@ import {clearMatte,loadSprite} from "./sprite-image";
 import { eggShellArt } from "./phone-art";
 import { eggCells, eggSize } from "./egg-layout";
 import {ages} from "./age-art";
+import {rewardAges} from "./reward-age-art";
 import {egg_a,egg_b,egg_c,egg_d,food,pet_extra,pet_exotic,pet_mule,pet_secret} from "./new-art";
 
 type Atlas = {url:string;width:number;height:number;matte?:boolean;cells:readonly (readonly [number,number,number,number])[]};
@@ -41,9 +42,18 @@ export function AtlasImage({atlas,index,eager=false}:{atlas:Atlas;index:number;e
   </span>;
 }
 const eggStart:Atlas={url:eggShellArt,width:eggSize[0],height:eggSize[1],cells:eggCells};
+const rewardEggColors=["#b44073","#8c5741","#744733","#655235","#813b2d","#644d5b","#4b5e5e","#99713d","#525c8a"];
 export function EggVisual({index,opening,eager=false}:{index:number;opening:boolean;eager?:boolean}) {
   const age=ages[index];
   const [atlas,slot]=age?.egg?[{...age,cells:[age.egg]},0]:index<6?[eggStart,index]:index<18?[egg_a,index-6]:index<30?[egg_b,index-18]:index<39?[egg_c,index-30]:[egg_d,index-39];
+  if(rewardAges[index]&&age){
+    return <div className="egg-visual device-egg" data-opening={opening} style={{"--egg-button":rewardEggColors[index-52]} as CSSProperties}>
+      <span className="device-egg-loop" aria-hidden="true"/>
+      <AtlasImage atlas={atlas} index={slot} eager={eager}/>
+      <span className="device-egg-display" aria-hidden="true"><span className="device-egg-mascot"><AtlasImage atlas={age} index={0} eager={eager}/></span></span>
+      <span className="device-egg-controls" aria-hidden="true"><i/><i/><i/></span>
+    </div>;
+  }
   return <div className="egg-visual" data-opening={opening}><AtlasImage atlas={atlas} index={slot} eager={eager}/></div>;
 }
 export function exoticSource(index:number):[Atlas,number]|undefined {

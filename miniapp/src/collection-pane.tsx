@@ -1,18 +1,18 @@
 import {useEffect,useRef,useState} from "react";
-import {collection,petEggRequirement,petUnlockDescription} from "./catalog";
+import {collection,petEggRequirement,petUnlockDescription,practiceStatus} from "./catalog";
 import {AtlasImage,EggVisual} from "./egg-visual";
 import type {Snapshot,useGame} from "./game-client";
 import {lifeIndex,stageName} from "./growth";
 import {HorseArt} from "./horse-art";
 import {adultGoals} from "./pet-collection";
-import {destinations,LocationArt} from "./places";
+import {destinations,locationGoal,LocationArt,placeUnlocked} from "./places";
 import collectionPlaces from "../art/collection-places.webp";
 
 import {blanketProgress,paintBlanket} from "./blankets";
 
 export type CollectionTab="places"|"pets"|"blankets";
 type Props={
-  data:Snapshot;tab:CollectionTab;setTab:(tab:CollectionTab)=>void;locationProgress:number;opening:number|null;
+  data:Snapshot;tab:CollectionTab;setTab:(tab:CollectionTab)=>void;opening:number|null;
   hatch:(id:number)=>void;preview:(id:number)=>void;apply:ReturnType<typeof useGame>["apply"];
 };
 const places=[...destinations.map((place,index)=>({place,index}))].sort((a,b)=>a.place[1]-b.place[1]);
@@ -30,12 +30,12 @@ function BlanketPreview({id}:{id:string}) {
   return <canvas ref={canvas} width={200} height={128} aria-hidden="true"/>;
 }
 
-export function CollectionPane({data,tab,setTab,locationProgress,opening,hatch,preview,apply}:Props) {
+export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Props) {
   const [pending,setPending]=useState<string|null>(null);
   const {game,study}=data;
   const {active,owned,eggs}=game;
-  const visiblePlaces=places.filter(({place})=>locationProgress>=place[1]);
-  const lockedPlaces=places.filter(({place})=>locationProgress<place[1]);
+  const visiblePlaces=places.filter(({index})=>placeUnlocked(index,data));
+  const lockedPlaces=places.filter(({index})=>!placeUnlocked(index,data));
   const lockedPets=collection.map((entry,id)=>({entry,id})).filter(({id})=>!owned.includes(id)&&!eggs.includes(id));
   const outfits=blanketProgress(game,study);
   const unlocked=outfits.filter(outfit=>outfit.unlocked);
@@ -50,14 +50,16 @@ export function CollectionPane({data,tab,setTab,locationProgress,opening,hatch,p
   function placeCards(entries:typeof places,locked:boolean) {
     return <div className="collection-grid">{entries.map(({place,index})=>{
       const [name,need,region]=place;
+      const goal=locationGoal(index);
       const selected=game.location===index;
-      const caption=selected?"Текущий фон":locked?study.completed>=need?"После вылупления":`${need} уроков`:region;
+      const caption=selected?"Текущий фон":locked?(goal?.label??(study.completed>=need?"После вылупления":`${need} уроков`)):region;
       return <article className="collection-tile" key={name} aria-disabled={locked||undefined} data-selected={selected}>
         <span className="collection-image location-thumb">{placeAtlas.cells[index]
           ?<AtlasImage atlas={placeAtlas} index={index} eager/>:<LocationArt place={place} thumbnail/>}</span>
         <span className="tile-copy"><strong>{name}</strong><small>{caption}</small>
+          {locked&&goal&&<small>{practiceStatus(study.practice,goal.practice).join(" · ")}</small>}
           {!locked&&<small className="collection-origin"><b>Как получено</b>
-            <span>{need===0?"Стартовая локация":`За прохождение ${need} уроков`}</span>
+            <span>{goal?.label??(need===0?"Стартовая локация":`За прохождение ${need} уроков`)}</span>
           </small>}
         </span>
         {!locked&&!selected&&<button className="soft-action collection-action" aria-label={`Выбрать фон: ${name}`} disabled={pending!==null}

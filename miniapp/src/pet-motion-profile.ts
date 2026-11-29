@@ -1,0 +1,13 @@
+const normal={tempo:1,stride:1,head:1,ears:1,tail:1,mane:1,travel:1};
+const profiles:Record<string,typeof normal>={
+  hairless:{...normal,mane:0,tail:.68,head:1.07},
+  deer:{...normal,tempo:1.15,stride:1.05,head:.79,ears:1.17,tail:.53,travel:1.09},
+  moose:{...normal,tempo:.83,stride:1.04,head:.59,ears:.89,tail:.43,travel:.82},
+  fjord:{...normal,tempo:.9,stride:.89,mane:.55,travel:.89},
+  marwari:{...normal,tempo:1.04,stride:1.07,ears:1.14,travel:1.05},
+  "gypsy-silver":{...normal,tempo:.96,stride:.92,head:.91,mane:1.18},
+  noriker:{...normal,tempo:.84,stride:.86,head:.83,mane:1.1,travel:.83},
+  akhal:{...normal,tempo:1.12,stride:1.11,mane:.65,travel:1.12},
+  elephant:{...normal,tempo:.71,stride:.73,head:.42,ears:1.47,tail:.69,mane:0,travel:.68},
+};
+export const petMotionProfile=(species?:string)=>profiles[species??""]??normal;

@@ -7,6 +7,8 @@ import {portraitStable,landmarkArt,berlinArt} from "./phone-art";
 import {berghain, ruegen, hainich} from "./new-art";
 import {travelArt} from "./travel-art";
 import {landmarkSize,berlinSize} from "./motion-layout";
+import {practiceMet,type PracticeCounts} from "./catalog";
+import type {Snapshot} from "./game-client";
 
 type Weather="stable"|"wind"|"clouds"|"water"|"forest"|"snow"|"metro"|"lantern"|"coast"|"mist"|"festival"|"cascade"|"night"|"concert";
 type Source="stable"|"classic"|"winter"|"berlin"|"germany"|"berghain"|"ruegen"|"hainich"|"berlin-door"|"berlin-marzahn"|keyof typeof travelArt;
@@ -66,8 +68,19 @@ const locationArt: readonly LocationArtSource[]=[
   ["Москва · метро «Алексеевская»","Москва","alekseevskaya-rotunda",0,"lantern",0.5,0.72],
   ["Москва · Проспект Мира, 97","Алексеевский район","prospekt-mira-97",0,"night",0.5,0.70],
   ["Москва · конная школа «Матадор»","Лианозово · Алтуфьево","matador-altufyevo",0,"forest",0.5],
+  ["Москва · Азбука вкуса","Проспект Мира, 97","azbuka-mira",0,"clouds",.50,.82],
+  ["Москва · Ozon","Улица Бочкова, 6к1","ozon-bochkova",0,"clouds",.50,.8],
+  ["Москва · ЖК iLove","Алексеевская · улица Годовикова, 11","ilove-alekseevskaya",0,"wind",.50,.83],
 ];
-export const destinations:readonly Place[]=locationArt.map(([name,...details],id)=>[name,rewardCatalog.locations[id],...details]);
+export const destinations:readonly Place[]=locationArt.map(([name,...details],id)=>[name,rewardCatalog.locations[id]??Infinity,...details]);
+const locationGoals:Partial<Record<number,{label:string;practice:PracticeCounts}>>=rewardCatalog.locationGoals;
+export const locationGoal=(id:number)=>locationGoals[id];
+export function placeUnlocked(id:number,{game,study}:Snapshot){
+  if(!destinations[id])return false;
+  if(id===0)return true;
+  const goal=locationGoal(id);
+  return game.owned.length>0&&(goal?practiceMet(study.practice,goal.practice):study.completed>=destinations[id][1]);
+}
 export function findPlace(name:string) {
   return destinations.find(([title])=>title===name)??destinations[0];
 }
@@ -79,7 +92,7 @@ const groundByPlace:Partial<Record<number,Ground>>={
   26:[29,71,94],27:[33,67,94],28:[36,70,92],30:[32,70,93],31:[31,69,94],33:[28,70,93],34:[28,67,94],
   35:[30,67,94],36:[29,71,93],37:[27,73,94],38:[35,70,93],39:[29,71,94],40:[29,71,93],
   41:[27,70,92],44:[32,68,92],45:[27,73,94],46:[35,65,94],47:[38,64,94],48:[37,63,94],49:[41,73,94],
-  50:[25,75,93],51:[27,73,94],52:[28,72,91],
+  50:[25,75,93],51:[27,73,94],52:[28,72,91],53:[23,77,94],54:[24,76,94],55:[26,73,94],
 };
 export function locationGround(place:Place):Ground {
   return groundByPlace[destinations.indexOf(place)]??[27,73,92];

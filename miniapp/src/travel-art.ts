@@ -8,6 +8,9 @@ import cityMoscowA from "../art/moscow-landmarks.webp";
 import alekseevskaya from "../art/alekseevskaya-rotunda.webp";
 import prospectMira97 from "../art/prospekt-mira-97.webp";
 import cityMatador from "../art/matador-altufyevo.webp";
+import azbukaMira from "../art/azbuka-mira.webp";
+import ozonBochkova from "../art/ozon-bochkova.webp";
+import iloveAlekseevskaya from "../art/ilove-alekseevskaya.webp";
 export const travelArt = {
   "german-nature-a": [natureA, 1536, 1024, 3],
   "walkways-coast-concert": [coastWalkways, 1145, 1374, 2, 2],
@@ -19,4 +22,7 @@ export const travelArt = {
   "alekseevskaya-rotunda": [alekseevskaya, 1024, 1536, 1],
   "prospekt-mira-97": [prospectMira97, 1024, 1536, 1],
   "matador-altufyevo": [cityMatador, 941, 1672, 1],
+  "azbuka-mira": [azbukaMira, 1024, 1536, 1],
+  "ozon-bochkova": [ozonBochkova, 1024, 1536, 1],
+  "ilove-alekseevskaya": [iloveAlekseevskaya, 1024, 1536, 1],
 } as const;

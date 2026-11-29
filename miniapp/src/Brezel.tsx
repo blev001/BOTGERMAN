@@ -1,9 +1,9 @@
 import {useEffect,useRef,useState} from "react";
-import {destinations,LocationArt,LocationMotion} from "./places";
+import {destinations,locationGoal,LocationArt,LocationMotion,placeUnlocked} from "./places";
 import {StableScene,type Care} from "./stable-scene";
 import {HorseArt} from "./horse-art";
 import {EggVisual} from "./egg-visual";
-import {collection,lessonGate,ordinaryPetCount,petEggRequirement,rareGoals} from "./catalog";
+import {collection,lessonGate,ordinaryPetCount,petEggRequirement,practiceMet,practiceStatus,rareGoals} from "./catalog";
 import {defaultNeeds,foodRewards,goalCounts,lessonTotals,useGame} from "./game-client";
 import {StudyPane} from "./study-pane";
 import {telegram} from "./telegram-host";
@@ -35,17 +35,16 @@ export default function Brezel() {
   const modalOpen=petPreview!==null||newPet!==null||Boolean(notice&&(lessonReward||collectionNotice));
   const memory=useRef<Record<string,Care>>({});
   const scroll=useRef<HTMLDivElement>(null);
-  const unlocks=useRef<{eggs:number[];locations:number;owned:number[];growth:Record<number,number>;blankets:string[]}|null>(null);
+  const unlocks=useRef<{eggs:number[];locations:number[];owned:number[];growth:Record<number,number>;blankets:string[]}|null>(null);
   const data=session.data;
   const current=data?.game.active??null;
   const egg=data?.game.eggs[0];
   const eggCount=data?.game.eggs.length??0;
-  const locationProgress=data?.game.owned.length?data.study.completed:0;
   const location=destinations[data?.game.location??0]??destinations[0];
   const growthPoints=current!==null?(data?.game.growth?.[current]??0):0;
   const growth=lifeIndex(growthPoints);
   const foodBoost=current!==null?data?.game.foodBoosts?.[current]:undefined;
-  const nextLocation=data?destinations.filter(place=>place[1]>data.study.completed)
+  const nextLocation=data?destinations.filter(place=>Number.isFinite(place[1])&&place[1]>data.study.completed)
     .reduce<(typeof destinations)[number]|undefined>((next,place)=>!next||place[1]<next[1]?place:next,undefined):undefined;
 
   function change(next:View) {
@@ -79,7 +78,8 @@ export default function Brezel() {
   useEffect(()=>{
     if(!data)return;
     const before=unlocks.current;
-    unlocks.current={eggs:data.game.eggs,locations:locationProgress,owned:data.game.owned,
+    const locations=destinations.flatMap((_,index)=>placeUnlocked(index,data)?[index]:[]);
+    unlocks.current={eggs:data.game.eggs,locations,owned:data.game.owned,
       growth:data.game.growth,blankets:data.game.blankets??[]};
     if(!before)return;
     const eggs=data.game.eggs.filter(id=>!before.eggs.includes(id));
@@ -88,8 +88,10 @@ export default function Brezel() {
       const secret=entry.hidden||entry.special==="secret";
       return `${secret?"Секретное яйцо":"Яйцо «"+entry.name+"»"} · ${petEggRequirement(id)}`;
     });
-    const places=destinations.filter(place=>place[1]>before.locations&&place[1]<=locationProgress)
-      .map(([name,need])=>`${name} · пройдено уроков: ${need}`);
+    const places=locations.filter(index=>!before.locations.includes(index)).map(index=>{
+      const [name,need]=destinations[index];
+      return `${name} · ${locationGoal(index)?.label??`пройдено уроков: ${need}`}`;
+    });
     const growthStages=data.game.owned.filter(id=>before.owned.includes(id)&&
       lifeIndex(data.game.growth[id]??0)>lifeIndex(before.growth[id]??0)).map(id=>{
         const stage=lifeIndex(data.game.growth[id]??0);
@@ -103,7 +105,7 @@ export default function Brezel() {
       setCollectionNotice(previous=>({items:[...(previous?.items??[]),...items],
         tab:previous?.tab==="pets"||eggs.length||growthStages.length?"pets":outfits.length?"blankets":previous?.tab??"places"}));
     }
-  },[data,locationProgress]);
+  },[data]);
   useEffect(()=>{
     const audioError=()=>setToast("Озвучка временно недоступна. Попробуй ещё раз.");
     window.addEventListener("brezel-audio-error",audioError);
@@ -145,6 +147,7 @@ export default function Brezel() {
             <button className="primary-action" disabled={opening!==null} onClick={()=>void hatch(egg)}>{opening===egg?"Скорлупа трещит…":"Открыть яйцо"}</button>
           </>)}
           {data&&view==="Учебник"&&<StudyPane live={session.live} progress={data.study} pet={current} growth={growth} skin={current===null?undefined:data.game.skins[current]} foodBoost={foodBoost}
+            onPractice={session.practiceChanged}
             onFinish={lesson=>{
               const reward=session.live?lesson.reward:session.completeDemo(lesson,previewCatalog(data.study).completed);
               if(reward&&(reward.growth||reward.foods.length)){
@@ -154,7 +157,7 @@ export default function Brezel() {
               if(session.live)void session.refresh();
               return reward;
             }}/>}
-          {data&&view==="Коллекция"&&<CollectionPane data={data} tab={tab} setTab={setTab} locationProgress={locationProgress}
+          {data&&view==="Коллекция"&&<CollectionPane data={data} tab={tab} setTab={setTab}
             opening={opening} hatch={id=>void hatch(id)} preview={setPetPreview} apply={session.apply}/>}
           {data&&view==="Прогресс"&&<section className="page-panel progress-page">
             <div className="section-kicker">ТВОЙ КУРС</div><h2>{data.study.completed} из {data.study.total}</h2>
@@ -166,15 +169,15 @@ export default function Brezel() {
               {stages.map(([count],i)=><li key={count} data-done={count<=growthPoints}><span aria-hidden="true">{growth===i?"◆":count<growthPoints?"✓":"◇"}</span><div><strong>{stageName(current,i)}</strong><small>{count===0?"С рождения":`${Math.min(count,growthPoints)} / ${count} очков роста`}</small></div></li>)}
             </ol>
             <h3>Достижения и награды</h3>
-            <p className="rewards-explainer">За достижения получаешь яйца, за пройденные уроки открываются фоны. Всё появится в «Коллекции».</p>
+            <p className="rewards-explainer">Уроки, повторения, карточки и переписки открывают награды в «Коллекции».</p>
             {growth===6&&current!==null&&<button className="soft-action" onClick={()=>setPetPreview(current)}>Посмотреть цели взрослого питомца</button>}
             {data.game.mentor!=null&&<p className="mentor-note">Наставник помогает младшему питомцу получить +1 к росту за первое зачтённое занятие дня.</p>}
             <ol className="achievement-list">{rareGoals.map((goal,i)=>{
               const count=goalCounts(data.game,data.study)[i];
               const required=lessonGate(goal);
-              const done=count>=goal.target&&data.study.completed>=required;
+              const done=count>=goal.target&&data.study.completed>=required&&practiceMet(data.study.practice,goal.practice);
               const entry=collection[ordinaryPetCount+i];
-              return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":`${Math.min(count,goal.target)} из ${goal.target}${required?" · "+Math.min(data.study.completed,required)+"/"+required+" уроков":""}`}</small><small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
+              return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":[`${Math.min(count,goal.target)} из ${goal.target}`,...(required?[`${Math.min(data.study.completed,required)}/${required} уроков`]:[]),...practiceStatus(data.study.practice,goal.practice??{})].join(" · ")}</small><small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
             })}</ol>
             <label className="notify-setting"><span>Звуки игры</span><input type="checkbox" checked={soundOn} onChange={event=>{setSoundOn(soundPreference(event.currentTarget.checked));playCue("tap");}}/></label>
             <label className="notify-setting"><span>Фоновая музыка</span><input type="checkbox" checked={musicOn} onChange={event=>setMusicOn(musicPreference(event.currentTarget.checked))}/></label>

@@ -223,6 +223,8 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(spoken.status, 200, await spoken.text())
         self.assertTrue((await spoken.json())["correct"])
         self.provider.assess_answer.assert_awaited_once()
+        progress = await self.client.get("/api/game", headers=auth)
+        self.assertEqual((await progress.json())["study"]["practice"]["pictures"], 1)
 
     async def test_speech_returns_audio_only_to_signed_sessions(self):
         from unittest.mock import patch
@@ -616,6 +618,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.api(path, start))["study"]["id"], review["id"])
         await self.api(path, {"op": "answer", "id": review["id"], "position": 0, "answer": cards.card(review_id)["answer"]})
         midway = await self.api(game_path)
+        self.assertEqual(midway["study"]["practice"]["reviews"], 1)
         self.assertTrue(midway["study"]["dailyReviewDone"])
         self.assertEqual(midway["game"]["inventory"]["carrot"], 0)
         lesson = (await self.api(path, start))["study"]
@@ -879,6 +882,31 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
 
 
 class AdultPetTests(unittest.TestCase):
+    def test_practice_rewards_require_all_milestones_and_keep_ids_stable(self):
+        from app.miniapp_game import GameError, apply_game, new_game, refresh_rewards
+
+        game = new_game()
+        apply_game(game, {}, {"op": "hatch", "pet": game["eggs"][0]}, 100)
+        practice = {"pictures": 50, "reviews": 49, "dialogues": 3, "voice": 3}
+        progress = {"completed": 0, "streak": 0, "exams": 0, "perfectExams": 0,
+                    "levels": {"A1": 0, "A2": 0}, "practice": practice}
+        refresh_rewards(game, progress)
+        self.assertEqual(game["eggs"], list(range(52, 60)))
+        self.assertNotIn(60, game["eggs"])
+        self.assertTrue({"picture-book", "reminder-ribbon", "lettercloth", "voice-wave"} <= set(game["blankets"]))
+        apply_game(game, progress, {"op": "selectLocation", "location": 53}, 100)
+        with self.assertRaises(GameError):
+            apply_game(game, progress, {"op": "selectLocation", "location": 54}, 100)
+        with self.assertRaises(GameError):
+            apply_game(game, progress, {"op": "selectLocation", "location": 55}, 100)
+        practice.update(reviews=50, dialogues=5)
+        refresh_rewards(game, progress)
+        refresh_rewards(game, progress)
+        self.assertEqual(game["eggs"], list(range(52, 61)))
+        for location in (54, 55):
+            apply_game(game, progress, {"op": "selectLocation", "location": location}, 100)
+            self.assertEqual(game["location"], location)
+
     def test_secret_blanket_requires_full_course_and_perfect_exams(self):
         from app.miniapp_game import award_blankets, new_game
 

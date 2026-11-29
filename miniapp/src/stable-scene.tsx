@@ -6,6 +6,7 @@ import {foodBoostUses,foodRewards,type CareAction,type Dropping,type FoodBoost,t
 import { findPlace, locationGround, LocationArt, LocationMotion } from "./places";
 import {playCue} from "./retro-audio";
 import { collection,isCat } from "./catalog";
+import {petMotionProfile} from "./pet-motion-profile";
 
 import {petActions,type PetAction as Action} from "./pet-actions";
 
@@ -92,15 +93,16 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const idle=needs.satiety<31&&["look","curious","perk"].includes(rhythm[cycle])?"impatient":rhythm[cycle];
   const action = sleeping?"nap":ball?.phase==="rolling"?"play":ball?.phase==="ready"?"eager":active?.action ?? (currentDrop?"poop":reaction?.kind==="sad"?"sad":talkOpen?"talk":idle);
   route.current.action=action;
+  const special = collection[breed]?.special;
   const periodFactor=[.69,.76,.89,.96,1,1.05,1.02][growth]??1;
   const animalFactor=breed===34?.57:breed===33||breed===42?.78:breed===30||breed===35?1.12:1;
-  route.current.speed=periodFactor*animalFactor;
+  route.current.speed=periodFactor*animalFactor*petMotionProfile(special).travel;
   const snack = active?.food;
-  const special = collection[breed]?.special;
   const cat=isCat(special);
   const mood = nightSleep?"Спит до 08:00":sleeping?"Спит":localDroppings.length>=3?"Недоволен грязью":needs.satiety<=50?"Голоден":needs.hydration<=50?"Хочет пить":localDroppings.length>1?"Пора убрать":needs.mood<35?"Скучает":needs.mood>=68?"Доволен":"Любопытствует";
   const resting = action === "rest" || action === "nap";
   const actionLabel = snack?foods[snack].reaction:ball?.phase==="caught"?"Питомец поймал мяч":
+    special==="elephant"&&action==="gallop"?"Спешит тяжёлым шагом":special==="elephant"&&action==="drink"?"Набирает воду хоботом":
     cat&&action==="paw"?"Скребёт лапой":cat&&action==="gallop"?"Носится по двору":cat&&action==="graze"?"Нюхает землю":petActions[action];
   playAward.current=()=>{
     setCommand({action:"victory",until:care.ticks+3});

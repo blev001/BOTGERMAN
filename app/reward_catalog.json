@@ -1,5 +1,10 @@
 {
   "locations": [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 90, 102, 108, 120, 126, 144, 162, 180, 216, 48, 78, 96, 114, 132, 150, 168, 198, 156, 92, 104, 138, 36, 174, 26, 58, 112, 146, 34, 64, 82, 46, 70, 100, 154, 176, 190, 204, 216, 184],
+  "locationGoals": {
+    "53": {"label": "Узнать 8 разных слов по картинкам и пройти 3 повторения", "practice": {"pictures": 8, "reviews": 3}},
+    "54": {"label": "Завершить 4 переписки и пройти 10 повторений", "practice": {"dialogues": 4, "reviews": 10}},
+    "55": {"label": "Узнать 30 разных слов по картинкам, пройти 24 повторения и завершить 5 переписок", "practice": {"pictures": 30, "reviews": 24, "dialogues": 5}}
+  },
   "ordinary": {"count": 30, "firstLesson": 6, "lessonStep": 7, "baseCare": 3, "careStep": 10, "care": [null, ["balls", "поймай мяч"], ["drinks", "напои питомца"], ["cleans", "убери двор"], ["grooms", "расчеши питомца"]]},
   "rare": [
     {"id": "pegasus", "metric": "perfectExams", "target": 1, "label": "Сдать недельный зачёт без ошибок"},
@@ -23,6 +28,15 @@
     {"id": "fire-steed", "metric": "lessons", "target": 156, "label": "Пройти 156 уроков"},
     {"id": "symbiont", "metric": "lessons", "target": 204, "label": "Пройти 204 урока"},
     {"id": "wendy", "metric": "perfectExams", "target": 8, "label": "Сдать 8 недельных зачётов без ошибок", "lessons": 72},
-    {"id": "casper", "metric": "exams", "target": 36, "label": "Сдать все 36 недельных зачётов", "lessons": 216}
+    {"id": "casper", "metric": "exams", "target": 36, "label": "Сдать все 36 недельных зачётов", "lessons": 216},
+    {"id": "hairless", "metric": "pictures", "target": 4, "label": "Узнать 4 разных слова по картинкам"},
+    {"id": "deer", "metric": "reviews", "target": 6, "label": "Пройти 6 повторений"},
+    {"id": "moose", "metric": "reviews", "target": 18, "practice": {"pictures": 18}, "label": "Пройти 18 повторений и узнать 18 разных слов по картинкам"},
+    {"id": "fjord", "metric": "reviews", "target": 8, "label": "Пройти 8 повторений"},
+    {"id": "marwari", "metric": "pictures", "target": 12, "label": "Узнать 12 разных слов по картинкам"},
+    {"id": "gypsy-silver", "metric": "pictures", "target": 15, "practice": {"reviews": 12}, "label": "Узнать 15 разных слов по картинкам и пройти 12 повторений"},
+    {"id": "noriker", "metric": "pictures", "target": 25, "label": "Узнать 25 разных слов по картинкам"},
+    {"id": "akhal", "metric": "pictures", "target": 30, "practice": {"reviews": 25}, "label": "Узнать 30 разных слов по картинкам и пройти 25 повторений"},
+    {"id": "elephant", "metric": "pictures", "target": 50, "practice": {"reviews": 50}, "label": "Узнать 50 разных слов по картинкам и пройти 50 повторений"}
   ]
 }

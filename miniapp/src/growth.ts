@@ -8,4 +8,14 @@ export const lifeIndex=(count:number)=>stages.reduce((stage,[n],index)=>n<=count
 
 
 const catStages=["Новорождённый котёнок","Маленький котёнок","Подросший котёнок","Котёнок-подросток","Молодой питомец","Почти взрослый","Взрослый питомец"];
-export const stageName=(pet:number|null,stage:number)=>pet!==null&&isCat(collection[pet]?.special)?catStages[stage]:stages[stage][1];
+const youngStages={
+  deer:["Новорождённый оленёнок","Маленький оленёнок","Подросший оленёнок","Олень-подросток","Молодой олень","Почти взрослый олень","Взрослый олень"],
+  moose:["Новорождённый лосёнок","Маленький лосёнок","Подросший лосёнок","Лось-подросток","Молодой лось","Почти взрослый лось","Взрослый лось"],
+  elephant:["Новорождённый слонёнок","Маленький слонёнок","Подросший слонёнок","Слон-подросток","Молодой слон","Почти взрослый слон","Взрослый слон"],
+} as const;
+export function stageName(pet:number|null,stage:number){
+  const special=pet===null?undefined:collection[pet]?.special;
+  if(isCat(special))return catStages[stage];
+  if(special==="deer"||special==="moose"||special==="elephant")return youngStages[special][stage];
+  return stages[stage][1];
+}

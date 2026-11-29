@@ -50,9 +50,11 @@ import age48 from "../art/ages/48.webp";
 import age49 from "../art/ages/49.webp";
 import age50 from "../art/ages/50.webp";
 import age51 from "../art/ages/51.webp";
+import {rewardAges} from "./reward-age-art";
 type Cell=readonly [number,number,number,number];
 export type AgeAtlas={url:string;width:number;height:number;matte?:boolean;cells:readonly Cell[];egg?:Cell};
 export const ages:Partial<Record<number, AgeAtlas>>={
+  ...rewardAges,
   0:{url:age0,width:1280,height:640,cells:[[35, 62, 252, 241], [340, 16, 255, 285], [651, 8, 280, 292], [984, 6, 271, 294], [17, 327, 277, 303], [330, 325, 289, 302], [643, 323, 310, 311]],matte:false},
   1:{url:age1,width:1280,height:640,cells:[[32, 22, 243, 282], [342, 8, 243, 296], [668, 6, 261, 295], [998, 5, 256, 296], [12, 325, 303, 304], [311, 323, 308, 306], [622, 318, 338, 313]],matte:false},
   2:{url:age2,width:1280,height:640,cells:[[69, 100, 187, 202], [368, 56, 194, 242], [677, 26, 226, 278], [999, 10, 247, 294], [25, 333, 250, 294], [325, 323, 310, 303], [626, 319, 328, 307]],matte:false},

@@ -1,6 +1,7 @@
 import {fitBlanket,paintFittedBlanket,type BlanketFit} from "./blanket-fit";
 import {petTake} from "./pet-choreography";
 import {isCat} from "./catalog";
+import {petMotionProfile} from "./pet-motion-profile";
 import {clamp,ease,hoofRig,mix,solveLeg,type Leg,type LegPose,type Point} from "./hoof-rig";
 import {locateFace,measureHead,paintFace,type PetFace} from "./pet-face";
 import {drawMesh,keepSurfaceOpen,projectMeshPoint,rotateAround,rotator,segmentTransform,signedArea,spriteMesh,type MeshCheck} from "./sprite-mesh";
@@ -8,13 +9,14 @@ import {drawMesh,keepSurfaceOpen,projectMeshPoint,rotateAround,rotator,segmentTr
 type Bounds={left:number;top:number;right:number;bottom:number};
 type Motion=readonly [number,number,number,number,number,number];
 type JointWeight={index:number;amount:number};
-type Skin={neck:number;head:number;ears:number;mane:number;tail:number;wing:number;legs:number;influences:JointWeight[]};
-type Articulation={rootY:number;flight:number;body:number;neck:number;head:number;ear:number;tail:number;wing:number;mane:number;legs:LegPose[]};
+type Skin={neck:number;head:number;ears:number;mane:number;tail:number;wing:number;trunk:number;legs:number;influences:JointWeight[]};
+type Articulation={rootY:number;flight:number;body:number;neck:number;head:number;ear:number;tail:number;wing:number;mane:number;trunk:number;legs:LegPose[]};
 export type MotionState={pose?:Articulation};
 export type Rig={
   height:number;bottom:number;newborn:boolean;neckRange:number;strideScale:number;settleScale:number;texture:ImageData;face:PetFace;legs:Leg[];mesh:ReturnType<typeof spriteMesh>;
   skin:Skin[];surfaceChecks:MeshCheck[];faceProtection:number[];torsoProtection?:number[];pelvis:Point;chest:Point;poll:Point;jaw:Point;ears:Point;earTip:Point;tail:Point;tailTip:Point;tailLimit:number;wing:Point;special?:string;blanket:BlanketFit;
   overlay:CanvasRenderingContext2D;frame:ImageData;
+  trunk?:readonly [Point,Point,Point];
 };
 
 const channels: Record<string,Motion> = {
@@ -56,6 +58,10 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
   const mesh=spriteMesh(source.width,source.height);
   const newborn=stage===0;
   const young=clamp(1-stage/4,0,1);
+  const elephant=special==="elephant";
+  const antlered=special==="deer"||special==="moose";
+  const trunk:Rig["trunk"]=elephant?(stage<2?[at(.82,.43),at(.92,.44),at(.97,.27)]:
+    [at(.85,.37),at(.94,.55),at(.89,.77)]):undefined;
   const headX=clamp(((face.eye?.x??outline.front-width*.18)-left)/width,.62,.9);
   const eyeY=clamp(((face.eye?.y??outline.top)-top)/height,.13,.55);
   const jawY=(outline.jaw-top)/height;
@@ -64,7 +70,7 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
   const chestY=Math.min(.65,Math.max(jawY+.075,longNeck?.55:.49));
   const chest=at(longNeck?.62:.61+young*.035,chestY);
   const poll=at(headX-.107-young*.028,newborn||isCat(special)?mix(eyeY,jawY,.53):eyeY+.025);
-  const ears=at(headX-.075,eyeY-(special==="donkey"||special==="mule"?.12:.11));
+  const ears=elephant?at(.55,.28):at(headX-.075,eyeY-(special==="donkey"||special==="mule"?.12:.11));
   const neckLength=Math.hypot(chest[0]-poll[0],chest[1]-poll[1]);
   const faceDepth=Math.max(5,outline.jaw-outline.top);
   const neckRange=clamp(.56+neckLength/height*1.35-faceDepth/height*.58,.49,1.03);
@@ -125,24 +131,34 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
     const lipGuard=lip
       ?(1-ease(4+lip.width*.65,8+lip.width,Math.abs(x-lip.x)))*(1-ease(4,8,Math.abs(y-lip.y)))
       :0;
-    const head=newborn
+    const faceMask=newborn
       ?ease(headX-.43,headX-.19,u)*(1-ease(newbornChin,newbornChin+.235,v+.13*Math.max(0,headX-.11-u)))
       :Math.max(lipGuard,muzzleBand,cheek*(1-ease(jawLine,jawLine+.12,v)));
+    const antlers=antlered&&stage>=2?ease(.38,.52,u)*(1-ease(eyeY-.055,eyeY+.085,v)):0;
+    let trunkMask=0;
+    if(trunk){
+      const [root,bend,tip]=trunk;
+      const distance=Math.sqrt(Math.min(distanceToBone(x,y,root,bend),distanceToBone(x,y,bend,tip)));
+      trunkMask=ease(root[0]-width*.05,root[0]+width*.06,x)*(1-ease(width*.066,width*.105,distance));
+    }
+    const elephantEar=elephant?ease(.34,.45,u)*(1-ease(.61,.70,u))*ease(.10,.21,v)*(1-ease(.39,.56,v)):0;
+    const head=Math.max(faceMask,antlers,trunkMask,elephantEar*.75);
     const neck=ease(.40,.72,u)*(1-ease(chestY-.045,chestY+.15,v));
-    const earMask=head*(1-ease(eyeY-.14,eyeY-.085,v))*(1-ease(headX+.06,headX+.145,u));
+    const earMask=elephant?elephantEar:
+      head*(1-antlers)*(1-ease(eyeY-.14,eyeY-.085,v))*(1-ease(headX+.06,headX+.145,u));
     const mane=neck*(1-head)*(1-ease(headX-.15,headX-.015,u))*ease(.10,.24,v);
     const tailBand=(1-head)*(1-ease(tail[0]-width*.065,tail[0]+width*.025,x))
       *ease(tail[1]-height*.17,tail[1]+height*.015,y)*(1-ease(tailTip[1]+height*.028,tailTip[1]+height*.16,y));
     const wing=hasWings?ease(.09,.25,u)*(1-ease(.40,.62,u))*(1-ease(.36,.57,v))*(1-head):0;
     const legStretch=ease(joint-height*.06,joint+height*.12,y)*(1-head);
-    if(!legStretch||!legs.length)return {head,neck,ears:earMask,mane,tail:tailBand,wing,legs:0,influences:[]};
+    if(!legStretch||!legs.length)return {head,neck,ears:earMask,mane,tail:tailBand,wing,trunk:trunkMask,legs:0,influences:[]};
     const distances=legs.map(leg=>Math.min(distanceToBone(x,y,leg.hip,leg.knee),distanceToBone(x,y,leg.knee,leg.ankle),distanceToBone(x,y,leg.ankle,leg.pastern),distanceToBone(x,y,leg.pastern,leg.hoof)));
     const best=Math.min(...distances);
     const softness=mix(2.6,1.5,ease(joint,joint+height*.22,y));
     const weights=distances.map(distance=>Math.exp((best-distance)/(softness*softness)));
     const total=weights.reduce((sum,value)=>sum+value,0);
     const influences=weights.map((weight,index)=>({index,amount:weight/total})).filter(item=>item.amount>.002);
-    return {head,neck,ears:earMask,mane,tail:tailBand,wing,legs:legStretch,influences};
+    return {head,neck,ears:earMask,mane,tail:tailBand,wing,trunk:trunkMask,legs:legStretch,influences};
   });
   const canvas=document.createElement("canvas");
   canvas.width=source.width;canvas.height=source.height;
@@ -158,7 +174,7 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
   }):undefined;
   return {
     height,bottom,newborn,neckRange,strideScale,settleScale:clamp(height/102,.64,1.12),texture:source,face,legs,mesh,skin,surfaceChecks,faceProtection,pelvis:at(.39,.53),chest,poll,jaw,ears,earTip,special,tail,tailTip,tailLimit,wing:at(.49,.37),
-    blanket,torsoProtection,overlay,frame:new ImageData(144,144),
+    blanket,torsoProtection,trunk,overlay,frame:new ImageData(144,144),
   };
 }
 
@@ -172,8 +188,11 @@ export const idleMotion=channels.look;
 
 function articulation(rig:Rig,state:MotionState,action:string,motion:ReturnType<typeof channelValues>,growth:number,sleep:number,sleepingTouch:boolean,elapsed:number,dt:number) {
   const {phase,pitch,headMovement,tail,mane,stride}=motion;
-  const measuredStride=stride*rig.strideScale;
-  const take=petTake(action,growth,elapsed,phase,measuredStride);
+  const profile=petMotionProfile(rig.special);
+  const elephant=rig.special==="elephant";
+  const stepping=elephant&&(action==="gallop"||action==="play"||action==="prance")?"trot":action;
+  const measuredStride=stride*rig.strideScale*profile.stride;
+  const take=petTake(stepping,growth,elapsed,phase,measuredStride);
   const young=growth<2;
   const longNeck=rig.special==="camel";
   const body=take.lean*(1-sleep)+sleep*2.6;
@@ -182,28 +201,30 @@ function articulation(rig:Rig,state:MotionState,action:string,motion:ReturnType<
   const neckTilt=clamp(pitch*.49+take.head*.61+take.reach,-15,21)*rig.neckRange*(longNeck?1.09:1)+sleep*5*rig.neckRange;
   const headTilt=clamp(pitch*.51+Math.sin(phase-.48)*headMovement+take.head*.61,-17,22)*(young?.84:1)*(.81+rig.neckRange*.19);
   const feeding=action==="graze"||action==="eat"||action==="drink";
-  const neck=rig.newborn?0:neckTilt;
-  const head=rig.newborn
+  const neck=rig.newborn?0:neckTilt*profile.head;
+  const head=(rig.newborn
     ?clamp(headTilt+neckTilt*.63+(feeding?Math.sin(phase*2.6)*1.35:0),-22,24)
-    :headTilt+(feeding?Math.sin(phase*2.6)*1.15:0);
+    :headTilt+(feeding?Math.sin(phase*2.6)*1.15:0))*profile.head;
   const earGain=rig.special==="donkey"?1.65:rig.special==="mule"?1.23:1;
-  const ear=earGain*(take.ear+Math.sin(phase*(sleepingTouch?6:1.71)-1.26)*(sleepingTouch||action==="ears"||action==="perk"?6:2.5));
+  const ear=earGain*profile.ears*(take.ear+Math.sin(phase*(sleepingTouch?6:1.71)-1.26)*(sleepingTouch||action==="ears"||action==="perk"?6:2.5));
   const fiery=rig.special==="fire-steed",symbiont=rig.special==="symbiont";
   const ripples=fiery||symbiont?Math.sin(phase*1.58-.68)*(fiery?3.6:2.8):0;
-  const tailAngle=clamp(Math.sin(phase*.82-1.1)*tail+take.tail+ripples,-rig.tailLimit,20);
+  const tailAngle=clamp((Math.sin(phase*.82-1.1)*tail+take.tail+ripples)*profile.tail,-rig.tailLimit,20);
   const wing=Math.sin(phase*.72-.45)*(action==="gallop"||action==="play"?12:4)+take.wing;
-  const pose={rootY,flight:take.flight*(1-sleep),body,neck,head,ear,tail:tailAngle,wing,mane:Math.sin(phase*.76-1.44)*mane+ripples,legs:[] as LegPose[]};
+  const trunkCue=feeding?(action==="eat"?-17:12):action==="happy"||action==="victory"||action==="call"?-22:0;
+  const trunk=(trunkCue+Math.sin(phase*.85)*(feeding?6:4))*(1-sleep);
+  const pose={rootY,flight:take.flight*(1-sleep),body,neck,head,ear,tail:tailAngle,wing,trunk,mane:(Math.sin(phase*.76-1.44)*mane+ripples)*profile.mane,legs:[] as LegPose[]};
   const previous=state.pose;
   if(previous){
     const mixAngles=1-Math.exp(-dt/46);
-    for(const part of ["rootY","body","neck","head","ear","tail","wing","mane"] as const){
+    for(const part of ["rootY","body","neck","head","ear","tail","wing","mane","trunk"] as const){
       pose[part]=mix(previous[part],pose[part],mixAngles);
     }
     pose.flight=mix(previous.flight,pose.flight,1-Math.exp(-dt/22));
   }
   pose.legs=rig.legs.map((leg,i)=>{
     const hip=rotateAround(...leg.hip,rig.pelvis,radians(pose.body));
-    const next=solveLeg(leg,hip,action,phase,measuredStride,rig.height,fold,growth,elapsed,pose.rootY,rig.special);
+    const next=solveLeg(leg,hip,stepping,phase,measuredStride,rig.height,fold,growth,elapsed,pose.rootY,rig.special);
     const old=previous?.legs[i];
     if(!old)return next;
     const weight=1-Math.exp(-dt/25);
@@ -256,6 +277,8 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
   const tailMiddle=blendPoint(rig.tail,rig.tailTip,.53);
   const aroundTailTip=rotator(tailMiddle,radians(Math.max(0,Math.sin(phase*.82-1.73))*3.5));
   const aroundWing=rotator(rig.wing,radians(pose.wing));
+  const aroundTrunk=rig.trunk?rotator(rig.trunk[0],radians(pose.trunk*.66)):null;
+  const curlTrunk=rig.trunk?rotator(rig.trunk[1],radians(pose.trunk*.54)):null;
   const legs=rig.legs.map((old,i)=>{
     const next=pose.legs[i];
     return {
@@ -274,9 +297,11 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
     const weights=rig.skin[i];
     const original:Point=[x,y];
     const fromEar=weights.ears?blendPoint(original,aroundEar(original),weights.ears):original;
+    const fromTrunk=rig.trunk&&aroundTrunk&&curlTrunk&&weights.trunk?
+      blendPoint(fromEar,aroundTrunk(blendPoint(fromEar,curlTrunk(fromEar),ease(rig.trunk[0][0],rig.trunk[1][0],x))),weights.trunk):fromEar;
     const neckPoint=blendPoint(original,aroundNeck(original),weights.neck);
     const fromNeck=weights.head>0
-      ?blendPoint(neckPoint,aroundNeck(aroundPoll(fromEar)),weights.head)
+      ?blendPoint(neckPoint,aroundNeck(aroundPoll(fromTrunk)),weights.head)
       :neckPoint;
     const tipWeight=ease(rig.tail[1],rig.tailTip[1]+1,y);
     const [tx,ty]=weights.tail?aroundTail(blendPoint(original,aroundTailTip(original),tipWeight)):original;
@@ -340,6 +365,7 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
       {color:"#ffe097",points:[rig.pelvis,rig.chest,center(rig.chest,rig.poll),rig.poll,rig.jaw,muzzle].map(project)},
       {color:"#ffbce0",points:[rig.poll,rig.ears,rig.earTip].map(project)},
       {color:"#ffc589",points:[rig.tail,tailMiddle,rig.tailTip].map(project)},
+      ...(rig.trunk?[{color:"#a4dbff",points:rig.trunk.map(project)}]:[]),
       ...rig.legs.map(leg=>({
         color:leg.front?"#97ebff":"#aaff9c",
         points:[leg.hip,leg.knee,leg.ankle,leg.pastern,leg.hoof].map(project),

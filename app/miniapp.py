@@ -25,7 +25,7 @@ from app.miniapp_dialogues import (
     DIALOGUES, advance, dialogue_overview, init_dialogues, matches, new_state, read_dialogue_state, save_dialogue_state,
 )
 from app.miniapp_game import (
-    FOOD_REWARDS, GameError, advance_care, apply_game, credit_activity, credit_food, credit_hay_lesson,
+    FOOD_REWARDS, GameError, advance_care, apply_game, credit_activity, credit_food, credit_hay_lesson, credit_practice,
     init_game_tables, local_now, night_schedule, profile_zone, read_game, refresh_rewards, restock_hay,
     save_game, study_progress,
 )
@@ -304,6 +304,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             profile = await get_profile(user)
             now = int(time.time())
             progress = await study_progress(database, profile, now)
+            progress["practice"]["dialogues"] = list((await dialogue_overview(database, telegram_id)).values()).count("done")
             game, notifications = await read_game(database, telegram_id)
             zone = profile_zone(profile)
             day = datetime.fromtimestamp(now, tz=zone).date().isoformat()
@@ -402,6 +403,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                         await submit_study(answers, settings, provider, profile, quiz, body.get("answer"), today, audio=audio)
                         result = study_view(quiz)
                         if result and result["passed"]:
+                            if quiz["kind"] == "review":
+                                await credit_practice(answers, telegram_id, "reviews", quiz["id"])
                             game, notifications = await read_game(answers, telegram_id)
                             credit = (quiz["lesson"] or f"{quiz['level']}:{quiz['week']}"
                                       if quiz["kind"] != "review" else f"review:{quiz['cards'][0]}")
@@ -527,7 +530,10 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                     "correct": verdict["accepted"], "answer": verdict["transcript"].strip(), "sample": card["de"],
                     "comment": verdict["feedback_ru"], "pronunciation": verdict["pronunciation_ru"],
                 }
-                await save_study(database, telegram_id, quiz)
+                await save_study(database, telegram_id, quiz, commit=False)
+                if verdict["accepted"]:
+                    await credit_practice(database, telegram_id, "voice", quiz["lesson"])
+                await database.db.commit()
             return web.json_response({"study": study_view(quiz, voice=True)}, headers={"Cache-Control": "no-store"})
 
     async def study_pictures(request: web.Request) -> web.Response:
@@ -540,13 +546,22 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
         unlocked = unlocked_pictures(completed)
         headers = {"Cache-Control": "no-store"}
         if request.method == "GET":
-            picked = secrets.SystemRandom().sample(list(unlocked), min(10, len(unlocked)))
+            cursor = await database.db.execute(
+                "SELECT unit FROM miniapp_practice WHERE telegram_id=? AND mode='pictures'", (telegram_id,),
+            )
+            seen = {row["unit"] for row in await cursor.fetchall()}
+            fresh = [key for key in unlocked if key not in seen]
+            familiar = [key for key in unlocked if key in seen]
+            rng = secrets.SystemRandom()
+            picked = rng.sample(fresh, min(10, len(fresh)))
+            picked.extend(rng.sample(familiar, min(10 - len(picked), len(familiar))))
             return web.json_response(
                 {"cards": [{"id": key, "image": unlocked[key]["image"]} for key in picked],
                  "voice": settings.has_gemini}, headers=headers,
             )
 
-        word = unlocked.get(request.match_info["card"])
+        key = request.match_info["card"]
+        word = unlocked.get(key)
         if word is None:
             return reply_error(404, "Эта карточка пока недоступна.")
         if request.content_type == "multipart/form-data":
@@ -573,7 +588,12 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             except (ValueError, UnicodeError):
                 return reply_error(400, "Не удалось прочитать ответ.")
             answer = answer.strip()
-        return web.json_response(picture_feedback(word, answer), headers=headers)
+        feedback = picture_feedback(word, answer)
+        if feedback["correct"]:
+            async with locks[telegram_id % len(locks)]:
+                await credit_practice(database, telegram_id, "pictures", key)
+                await database.db.commit()
+        return web.json_response(feedback, headers=headers)
 
     async def horse_talk(request: web.Request) -> web.Response:
         user, rejection = authorized(request)

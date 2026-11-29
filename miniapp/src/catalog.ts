@@ -69,11 +69,27 @@ const specialEntries: Entry[] = [
   {special:"symbiont",name:"Конь-симбионт",coat:"blue",mark:"waves",accent:"cyan",description:"У этого коня чернильная шерсть и светящиеся прожилки. Пряди его живой гривы шевелятся, когда он прислушивается."},
   {special:"wendy",hidden:true,name:"Венди",coat:"yellow",mark:"fringe",accent:"green",description:"Миниатюрная трёхлетняя британка окраса золотая шиншилла. Узнаётся по светлому подбородку, тонкому полосатому хвосту и зелёным глазам."},
   {special:"casper",hidden:true,name:"Каспер",coat:"orange",mark:"fringe",accent:"yellow",description:"Британский кот окраса золотая шиншилла. Ему почти десять, а его круглые щёки и широкий пушистый хвост легко узнать издалека."},
+  {special:"hairless",name:"Лысая лошадь",coat:"pink",mark:"patches",accent:"purple",description:"У неё розовая кожа, графитовые пятна на крупе и белая звёздочка на лбу. Вместо гривы видна гладкая линия шеи."},
+  {special:"deer",name:"Пятнистый олень",coat:"orange",mark:"dapples",accent:"yellow",description:"Белые пятнышки остаются на рыжей спине и после взросления. Первые маленькие рожки сменяются ветвистыми рогами."},
+  {special:"moose",name:"Лось",coat:"gray",mark:"fringe",accent:"orange",description:"У лося тёмная шерсть и светлые ноги. По мере взросления над длинной мордой вырастают широкие рога."},
+  {special:"fjord",name:"Норвежский фьорд",coat:"yellow",mark:"fringe",accent:"gray",description:"Некрупная выносливая лошадь с золотистой шерстью, стоячей двухцветной гривой и полосками на ногах."},
+  {special:"marwari",name:"Марвари",coat:"orange",mark:"socks",accent:"red",description:"Медно-рыжую марвари легко узнать по загнутым навстречу друг другу ушам и белому носочку на задней ноге."},
+  {special:"gypsy-silver",name:"Лошадь Скалистых гор",coat:"orange",mark:"dapples",accent:"yellow",description:"Шоколадная масть оттеняет длинную светлую гриву. На лбу белая отметина ромбом, а шаг мягкий и ровный."},
+  {special:"noriker",name:"Норикер · чубарая",coat:"yellow",mark:"patches",accent:"gray",description:"Крепкий альпийский тяжеловоз с тёмными пятнами на светлой шерсти и густыми щётками над копытами."},
+  {special:"akhal",name:"Ахалтекинская · золотистая",coat:"yellow",mark:"blaze",accent:"orange",description:"Стройная лошадь с шелковистой золотистой шерстью, длинными ногами и тёмной гривой."},
+  {special:"elephant",name:"Азиатский слон",coat:"blue",mark:"dapples",accent:"pink",description:"У слона розовые крапинки на морде и подвижный хобот. С возрастом появляются небольшие бивни и тяжёлая неторопливая поступь."},
 ];
 export const collection = [...ordinary,...specialEntries];
 export const isCat=(special?:string)=>special==="wendy"||special==="casper";
 type CareMetric="balls"|"drinks"|"cleans"|"grooms";
-type RareGoal={id:string;target:number;label:string;lessons?:number;metric:CareMetric|"lessons"|"foods"|"exams"|"perfectExams"};
+export const practiceNames={pictures:"Слова по картинкам",reviews:"Повторения",dialogues:"Переписки",voice:"Голосовые задания"} as const;
+export type PracticeMode=keyof typeof practiceNames;
+export type PracticeCounts=Partial<Record<PracticeMode,number>>;
+export const practiceMet=(counts:PracticeCounts|undefined,required:PracticeCounts|undefined)=>
+  Object.entries(required??{}).every(([mode,target])=>(counts?.[mode as PracticeMode]??0)>=target);
+export const practiceStatus=(counts:PracticeCounts|undefined,required:PracticeCounts)=>
+  (Object.keys(required) as PracticeMode[]).map(mode=>`${practiceNames[mode]}: ${Math.min(counts?.[mode]??0,required[mode]??0)}/${required[mode]}`);
+type RareGoal={id:string;target:number;label:string;lessons?:number;practice?:PracticeCounts;metric:CareMetric|"lessons"|"foods"|"exams"|"perfectExams"|PracticeMode};
 export const rareGoals=rewardCatalog.rare as readonly RareGoal[];
 export const ordinaryPetCount=rewardCatalog.ordinary.count;
 export const lessonGate=(goal:RareGoal)=>goal.lessons??0;

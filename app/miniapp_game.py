@@ -19,6 +19,7 @@ PET_COUNT = ORDINARY_PETS + len(REWARD_CATALOG["rare"])
 GROWTH_THRESHOLDS = (0, 6, 18, 36, 60, 90, 126)
 TOTAL_LESSONS = sum(len(lessons) for lessons in LEVELS.values())
 LOCATION_THRESHOLDS = REWARD_CATALOG["locations"]
+LOCATION_GOALS = REWARD_CATALOG.get("locationGoals", {})
 FOODS = {
     "hay": (26, 2), "carrot": (17, 10), "apple": (14, 14), "oats": (21, 6), "brezel": (10, 18),
 }
@@ -77,6 +78,7 @@ class StudyProgress(TypedDict):
     bestStreak: int
     dailyComplete: bool
     dailyReviewDone: bool
+    practice: dict[str, int]
 
 
 class FoodBoost(TypedDict):
@@ -134,7 +136,21 @@ async def init_game_tables(database: Database) -> None:
         await database.db.execute("ALTER TABLE miniapp_game ADD COLUMN notify_after INTEGER NOT NULL DEFAULT 0")
     if "last_wake_at" not in existing:
         await database.db.execute("ALTER TABLE miniapp_game ADD COLUMN last_wake_at INTEGER NOT NULL DEFAULT 0")
+    await database.db.execute("""
+        CREATE TABLE IF NOT EXISTS miniapp_practice (
+            telegram_id INTEGER NOT NULL REFERENCES users(telegram_id),
+            mode TEXT NOT NULL,
+            unit TEXT NOT NULL,
+            PRIMARY KEY (telegram_id, mode, unit)
+        )
+    """)
     await database.db.commit()
+
+
+async def credit_practice(database: Database, telegram_id: int, mode: str, unit: str) -> None:
+    await database.db.execute(
+        "INSERT OR IGNORE INTO miniapp_practice VALUES (?, ?, ?)", (telegram_id, mode, unit),
+    )
 
 
 def profile_zone(user: dict) -> ZoneInfo:
@@ -170,6 +186,9 @@ async def study_progress(database: Database, user: dict, at: int) -> StudyProgre
     level = user.get("level")
     today = local_now(user, at).date()
     streak = user.get("streak", 0)
+    practiced = await database.db.execute(
+        "SELECT mode, count(*) AS total FROM miniapp_practice WHERE telegram_id=? GROUP BY mode", (telegram_id,),
+    )
     return {
         "completed": sum(per_level.values()),
         "total": TOTAL_LESSONS,
@@ -182,6 +201,7 @@ async def study_progress(database: Database, user: dict, at: int) -> StudyProgre
         "bestStreak": max(streak, user.get("best_streak", 0)),
         "dailyComplete": False,
         "dailyReviewDone": False,
+        "practice": {row["mode"]: row["total"] for row in await practiced.fetchall()},
     }
 
 
@@ -231,21 +251,30 @@ def effective_needs(needs: Needs, at: int, zone: ZoneInfo | None = None) -> Need
     }
 
 
-def award_blankets(game: Game, progress: StudyProgress) -> None:
-    counts = {
+def reward_counts(game: Game, progress: StudyProgress) -> dict[str, int]:
+    return {
         "lessons": progress["completed"], "studyDays": game["foodStudyDays"],
-        "drinks": game["drinks"], "cleans": game["cleans"], "games": game["balls"],
+        "drinks": game["drinks"], "cleans": game["cleans"], "games": game["balls"], "balls": game["balls"],
         "sleeps": game["sleeps"], "grooms": game["grooms"], "foods": len(game["foods"]),
         "exams": progress["exams"], "perfectExams": progress["perfectExams"],
         "streak": progress.get("bestStreak", progress["streak"]), "pets": len(game["owned"]),
         "adults": sum(game["growth"].get(str(pet), 0) >= GROWTH_THRESHOLDS[-1] for pet in game["owned"]),
         "A1": progress["levels"]["A1"], "A2": progress["levels"]["A2"],
+        **progress.get("practice", {}),
     }
+
+
+def meets_practice(progress: StudyProgress, requirements: dict[str, int]) -> bool:
+    return all(progress.get("practice", {}).get(mode, 0) >= target for mode, target in requirements.items())
+
+
+def award_blankets(game: Game, progress: StudyProgress) -> None:
+    counts = reward_counts(game, progress)
     owned = set(game["blankets"]) | set(game["skins"].values())
     game["blankets"] = [
         entry["id"] for entry in BLANKETS
         if entry["id"] in owned or (
-            counts[entry["metric"]] >= entry["target"] and counts["lessons"] >= entry.get("minLessons", 0)
+            counts.get(entry["metric"], 0) >= entry["target"] and counts["lessons"] >= entry.get("minLessons", 0)
         )
     ]
 
@@ -288,10 +317,11 @@ def refresh_rewards(game: Game, progress: StudyProgress) -> None:
         lessons, care, count = ordinary_egg_goal(index)
         if index not in present and completed >= lessons and (care is None or care_counts[care] >= count):
             game["eggs"].append(index)
-    counts = {**care_counts, "lessons": completed, "foods": len(game["foods"]),
-              "exams": progress["exams"], "perfectExams": progress["perfectExams"]}
+    counts = reward_counts(game, progress)
     for index, goal in enumerate(REWARD_CATALOG["rare"], ORDINARY_PETS):
-        if index not in present and completed >= goal.get("lessons", 0) and counts[goal["metric"]] >= goal["target"]:
+        if (index not in present and completed >= goal.get("lessons", 0)
+                and counts.get(goal["metric"], 0) >= goal["target"]
+                and meets_practice(progress, goal.get("practice", {}))):
             game["eggs"].append(index)
 
 
@@ -401,9 +431,11 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
         return
     if op == "selectLocation":
         location = body.get("location")
-        if type(location) is not int or not 0 <= location < len(LOCATION_THRESHOLDS):
+        if type(location) is not int or not (0 <= location < len(LOCATION_THRESHOLDS) or str(location) in LOCATION_GOALS):
             raise GameError("Этой локации нет.")
-        if location != 0 and (not game["owned"] or progress["completed"] < LOCATION_THRESHOLDS[location]):
+        required = LOCATION_GOALS.get(str(location))
+        enough = meets_practice(progress, required["practice"]) if required else progress["completed"] >= LOCATION_THRESHOLDS[location]
+        if location != 0 and (not game["owned"] or not enough):
             raise GameError("Эта локация пока закрыта.")
         game["location"] = location
         return

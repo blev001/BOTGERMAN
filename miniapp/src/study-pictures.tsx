@@ -10,9 +10,9 @@ const previewWords:Record<string,{image:string;de:string;ru:string;lessons:strin
 type Card={id:string;image:string};
 type Feedback={correct:boolean;articleMissing:boolean;answer:string;de:string;ru:string};
 type Deck={cards:Card[];voice:boolean};
-type Props={live:boolean;completed:readonly string[];onBack:()=>void};
+type Props={live:boolean;completed:readonly string[];onBack:()=>void;onCorrect:(card:string)=>void};
 
-export function StudyPictures({live,completed,onBack}:Props){
+export function StudyPictures({live,completed,onBack,onCorrect}:Props){
   const [deck,setDeck]=useState<Deck|null>(null);
   const [position,setPosition]=useState(0);
   const [score,setScore]=useState(0);
@@ -23,19 +23,21 @@ export function StudyPictures({live,completed,onBack}:Props){
   const [error,setError]=useState("");
   const submitBusy=useRef(false);
   const section=useRef<HTMLElement>(null);
+  const completedLessons=useRef(completed);
+  completedLessons.current=completed;
   const start=useCallback(async()=>{
     setLoading(true);setError("");setDeck(null);
     setPosition(0);setScore(0);setAnswer("");setFeedback(null);
     try{
       if(live)setDeck(await request<Deck>(endpoint));
       else{
-        const cards=Object.entries(previewWords).filter(([,word])=>word.lessons.some(id=>completed.includes(id)))
+        const cards=Object.entries(previewWords).filter(([,word])=>word.lessons.some(id=>completedLessons.current.includes(id)))
           .map(([id,word])=>({id,image:word.image}));
         setDeck({cards:cards.slice(0,10),voice:false});
       }
     }catch(problem){setError((problem as Error).message);}
     finally{setLoading(false);}
-  },[live,completed]);
+  },[live]);
   useEffect(()=>{section.current?.scrollIntoView({block:"start"});void start();},[start]);
   const card=deck?.cards[position];
   async function submit(value:string|Blob){
@@ -61,7 +63,7 @@ export function StudyPictures({live,completed,onBack}:Props){
         result={correct:accepted.includes(name),articleMissing:name===noun,answer:value,de:word.de,ru:word.ru};
       }
       setFeedback(result);
-      if(result.correct)setScore(count=>count+1);
+      if(result.correct){setScore(count=>count+1);onCorrect(card.id);}
       playCue(result.correct?"correct":"retry");
       return true;
     }catch(problem){setError((problem as Error).message);return false;}
