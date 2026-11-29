@@ -4,6 +4,7 @@ import {HorseMotion} from "./motion";
 import {playCue,speakGerman} from "./retro-audio";
 import {levels,previewAnswer,previewCatalog,previewStart,type Catalog,type Difficulty,type Lesson,type Level,type Mode,type StudyReward} from "./study-data";
 import {StudyDialogues} from "./study-dialogues";
+import {StudyTheory} from "./study-theory";
 import {telegram} from "./telegram-host";
 import {VoiceMessage} from "./voice-message";
 
@@ -13,6 +14,7 @@ const cardLabels={choice:"Понять смысл",type:"Ответить по-�
 type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;skin?:string;foodBoost?:FoodBoost;onFinish:(lesson:Lesson)=>StudyReward|void};
 export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Props) {
   const [dialoguesOpen,setDialoguesOpen]=useState(false);
+  const [theoryOpen,setTheoryOpen]=useState(false);
   const [lesson,setLesson]=useState<Lesson|null>(null);
   const [resume,setResume]=useState<Lesson|null>(null);
   const [catalog,setCatalog]=useState(()=>previewCatalog(progress));
@@ -34,6 +36,7 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
   const [practiceError,setPracticeError]=useState("");
   const busy=useRef(false);
   const section=useRef<HTMLElement>(null);
+  const theoryEntry=useRef<HTMLButtonElement>(null);
   const answerInput=useRef<HTMLInputElement>(null);
   const refreshCatalog=()=>request<Catalog>("/api/study?catalog=1").then(setCatalog).catch(()=>{});
 
@@ -145,6 +148,10 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
     ?group?.weeks.find(unit=>unit.lessons.some(item=>!completed.has(item.id))||!catalog.exams[level]?.includes(unit.number))?.number
     :week;
   const boostLabel=foodBoost&&`Рост ×${foodRewards[foodBoost.food].multiplier} · осталось занятий: ${foodBoost.uses}`;
+  if(theoryOpen)return <StudyTheory onBack={()=>{
+    setTheoryOpen(false);
+    requestAnimationFrame(()=>theoryEntry.current?.focus());
+  }}/>;
   if(dialoguesOpen)return <StudyDialogues live={live} initialLevel={level} guided={difficulty==="guided"} onBack={()=>setDialoguesOpen(false)}/>;
   if(!lesson)return <section className="page-panel study-page" ref={section}>
     <div className="textbook-hero">
@@ -152,6 +159,11 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
       <span className="book-icon" aria-hidden="true"><i/><i/><i/></span>
       <progress value={progress.completed} max={progress.total} aria-label="Прогресс учебника"/>
     </div>
+    <button type="button" className="week-title theory-entry" ref={theoryEntry} onClick={()=>setTheoryOpen(true)}>
+      <span className="theory-entry-icon" aria-hidden="true">Aa</span>
+      <span><strong>Теория</strong><small>Правила, примеры и схемы A1–B1</small></span>
+      <b aria-hidden="true">›</b>
+    </button>
     {error&&<p role="alert">{error}</p>}
     <div className="daily-study">
       <button className="primary-action" disabled={loading||progress.dailyComplete} onClick={()=>void start("daily")}>
