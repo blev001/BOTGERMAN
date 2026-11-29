@@ -264,7 +264,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
         return <span key={item.id} className="manure-spot" data-drop-id={item.id} data-falling={currentDrop?.id===item.id}
           data-old={serverNow-item.id>1800&&item.id>0} style={{left:Math.max(pathLeft,Math.min(pathRight,item.x))+"%",top:ground+"%",
             "--pile-x":(stack?((stack%3)-1)*7:0)+"px","--pile-y":Math.min(stack,4)*3+"px",zIndex:2+Math.min(stack,3)} as CSSProperties}
-          aria-label="Навоз"><i/><i/><i/>{stack>=2&&<b aria-hidden="true"/>}</span>;
+          aria-label="Навоз"><i/><i/><i/>{(stack>=2||(index===0&&localDroppings.length>=3))&&<b aria-hidden="true"/>}</span>;
       })}
       <div className="horse-actor" ref={actorRef}>
         <HorseMotion index={breed} action={action} snack={snack} growth={growth} skin={skin} sleepingTouch={sleeping&&active?.action==="ears"}/>

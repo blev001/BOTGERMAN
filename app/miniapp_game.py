@@ -30,6 +30,7 @@ NOTIFICATION_LEASE = 300
 CRITICAL_NEED = 30
 MAX_DROPPINGS = 8
 MESS_AGING_SECONDS = 3 * 3600
+OFFLINE_MESS_POSITIONS = (50, 30, 70, 40, 60, 25, 75, 55)
 BLANKETS = json.loads(Path(__file__).with_name("blankets.json").read_text(encoding="utf-8"))
 
 
@@ -286,16 +287,18 @@ def age_yard_mess(game: Game, at: int, zone: ZoneInfo | None = None) -> None:
     pen = f"{key}:{game['location']}"
     needs = game["care"].get(key, initial_needs(at))
     yard = game.setdefault("yardAt", {})
-    last_visit = yard.get(pen, needs["at"])
-    yard[pen] = max(last_visit, at)
     piles = game["mess"].get(pen, [])
-    latest = max(piles, key=lambda pile: pile["id"]) if piles else {"id": last_visit, "x": 50.0, "y": 92.0}
-    count = min(MAX_DROPPINGS - len(piles), max(0, (at - latest["id"]) // MESS_AGING_SECONDS))
+    yard_since = yard.setdefault(pen, needs["at"])
+    latest_drop = max((pile["id"] for pile in piles), default=yard_since)
+    since = max(yard_since, latest_drop)
+    count = min(MAX_DROPPINGS - len(piles), max(0, (at - since) // MESS_AGING_SECONDS))
     if not count:
         return
-    for offset in range(count):
-        piles.append({"id": latest["id"] + (offset + 1) * MESS_AGING_SECONDS,
-                      "x": latest["x"], "y": latest["y"]})
+    for offset in range(1, count + 1):
+        x = max(OFFLINE_MESS_POSITIONS, key=lambda position: min(
+            (abs(position - pile["x"]) for pile in piles), default=100,
+        ))
+        piles.append({"id": since + offset * MESS_AGING_SECONDS, "x": x, "y": 92.0})
     game["mess"][pen] = piles
     game["readyForMess"][key] = max(game["readyForMess"].get(key, 0), at + 180)
     needs = effective_needs(needs, at, zone)
@@ -434,9 +437,11 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
     elif action in ("clean", "wash"):
         needs["hygiene"] += 30 if action == "clean" else 45
         if action == "clean":
-            if not game["mess"].get(pen):
+            piles = game["mess"].pop(pen, [])
+            if not piles:
                 raise GameError("Здесь уже чисто.")
-            game["mess"].pop(pen)
+            game.setdefault("yardAt", {})[pen] = at
+            needs["mood"] += 3 * len(piles)
             game["cleans"] += 1
     elif action == "groom":
         needs["hygiene"] += 12

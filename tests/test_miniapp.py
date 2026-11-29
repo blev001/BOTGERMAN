@@ -363,8 +363,33 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
             self.assertGreater(care["energy"], initial["game"]["care"][str(pet)]["energy"])
             piles = morning["game"]["mess"][f"{pet}:0"]
             self.assertEqual(len(piles), 3)
+            self.assertEqual(len({pile["x"] for pile in piles}), 3)
             self.assertEqual(morning["game"], (await self.api(path))["game"])
             await self.api(path, {"op": "care", "action": "drink"})
+
+    async def test_yard_timer_survives_refreshes_and_restarts_after_cleaning(self):
+        path = "/api/game"
+        start = int(datetime(2026, 11, 29, 8, tzinfo=ZoneInfo("Europe/Moscow")).timestamp())
+        hour = 3600
+        with patch("app.miniapp.time.time", return_value=start):
+            pet, = (await self.api(path))["game"]["eggs"]
+            await self.api(path, {"op": "hatch", "pet": pet})
+        pen = f"{pet}:0"
+        for elapsed in (1, 2):
+            with patch("app.miniapp.time.time", return_value=start + elapsed * hour):
+                self.assertFalse((await self.api(path))["game"]["mess"].get(pen))
+        with patch("app.miniapp.time.time", return_value=start + 9 * hour):
+            dirty = (await self.api(path))["game"]
+            self.assertEqual(len(dirty["mess"][pen]), 3)
+            cleaned = (await self.api(path, {"op": "care", "action": "clean"}))["game"]
+            self.assertEqual(cleaned["care"][str(pet)]["mood"], dirty["care"][str(pet)]["mood"] + 9)
+            self.assertNotIn(pen, cleaned["mess"])
+        with patch("app.miniapp.time.time", return_value=start + 12 * hour - 1):
+            self.assertNotIn(pen, (await self.api(path))["game"]["mess"])
+        with patch("app.miniapp.time.time", return_value=start + 12 * hour):
+            self.assertEqual(len((await self.api(path))["game"]["mess"][pen]), 1)
+        with patch("app.miniapp.time.time", return_value=start + 48 * hour):
+            self.assertEqual(len((await self.api(path))["game"]["mess"][pen]), 8)
 
     async def test_current_streak_expires_but_record_and_reward_survive(self):
         from app.db import Database
