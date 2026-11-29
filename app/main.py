@@ -28,6 +28,7 @@ from app.handlers import router
 from app.keyboards import start_keyboard
 from app.miniapp import create_app
 from app.miniapp_game import claim_notification, finish_notification, init_game_tables, pending_notifications, read_game, save_game
+from app.miniapp_patch import announce_patch
 from app.plan import WEEKS, level_name, next_step
 from app.progress import missed_days, should_scold
 from app.render import MENU_ALL, reminder_body, scold_pack, streak_for_reminder, weekly_summary_text
@@ -219,7 +220,7 @@ def launch_router(url: str, locks: tuple[asyncio.Lock, ...] | None = None) -> Ro
             return
         _, enabled = await read_game(db, message.from_user.id)
         status = "включены" if enabled else "выключены"
-        await message.answer(f"Сообщения от питомца {status}. Бот пишет об уходе, утреннем пробуждении и занятиях.",
+        await message.answer(f"Уведомления Brezel {status}. Бот пишет об уходе, утреннем пробуждении, занятиях и обновлениях игры.",
                              reply_markup=settings_keyboard(enabled))
 
     @launch.message(F.text.in_(MENU_ALL))
@@ -312,6 +313,10 @@ async def main() -> None:
                 args=[bot, db, settings, miniapp_url], max_instances=1,
             )
             if app_first:
+                scheduler.add_job(
+                    announce_patch, CronTrigger(minute="*", second=50),
+                    args=[bot, db, settings.allowed_ids, miniapp_url], max_instances=1,
+                )
                 try:
                     current_menu = await bot.get_chat_menu_button()
                     if not isinstance(current_menu, MenuButtonWebApp) or current_menu.web_app.url != miniapp_url:

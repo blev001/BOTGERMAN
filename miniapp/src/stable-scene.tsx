@@ -39,6 +39,7 @@ function initialCare():Care {
 type StableProps = {breed:number;horse:string;location:string;needs:Needs;inventory:Record<Food,number>;skin:string;growth:number;growthLabel:string;
   foodBoost?:FoodBoost;foodStudyDays:number;
   serverTime:number;nightStartsAt?:number;nightEndsAt?:number;droppings:readonly Dropping[];readyForMess:number;onDrop:(x:number,y:number)=>Promise<unknown>;
+  hayRestockAt?:number;hayLessons?:number;
   talkOpen:boolean;onTalk:(opened:boolean)=>void;onCare:(action:CareAction,food?:Food)=>Promise<boolean>;memory:Record<string,Care>};
 type Ball = {phase:"ready"|"rolling"|"caught";x:number;start:number;target:number;time:number};
 type Command = {action:Action;until:number;food?:Food};
@@ -46,7 +47,7 @@ const movement:Partial<Record<Action,number>>={walk:8,trot:14,gallop:23,play:19,
 const serverActions:Partial<Record<Action,CareAction>>={walk:"walk",clean:"clean",groom:"groom",drink:"drink",pet:"pet",nap:"sleep"};
 const careMeters=[["satiety","Сытость"],["mood","Настроение"],["hydration","Вода"],["energy","Энергия"],["hygiene","Чистота"]] as const;
 
-export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,foodBoost,foodStudyDays,serverTime,nightStartsAt=0,nightEndsAt=0,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory}:StableProps) {
+export function StableScene({breed,horse,location,needs,inventory,skin,growth,growthLabel,foodBoost,foodStudyDays,serverTime,nightStartsAt=0,nightEndsAt=0,droppings,readyForMess,onDrop,talkOpen,onTalk,onCare,memory,hayRestockAt=0,hayLessons=0}:StableProps) {
   const [care,setCare] = useState(() => memory[horse] ?? initialCare());
   const [command,setCommand] = useState<Command|null>(null);
   const [ball,setBall]=useState<Ball|null>(null);
@@ -74,6 +75,8 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
   const observedAt=useRef({serverTime,local:Date.now()});
   if(observedAt.current.serverTime!==serverTime)observedAt.current={serverTime,local:Date.now()};
   const serverNow=serverTime+Math.max(0,clock-observedAt.current.local)/1000;
+  const hayMinutes=Math.max(0,Math.ceil((hayRestockAt-serverNow)/60));
+  const hayWait=hayMinutes>=60?`${Math.floor(hayMinutes/60)} ч ${hayMinutes%60} мин`:`${hayMinutes} мин`;
   const nightSleep=nightStartsAt<=serverNow&&serverNow<nightEndsAt;
   const sleeping=nightSleep||needs.sleepUntil>serverNow;
   const [pending,setPending]=useState<(Dropping&{location:string})|null>(null);
@@ -327,14 +330,15 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       <button type="button" disabled={sleeping} onClick={()=>interact("look","checkup")}><i className="care-icon" aria-hidden="true">⊕</i>Осмотреть</button>
     </div>
     {feedMenu&&<div className="feed-menu" role="group" aria-label="Корм и лакомства">
-      <p className="feed-explainer">Выполни «Занятие на сегодня» в учебнике, чтобы заработать угощение. Оно ускоряет рост на {foodBoostUses} занятия.</p>
+      <p className="feed-explainer">Сено пополняется каждые 6 часов до трёх порций. За три новых пройденных урока даём ещё порцию ({hayLessons}/3).</p>
+      <p className="feed-explainer">«Занятие на сегодня» приносит лакомства. Они ускоряют рост на {foodBoostUses} занятия.</p>
       {(["hay",...treatIds] as Food[]).map(id=>{
         const count = inventory[id];
         const reward=id==="hay"?null:foodRewards[id];
         const next=reward?reward.days-foodStudyDays%reward.days:0;
         return <button key={id} type="button" disabled={sleeping||!count||Boolean(reward&&foodBoost)} onClick={()=>feed(id)}>
           <FoodArt name={id}/> <span>{foods[id].name} · {count}</span>
-          <small>{reward?`${growth===6?"Уход":`Рост ×${reward.multiplier}`} · до награды: ${next} дн.`:"Для сытости · пополняется ежедневно"}</small>
+          <small>{reward?`${growth===6?"Уход":`Рост ×${reward.multiplier}`} · до награды: ${next} дн.`:hayRestockAt?(hayMinutes?`Следующая порция через ${hayWait}`:"Порция скоро появится"):"Для сытости"}</small>
         </button>;
       })}
     </div>}

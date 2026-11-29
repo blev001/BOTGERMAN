@@ -129,6 +129,7 @@ export default function Brezel() {
               droppings={data.game.mess?.[current+":"+data.game.location]??[]} readyForMess={data.game.readyForMess?.[current]??0}
               nightStartsAt={data.nightStartsAt} nightEndsAt={data.nightEndsAt}
               onDrop={(x,y)=>session.apply({op:"drop",x,y})}
+              hayRestockAt={data.game.hayRestockAt} hayLessons={data.game.hayLessons}
               onCare={async(action,food)=>{telegram()?.HapticFeedback?.impactOccurred("light");return Boolean(await session.apply({op:"care",action,food}));}}/>
             {growth===6&&<button className="soft-action" onClick={()=>setPetPreview(current)}>Цели взрослого питомца ↗</button>}
             <button className="primary-action" onClick={()=>change("Учебник")}>К урокам <small>{data.study.completed}/{data.study.total}</small></button>
@@ -178,7 +179,7 @@ export default function Brezel() {
             <label className="notify-setting"><span>Звуки игры</span><input type="checkbox" checked={soundOn} onChange={event=>{setSoundOn(soundPreference(event.currentTarget.checked));playCue("tap");}}/></label>
             <label className="notify-setting"><span>Фоновая музыка</span><input type="checkbox" checked={musicOn} onChange={event=>setMusicOn(musicPreference(event.currentTarget.checked))}/></label>
             <label className="notify-setting"><span>Громкость игры</span><input type="range" min="0" max="100" value={Math.round(volume*100)} onChange={event=>setVolume(soundVolume(event.currentTarget.valueAsNumber/100))}/></label>
-            <label className="notify-setting"><span>Сообщения от питомца в Telegram</span><input type="checkbox" checked={data.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>
+            <label className="notify-setting"><span>Уведомления Brezel в Telegram</span><input type="checkbox" checked={data.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>
           </section>}
         </div>
       </div>
@@ -197,7 +198,7 @@ export default function Brezel() {
       {notice&&lessonReward&&<div className="reward-layer"><section className="reward-card celebration" role="dialog" aria-modal="true" aria-label="Награды за занятие">
         <span className="reward-emblem" aria-hidden="true">✦</span><strong>Занятие пройдено!</strong>
         <ul>{lessonReward.growth>0&&<li>Очки роста: +{lessonReward.growth}{lessonReward.multiplier>1?` · угощение ×${lessonReward.multiplier}`:""}</li>}
-          {lessonReward.foods.map(food=><li key={food}>{foodRewards[food].name} · рост ×{foodRewards[food].multiplier}</li>)}</ul>
+          {lessonReward.foods.map(food=><li key={food}>{food==="hay"?"Сено · +1 порция":`${foodRewards[food].name} · рост ×${foodRewards[food].multiplier}`}</li>)}</ul>
         <button autoFocus className="primary-action" onClick={()=>setLessonReward(null)}>К уроку</button>
       </section></div>}
       {notice&&!lessonReward&&collectionNotice&&<div className="reward-layer"><section className="reward-card celebration" role="dialog" aria-modal="true" aria-label="Открытие в коллекции">

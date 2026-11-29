@@ -68,6 +68,41 @@ class TelegramInitDataTests(unittest.TestCase):
 
 
 class TelegramLaunchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_patch_notifies_subscribers_once_and_retries_rate_limits(self):
+        from types import SimpleNamespace
+
+        from aiogram.exceptions import TelegramRetryAfter
+        from aiogram.methods import SendMessage
+
+        from app.db import Database
+        from app.miniapp_game import init_game_tables, new_game, save_game
+        from app.miniapp_patch import PATCH_MESSAGE, announce_patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            db = Database(Path(directory) / "test.db")
+            await db.connect()
+            try:
+                await init_game_tables(db)
+                for telegram_id, enabled in ((101, True), (102, False), (103, True)):
+                    await db.create_user(telegram_id, "Lena")
+                    await save_game(db, telegram_id, new_game(), enabled)
+                limited = TelegramRetryAfter(method=SendMessage(chat_id=101, text=PATCH_MESSAGE),
+                                             message="Rate limited", retry_after=30)
+                bot = SimpleNamespace(send_message=AsyncMock(side_effect=[limited, None]))
+                url = "https://brezel.example"
+                with patch("app.miniapp_patch.time.time", return_value=1000):
+                    await announce_patch(bot, db, frozenset({101, 102}), url)
+                    await announce_patch(bot, db, frozenset({101, 102}), url)
+                self.assertEqual(bot.send_message.await_count, 1)
+                await save_game(db, 102, new_game(), True)
+                with patch("app.miniapp_patch.time.time", return_value=1030):
+                    await announce_patch(bot, db, frozenset({101, 102}), url)
+                    await announce_patch(bot, db, frozenset({101, 102}), url)
+                self.assertEqual([call.args for call in bot.send_message.await_args_list],
+                                 [(101, PATCH_MESSAGE), (101, PATCH_MESSAGE)])
+            finally:
+                await db.close()
+
     async def test_start_replaces_legacy_keyboard_with_inline_mini_app(self):
         from types import SimpleNamespace
 
@@ -542,6 +577,20 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
             await self.api(path, {"op": "answer", "id": repeated["id"], "position": position, "answer": answer})
         self.assertEqual((await self.api(game_path))["game"]["inventory"]["carrot"], 1)
 
+    async def test_three_new_lessons_award_one_extra_hay_including_at_full_stock(self):
+        from app.course import LEVELS
+
+        path = "/api/study"
+        ids = [lesson["id"] for lesson in LEVELS["A1"][:3]]
+        for lesson_id, expected_count in zip([ids[0], *ids], [1, 1, 2, 0]):
+            quiz = (await self.api(path, {"op": "start", "mode": "lesson", "lesson": lesson_id}))["study"]
+            for position, answer in enumerate(lesson_answers(lesson_id)):
+                result = await self.api(path, {"op": "answer", "id": quiz["id"], "position": position, "answer": answer})
+            state = (await self.api("/api/game"))["game"]
+            self.assertEqual(state["hayLessons"], expected_count)
+            self.assertEqual(state["inventory"]["hay"], 4 if expected_count == 0 else 3)
+        self.assertEqual(result["study"]["reward"]["foods"], ["hay"])
+
     async def test_study_answer_can_retry_after_database_failure(self):
         from unittest.mock import patch
 
@@ -798,9 +847,9 @@ class AdultPetTests(unittest.TestCase):
         game = new_game()
         progress = {"completed": 0, "total": 216, "streak": 14, "exams": 0,
                     "perfectExams": 0, "levels": {"A1": 0, "A2": 0}}
-        refresh_rewards(game, progress, "2026-11-28")
+        refresh_rewards(game, progress)
         progress["streak"] = 0
-        refresh_rewards(game, progress, "2026-11-30")
+        refresh_rewards(game, progress)
         self.assertEqual(game["blankets"], ["fortnight"])
 
     def test_named_ordinary_egg_and_dirty_yard_thresholds(self):
@@ -810,11 +859,11 @@ class AdultPetTests(unittest.TestCase):
         game["eggs"] = [10]
         apply_game(game, {}, {"op": "hatch", "pet": 10}, 1)
         progress = {"completed": 13, "total": 216, "streak": 0, "levels": {"A1": 13, "A2": 0}, "exams": 0, "perfectExams": 0}
-        refresh_rewards(game, progress, "2026-11-28")
+        refresh_rewards(game, progress)
         self.assertIn(0, game["eggs"])
         self.assertNotIn(1, game["eggs"])
         game["balls"] = 3
-        refresh_rewards(game, progress, "2026-11-28")
+        refresh_rewards(game, progress)
         self.assertEqual(game["eggs"], [0, 1, 33])
         apply_game(game, {}, {"op": "drop", "x": 49, "y": 90}, 50)
         age_yard_mess(game, 50 + 6 * 3600)
@@ -860,26 +909,45 @@ class AdultPetTests(unittest.TestCase):
         from app.miniapp_game import apply_game, new_game, refresh_rewards
 
         game = new_game()
-        day = "2026-11-28"
         progress = {"completed": 71, "total": 216, "streak": 0, "levels": {"A1": 71, "A2": 0}, "exams": 8, "perfectExams": 8}
         apply_game(game, progress, {"op": "hatch", "pet": game["eggs"][0]}, 0)
-        refresh_rewards(game, progress, day)
+        refresh_rewards(game, progress)
         self.assertNotIn(50, game["eggs"])
         progress.update(completed=72, perfectExams=7)
-        refresh_rewards(game, progress, day)
+        refresh_rewards(game, progress)
         self.assertNotIn(50, game["eggs"])
         progress.update(perfectExams=8)
-        refresh_rewards(game, progress, day)
+        refresh_rewards(game, progress)
         self.assertIn(50, game["eggs"])
         progress.update(completed=216, exams=35)
-        refresh_rewards(game, progress, day)
+        refresh_rewards(game, progress)
         self.assertNotIn(51, game["eggs"])
         progress.update(exams=36)
-        refresh_rewards(game, progress, day)
+        refresh_rewards(game, progress)
         self.assertIn(51, game["eggs"])
-        refresh_rewards(game, progress, day)
+        refresh_rewards(game, progress)
         self.assertEqual(game["eggs"].count(50), 1)
         self.assertEqual(game["eggs"].count(51), 1)
+
+    def test_hay_refills_offline_from_first_use_and_caps_only_automatic_portions(self):
+        from app.miniapp_game import HAY_INTERVAL, apply_game, new_game, restock_hay
+
+        game = new_game()
+        at = 100
+        apply_game(game, {}, {"op": "hatch", "pet": game["eggs"][0]}, at)
+        for _ in range(3):
+            apply_game(game, {}, {"op": "care", "action": "feed", "food": "hay"}, at)
+        for elapsed, expected in ((HAY_INTERVAL - 1, 0), (HAY_INTERVAL, 1), (4 * HAY_INTERVAL, 3)):
+            restock_hay(game, at + elapsed)
+            self.assertEqual(game["inventory"]["hay"], expected)
+        self.assertEqual(game["hayRestockAt"], 0)
+        game["inventory"]["hay"] = 4
+        restock_hay(game, at + 5 * HAY_INTERVAL)
+        self.assertEqual(game["inventory"]["hay"], 4)
+        del game["hayRestockAt"]
+        game["inventory"]["hay"] = 0
+        restock_hay(game, at)
+        self.assertEqual((game["inventory"]["hay"], game["hayRestockAt"]), (1, at + HAY_INTERVAL))
 
     def test_adult_awards_mentor_bonus_once_per_day_and_only_after_qualification(self):
         from app.miniapp_game import GameError, apply_game, credit_activity, new_game

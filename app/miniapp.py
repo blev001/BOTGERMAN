@@ -24,8 +24,9 @@ from app.miniapp_dialogues import (
     DIALOGUES, advance, dialogue_overview, init_dialogues, matches, new_state, read_dialogue_state, save_dialogue_state,
 )
 from app.miniapp_game import (
-    FOOD_REWARDS, GameError, advance_care, apply_game, credit_activity, credit_food, init_game_tables, local_now,
-    night_schedule, profile_zone, read_game, refresh_rewards, save_game, study_progress,
+    FOOD_REWARDS, GameError, advance_care, apply_game, credit_activity, credit_food, credit_hay_lesson,
+    init_game_tables, local_now, night_schedule, profile_zone, read_game, refresh_rewards, restock_hay,
+    save_game, study_progress,
 )
 from app.miniapp_study import (
     StudyError, assess_recording, init_study_table, read_study, save_study, start_study, study_catalog,
@@ -308,7 +309,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             previous_yard = (game["active"], game["location"])
             progress["dailyComplete"] = game["foodStudyDay"] == day
             progress["dailyReviewDone"] = game["dailyReviewDay"] == day
-            refresh_rewards(game, progress, day)
+            restock_hay(game, now)
+            refresh_rewards(game, progress)
             if request.method == "POST":
                 if body.get("op") == "notify":
                     if type(body.get("enabled")) is not bool:
@@ -319,7 +321,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                         apply_game(game, progress, body, now, zone)
                     except GameError as error:
                         return reply_error(409, str(error))
-                    refresh_rewards(game, progress, day)
+                    refresh_rewards(game, progress)
             if game["active"] is not None and previous_yard != (game["active"], game["location"]):
                 game["yardAt"][f"{game['active']}:{game['location']}"] = now
             await save_game(database, telegram_id, game, notifications)
@@ -393,6 +395,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                     answers = Database(settings.db_path)
                     try:
                         await answers.connect(initialize=False)
+                        new_lesson = (quiz["kind"] == "lesson" and quiz["position"] + 1 == len(quiz["cards"])
+                                      and quiz["lesson"] not in await answers.done_lesson_ids(telegram_id))
                         await submit_study(answers, settings, provider, profile, quiz, body.get("answer"), today, audio=audio)
                         result = study_view(quiz)
                         if result and result["passed"]:
@@ -408,6 +412,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                             if reviewed:
                                 game["dailyReviewDay"] = today
                             earned = credit_food(game, quiz["kind"], today) if daily and quiz["dailyLast"] else []
+                            if new_lesson and credit_hay_lesson(game, int(time.time())):
+                                earned.append("hay")
                             credited = credit_activity(game, quiz["kind"], credit, today)
                             grown = game["growth"].get(key, 0) - before
                             if earned or grown:
@@ -415,7 +421,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                                     "foods": earned, "growth": grown, "pet": pet,
                                     "multiplier": FOOD_REWARDS[boost["food"]][1] if boost and grown else 1,
                                 }
-                            if earned or credited or reviewed:
+                            if earned or credited or reviewed or new_lesson:
                                 await save_game(answers, telegram_id, game, notifications, commit=False)
                         await save_study(answers, telegram_id, quiz, commit=False)
                         await answers.db.commit()

@@ -24,6 +24,9 @@ FOODS = {
 }
 FOOD_REWARDS = {"carrot": (1, 2), "apple": (3, 3), "oats": (5, 4), "brezel": (7, 6)}
 FOOD_BOOST_USES = 3
+HAY_CAP = 3
+HAY_INTERVAL = 6 * 3600
+HAY_LESSONS = 3
 CARE_ACTIONS = {"feed", "play", "pet", "drink", "clean", "wash", "groom", "sleep", "wake", "walk", "checkup"}
 MAX_MSG_GAP = 8 * 60 * 60
 NOTIFICATION_LEASE = 300
@@ -106,7 +109,8 @@ class Game(TypedDict):
     grooms: int
     sleeps: int
     inventory: dict[str, int]
-    lastRestock: str
+    hayRestockAt: int
+    hayLessons: int
     foodBoosts: dict[str, FoodBoost]
     foodStudyDay: str
     foodStudyDays: int
@@ -185,7 +189,8 @@ def new_game() -> Game:
     return {
         "owned": [], "firstHatchedAt": 0, "eggs": [secrets.randbelow(ORDINARY_PETS)], "active": None, "location": 0,
         "skins": {}, "blankets": [], "care": {}, "growth": {}, "mastery": {}, "mentor": None, "mentorDay": "", "growthDay": "", "growthCredits": [], "mess": {}, "readyForMess": {}, "foods": [], "cleans": 0, "balls": 0, "drinks": 0, "grooms": 0, "sleeps": 0,
-        "inventory": {food: 3 if food == "hay" else 0 for food in FOODS}, "lastRestock": "",
+        "inventory": {food: HAY_CAP if food == "hay" else 0 for food in FOODS},
+        "hayRestockAt": 0, "hayLessons": 0,
         "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0, "dailyReviewDay": "", "yardAt": {},
     }
 
@@ -245,12 +250,33 @@ def award_blankets(game: Game, progress: StudyProgress) -> None:
     ]
 
 
-def refresh_rewards(game: Game, progress: StudyProgress, day: str) -> None:
+def restock_hay(game: Game, at: int) -> None:
+    inventory = game["inventory"]
+    if inventory["hay"] >= HAY_CAP:
+        game["hayRestockAt"] = 0
+        return
+    due = game.get("hayRestockAt") or at
+    if due <= at:
+        portions = min(HAY_CAP - inventory["hay"], 1 + (at - due) // HAY_INTERVAL)
+        inventory["hay"] += portions
+        due += portions * HAY_INTERVAL
+    game["hayRestockAt"] = due if inventory["hay"] < HAY_CAP else 0
+
+
+def credit_hay_lesson(game: Game, at: int) -> bool:
+    restock_hay(game, at)
+    game["hayLessons"] = (game["hayLessons"] + 1) % HAY_LESSONS
+    if game["hayLessons"]:
+        return False
+    game["inventory"]["hay"] += 1
+    if game["inventory"]["hay"] >= HAY_CAP:
+        game["hayRestockAt"] = 0
+    return True
+
+
+def refresh_rewards(game: Game, progress: StudyProgress) -> None:
     award_blankets(game, progress)
     completed = progress["completed"]
-    if game["lastRestock"] != day:
-        game["inventory"]["hay"] = max(game["inventory"].get("hay", 0), 3)
-        game["lastRestock"] = day
     if not game["owned"]:
         starter = next((index for index in game["eggs"] if 0 <= index < ORDINARY_PETS), None)
         game["eggs"] = [starter if starter is not None else secrets.randbelow(ORDINARY_PETS)]
@@ -425,6 +451,8 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
                 raise GameError("У питомца ещё действует угощение.")
             game["foodBoosts"][key] = {"food": food, "uses": FOOD_BOOST_USES}
         game["inventory"][food] -= 1
+        if food == "hay" and game["inventory"][food] < HAY_CAP and not game.get("hayRestockAt"):
+            game["hayRestockAt"] = at + HAY_INTERVAL
         game["readyForMess"][key] = min(game["readyForMess"].get(key, at + 75), at + 75)
         if food not in game["foods"]:
             game["foods"].append(food)
@@ -487,6 +515,8 @@ async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
     state.setdefault("foodBoosts", {})
     state.setdefault("foodStudyDay", "")
     state.setdefault("foodStudyDays", 0)
+    state.setdefault("hayLessons", 0)
+    state.pop("lastRestock", None)
     state.setdefault("dailyReviewDay", "")
     state.setdefault("blankets", [])
     state.setdefault("yardAt", {})

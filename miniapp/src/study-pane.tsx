@@ -297,7 +297,7 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
     {!feedback&&lesson.ended&&<div className="lesson-feedback" data-correct={lesson.passed}>
       <strong>{lesson.passed?"Занятие пройдено":"Есть что повторить"} · {lesson.score}/{lesson.total}</strong>
       {Boolean(lesson.reward?.growth)&&<p className="growth-bonus">Очки роста: +{lesson.reward?.growth}{(lesson.reward?.multiplier??1)>1?` · угощение ×${lesson.reward?.multiplier}`:""}</p>}
-      {!!lesson.reward?.foods.length&&<p className="growth-bonus">Заработано: {lesson.reward.foods.map(food=>foodRewards[food].name).join(", ")}</p>}
+      {!!lesson.reward?.foods.length&&<p className="growth-bonus">Заработано: {lesson.reward.foods.map(food=>food==="hay"?"Сено":foodRewards[food].name).join(", ")}</p>}
       {(lesson.mistakes?.length??0)>0&&<details><summary>Разбор ошибок · {lesson.mistakes?.length}</summary>
         {lesson.mistakes?.map((error,i)=><div className="mistake" key={i}><small>{error.prompt}</small><p lang={error.language}>{error.sample}</p>{error.comment&&<small>{error.comment}</small>}</div>)}</details>}
       {voicePractice&&<section className="lesson-card" aria-label="Дополнительное голосовое задание">

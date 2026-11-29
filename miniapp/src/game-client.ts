@@ -15,6 +15,8 @@ export const foodRewards={
   brezel:{name:"Брецель",days:7,multiplier:6},
 } as const satisfies Record<Treat,{name:string;days:number;multiplier:number}>;
 export const foodBoostUses=3;
+const hayInterval=6*3600;
+const hayCap=3;
 const todayKey=()=>new Date().toLocaleDateString("en-CA");
 export type CareAction = "feed"|"play"|"pet"|"drink"|"clean"|"wash"|"groom"|"sleep"|"wake"|"walk"|"checkup";
 export type Dropping = {id:number;x:number;y:number};
@@ -23,7 +25,8 @@ export type StudyProgress = {completed:number;total:number;levels:Record<string,
 export type Game = {
   owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;blankets?:string[];
   care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
-  foodBoosts?:Partial<Record<number,FoodBoost>>;foodStudyDay?:string;foodStudyDays?:number;dailyReviewDay?:string;lastRestock?:string;
+  foodBoosts?:Partial<Record<number,FoodBoost>>;foodStudyDay?:string;foodStudyDays?:number;dailyReviewDay?:string;
+  hayRestockAt?:number;hayLessons?:number;
 };
 export type Snapshot = {game:Game;study:StudyProgress;notifications:boolean;serverTime:number;nightStartsAt?:number;nightEndsAt?:number};
 type Operation =
@@ -69,6 +72,7 @@ function demoRead():Snapshot {
     const value=localStorage.getItem(storageKey);
     if(value){
       const state:Snapshot=JSON.parse(value);
+      state.serverTime=time();
       demoRewards(state);
       return state;
     }
@@ -91,10 +95,14 @@ function demoRewards(state:Snapshot) {
   awardDemoBlankets(game,study);
   study.dailyComplete=game.foodStudyDay===today;
   study.dailyReviewDone=game.dailyReviewDay===today;
-  if(game.lastRestock!==today){
-    game.inventory.hay=Math.max(game.inventory.hay,3);
-    game.lastRestock=today;
+  const now=state.serverTime;
+  let due=game.hayRestockAt||now;
+  if(game.inventory.hay<hayCap&&due<=now){
+    const portions=Math.min(hayCap-game.inventory.hay,1+Math.floor((now-due)/hayInterval));
+    game.inventory.hay+=portions;
+    due+=portions*hayInterval;
   }
+  game.hayRestockAt=game.inventory.hay<hayCap?due:0;
   if(!game.owned.length){
     game.eggs=[game.eggs.find(id=>id>=0&&id<ordinaryPetCount)??Math.floor(Math.random()*ordinaryPetCount)];
     game.location=0;
@@ -111,6 +119,7 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
   const state=structuredClone(previous);
   state.serverTime=time();
   const {game,study}=state;
+  demoRewards(state);
   game.mess??={};game.readyForMess??={};
   if(op.op==="hatch"&&game.eggs.includes(op.pet)){
     game.growth??={};game.growth[op.pet]=0;game.readyForMess[op.pet]=time()+22;
@@ -145,8 +154,10 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
           boosts[game.active]={food:op.food,uses:foodBoostUses};
         }
         game.inventory[op.food]--;
+        if(op.food==="hay"&&game.inventory.hay<hayCap&&!game.hayRestockAt)game.hayRestockAt=state.serverTime+hayInterval;
         if(!game.foods.includes(op.food))game.foods.push(op.food);
-        needs.satiety+=18;needs.mood+=8;
+        needs.satiety+=op.food==="hay"?26:18;
+        needs.mood+=op.food==="hay"?2:8;
       }
       for(const key of ["mood","satiety","hygiene","energy","hydration"] as const)needs[key]=Math.min(100,Math.max(0,needs[key]));
     }
@@ -167,7 +178,12 @@ export function useGame() {
   },[live]);
   const refresh=useCallback(()=>{
     const sync=async()=>{
-      if(!live)return current.current;
+      if(!live&&current.current){
+        const next=structuredClone(current.current);
+        next.serverTime=time();
+        demoRewards(next);
+        return replace(next);
+      }
       try {setError("");return replace(await request<Snapshot>("/api/game"));}
       catch(problem){setError((problem as Error).message);return null;}
     };
@@ -176,7 +192,6 @@ export function useGame() {
     return update;
   },[live,replace]);
   useEffect(()=>{
-    if(!live){if(current.current)demoSave(current.current);return;}
     void refresh();
     const sync=()=>{if(!document.hidden)void refresh();};
     document.addEventListener("visibilitychange",sync);
@@ -198,12 +213,20 @@ export function useGame() {
   function completeDemo(lesson:Lesson,catalogIds:string[]=[]):StudyReward|undefined {
     if(live||!current.current||!lesson.passed)return;
     const next=structuredClone(current.current);
+    next.serverTime=time();
     const {study,game}=next;
+    demoRewards(next);
     const lessonId=lesson.lessonId;
     const completed=study.completedIds??=[...catalogIds];
+    const reward:StudyReward={foods:[],growth:0,pet:game.active,multiplier:1};
     if(lesson.kind==="lesson"&&lessonId&&!completed.includes(lessonId)){
       completed.push(lessonId);study.completed=completed.length;
       study.levels[lesson.level]=(study.levels[lesson.level]??0)+1;
+      game.hayLessons=((game.hayLessons??0)+1)%3;
+      if(game.hayLessons===0){
+        game.inventory.hay++;
+        reward.foods.push("hay");
+      }
     }
     if(lesson.kind==="exam"&&lesson.week!==null&&lesson.week!==undefined){
       const weeks=(study.passedWeeks??={})[lesson.level]??=[];
@@ -215,7 +238,6 @@ export function useGame() {
     study.streak=1;
     const pet=game.active;
     const today=todayKey();
-    const reward:StudyReward={foods:[],growth:0,pet,multiplier:1};
     if(lesson.daily&&lesson.kind==="review")game.dailyReviewDay=today;
     if(lesson.daily&&lesson.dailyLast&&game.foodStudyDay!==today){
       game.foodStudyDay=today;
