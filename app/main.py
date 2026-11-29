@@ -167,11 +167,11 @@ async def remind_pet_care(bot: Bot, db: Database, settings: Settings, url: str) 
     ]) if url.startswith("https://") else None
     # Public-domain horse recording: https://commons.wikimedia.org/wiki/File:Wiehern.ogg
     voice_file = Path(__file__).with_name("horse-neigh.ogg")
-    for telegram_id, message, voice in await pending_notifications(db, now):
+    for telegram_id, message, voice, wake_at in await pending_notifications(db, now):
         if settings.allowed_ids and telegram_id not in settings.allowed_ids:
             continue
         claimed = int(time.time())
-        if not await claim_notification(db, telegram_id, claimed):
+        if not await claim_notification(db, telegram_id, claimed, wake_at=wake_at):
             continue
         try:
             if voice and voice_file.is_file():
@@ -192,7 +192,7 @@ async def remind_pet_care(bot: Bot, db: Database, settings: Settings, url: str) 
             await finish_notification(db, telegram_id, claimed, retry_at=int(time.time()) + 600)
             log.warning("Brezel care notification scheduled for retry")
         else:
-            await finish_notification(db, telegram_id, claimed, delivered_at=int(time.time()))
+            await finish_notification(db, telegram_id, claimed, delivered_at=int(time.time()), wake_at=wake_at)
 
 
 def launch_router(url: str, locks: tuple[asyncio.Lock, ...] | None = None) -> Router:
@@ -219,7 +219,7 @@ def launch_router(url: str, locks: tuple[asyncio.Lock, ...] | None = None) -> Ro
             return
         _, enabled = await read_game(db, message.from_user.id)
         status = "включены" if enabled else "выключены"
-        await message.answer(f"Сообщения от питомца {status}. Это напоминания об уходе и приглашения к занятиям.",
+        await message.answer(f"Сообщения от питомца {status}. Бот пишет об уходе, утреннем пробуждении и занятиях.",
                              reply_markup=settings_keyboard(enabled))
 
     @launch.message(F.text.in_(MENU_ALL))

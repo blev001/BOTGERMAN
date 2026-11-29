@@ -82,6 +82,7 @@ class FoodBoost(TypedDict):
 
 class Game(TypedDict):
     owned: list[int]
+    firstHatchedAt: int
     eggs: list[int]
     active: int | None
     location: int
@@ -123,8 +124,11 @@ async def init_game_tables(database: Database) -> None:
         """
     )
     columns = await database.db.execute("PRAGMA table_info(miniapp_game)")
-    if not any(row["name"] == "notify_after" for row in await columns.fetchall()):
+    existing = {row["name"] for row in await columns.fetchall()}
+    if "notify_after" not in existing:
         await database.db.execute("ALTER TABLE miniapp_game ADD COLUMN notify_after INTEGER NOT NULL DEFAULT 0")
+    if "last_wake_at" not in existing:
+        await database.db.execute("ALTER TABLE miniapp_game ADD COLUMN last_wake_at INTEGER NOT NULL DEFAULT 0")
     await database.db.commit()
 
 
@@ -178,7 +182,7 @@ async def study_progress(database: Database, user: dict, at: int) -> StudyProgre
 
 def new_game() -> Game:
     return {
-        "owned": [], "eggs": [secrets.randbelow(ORDINARY_PETS)], "active": None, "location": 0,
+        "owned": [], "firstHatchedAt": 0, "eggs": [secrets.randbelow(ORDINARY_PETS)], "active": None, "location": 0,
         "skins": {}, "blankets": [], "care": {}, "growth": {}, "mastery": {}, "mentor": None, "mentorDay": "", "growthDay": "", "growthCredits": [], "mess": {}, "readyForMess": {}, "foods": [], "cleans": 0, "balls": 0, "drinks": 0, "grooms": 0, "sleeps": 0,
         "inventory": {food: 3 if food == "hay" else 0 for food in FOODS}, "lastRestock": "",
         "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0, "dailyReviewDay": "", "yardAt": {},
@@ -345,6 +349,8 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
         if type(index) is not int or index not in game["eggs"]:
             raise GameError("Это яйцо пока закрыто.")
         game["eggs"].remove(index)
+        if not game["owned"]:
+            game["firstHatchedAt"] = at
         game["owned"].append(index)
         game["active"] = index
         game["care"][str(index)] = initial_needs(at)
@@ -464,6 +470,7 @@ async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
     if not row:
         return new_game(), False
     state = json.loads(row["state"])
+    state.setdefault("firstHatchedAt", 0)
     state.setdefault("growth", {})
     state.setdefault("mess", {})
     state.setdefault("readyForMess", {})
@@ -497,29 +504,46 @@ class PetReminder(NamedTuple):
     telegram_id: int
     message: str
     voice: bool
+    wake_at: int = 0
 
 
 async def pending_notifications(database: Database, at: int | None = None) -> list[PetReminder]:
     now = int(time.time()) if at is None else at
     cursor = await database.db.execute(
         """
-        SELECT users.telegram_id, users.timezone, miniapp_game.state, miniapp_game.last_sent_at
+        SELECT users.telegram_id, users.timezone, state, last_sent_at, last_wake_at
         FROM miniapp_game JOIN users USING(telegram_id)
-        WHERE notifications=1 AND last_sent_at <= ? AND notify_after <= ?
-        """, (now - MAX_MSG_GAP, now),
+        WHERE notifications=1 AND notify_after <= ?
+        """, (now,),
     )
     result = []
     for row in await cursor.fetchall():
         profile = dict(row)
-        local = local_now(profile, now)
+        zone = profile_zone(profile)
+        local = datetime.fromtimestamp(now, tz=zone)
         if not 8 <= local.hour < 22:
+            continue
+        care_due = row["last_sent_at"] <= now - MAX_MSG_GAP
+        wake_at = 0
+        if local.hour == 8:
+            midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+            _, wake_at = night_schedule(int(midnight.timestamp()), zone)
+        wake_due = wake_at > row["last_wake_at"]
+        if not wake_due and not care_due:
             continue
         game = json.loads(row["state"])
         if game["active"] is None:
             continue
-        advance_care(game, now, profile_zone(profile))
+        advance_care(game, now, zone)
         needs = game["care"].get(str(game["active"]), initial_needs(now))
         if needs["sleepUntil"] > now:
+            continue
+        if wake_due and game.get("firstHatchedAt", 0) < wake_at:
+            result.append(PetReminder(row["telegram_id"],
+                                      "Guten Morgen! ☀️\nТвой питомец проснулся после ночного сна. Заглянешь во двор?",
+                                      False, wake_at))
+            continue
+        if not care_due:
             continue
         piles = len(game["mess"].get(f"{game['active']}:{game['location']}", []))
         alerts = [(value, message) for value, message in (
@@ -560,22 +584,27 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
     return result
 
 
-async def claim_notification(database: Database, telegram_id: int, at: int) -> bool:
+async def claim_notification(database: Database, telegram_id: int, at: int, *, wake_at: int = 0) -> bool:
+    if wake_at and not wake_at <= at < wake_at + 3600:
+        return False
     cursor = await database.db.execute(
         """UPDATE miniapp_game SET notify_after=?
-           WHERE telegram_id=? AND notifications=1 AND last_sent_at<=? AND notify_after<=?""",
-        (at + NOTIFICATION_LEASE, telegram_id, at - MAX_MSG_GAP, at),
+           WHERE telegram_id=? AND notifications=1 AND notify_after<=?
+             AND ((? = 0 AND last_sent_at<=?) OR last_wake_at<?)""",
+        (at + NOTIFICATION_LEASE, telegram_id, at, wake_at, at - MAX_MSG_GAP, wake_at),
     )
     await database.db.commit()
     return cursor.rowcount == 1
 
 
 async def finish_notification(database: Database, telegram_id: int, claimed_at: int, *,
-                              delivered_at: int = 0, retry_at: int = 0, blocked: bool = False) -> None:
+                              delivered_at: int = 0, retry_at: int = 0, blocked: bool = False, wake_at: int = 0) -> None:
     await database.db.execute(
         """UPDATE miniapp_game SET notify_after=?, last_sent_at=MAX(last_sent_at, ?),
+                  last_wake_at=MAX(last_wake_at, ?),
                   notifications=CASE WHEN ? THEN 0 ELSE notifications END
            WHERE telegram_id=? AND notify_after=?""",
-        (retry_at, delivered_at, blocked, telegram_id, claimed_at + NOTIFICATION_LEASE),
+        (retry_at, 0 if wake_at else delivered_at, wake_at if delivered_at else 0,
+         blocked, telegram_id, claimed_at + NOTIFICATION_LEASE),
     )
     await database.db.commit()

@@ -632,6 +632,63 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         await finish_notification(database, 101, now+600, delivered_at=now+610)
         self.assertEqual(await pending_notifications(database, now+3600), [])
 
+    async def test_night_wake_reminder_retries_and_sends_once_per_morning(self):
+        from aiogram.exceptions import TelegramRetryAfter
+        from aiogram.methods import SendMessage
+
+        from app.db import Database
+        from app.main import remind_pet_care
+        from app.miniapp_game import claim_notification, finish_notification, pending_notifications
+
+        zone = ZoneInfo("Europe/Berlin")
+        bedtime = int(datetime(2026, 10, 24, 23, tzinfo=zone).timestamp())
+        wake = int(datetime(2026, 10, 25, 8, tzinfo=zone).timestamp())
+        path = "/api/game"
+        with patch("app.miniapp.time.time", return_value=bedtime):
+            pet, = (await self.api(path))["game"]["eggs"]
+            await self.api(path, {"op": "hatch", "pet": pet})
+        database = Database(self.settings.db_path)
+        await database.connect()
+        self.addAsyncCleanup(database.close)
+        await database.set_timezone(101, zone.key)
+        self.assertEqual(await pending_notifications(database, wake), [])
+        with patch("app.miniapp.time.time", return_value=wake - 1):
+            await self.api(path, {"op": "notify", "enabled": True})
+            await self.api(path, {"op": "notify", "enabled": True}, user=102)
+        with patch("app.miniapp.time.time", return_value=wake):
+            pet, = (await self.api(path, user=103))["game"]["eggs"]
+            await self.api(path, {"op": "hatch", "pet": pet}, user=103)
+            await self.api(path, {"op": "notify", "enabled": True}, user=103)
+        await database.set_timezone(102, zone.key)
+        await database.set_timezone(103, zone.key)
+        self.assertEqual(await pending_notifications(database, wake - 1), [])
+        self.assertTrue(await claim_notification(database, 101, wake - 60))
+        await finish_notification(database, 101, wake - 60, delivered_at=wake - 60)
+        reminder, = await pending_notifications(database, wake)
+        self.assertEqual(reminder.wake_at, wake)
+        self.assertEqual(reminder.telegram_id, 101)
+        self.assertFalse(await claim_notification(database, 101, wake + 3600, wake_at=wake))
+
+        bot = AsyncMock()
+        url = "https://brezel.example"
+        bot.send_message.side_effect = [TelegramRetryAfter(SendMessage(chat_id=101, text=reminder.message), "", 600), None]
+        with patch("app.main.time.time", return_value=wake):
+            await remind_pet_care(bot, database, self.settings, url)
+        self.assertEqual(await pending_notifications(database, wake + 599), [])
+        with patch("app.main.time.time", return_value=wake + 600):
+            await remind_pet_care(bot, database, self.settings, url)
+        self.assertEqual(bot.send_message.await_count, 2)
+        sent = bot.send_message.await_args
+        self.assertIn("проснулся", sent.args[1])
+        self.assertEqual(sent.kwargs["reply_markup"].inline_keyboard[0][0].web_app.url, url)
+        self.assertEqual(await pending_notifications(database, wake + 1200), [])
+        self.assertFalse(await claim_notification(database, 101, wake + 1200, wake_at=wake))
+        care, = [item for item in await pending_notifications(database, wake + 8 * 3600 - 60)
+                 if item.telegram_id == 101]
+        self.assertEqual(care.wake_at, 0)
+        self.assertTrue(any(item.telegram_id == 101 and item.wake_at == wake + 86400
+                            for item in await pending_notifications(database, wake + 86400)))
+
 
     async def test_textbook_selects_any_level_and_keeps_exam_requirements(self):
         catalog = await self.api("/api/study?catalog=1")
