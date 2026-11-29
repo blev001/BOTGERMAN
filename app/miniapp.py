@@ -20,6 +20,9 @@ from aiohttp import web
 from app.config import Settings, load_settings
 from app.db import Database
 from app.gemini import Gemini, GeminiError
+from app.miniapp_dialogues import (
+    DIALOGUES, advance, dialogue_overview, init_dialogues, matches, new_state, read_dialogue_state, save_dialogue_state,
+)
 from app.miniapp_game import (
     FOOD_REWARDS, GameError, advance_care, apply_game, credit_activity, credit_food, init_game_tables, local_now,
     night_schedule, profile_zone, read_game, refresh_rewards, save_game, study_progress,
@@ -220,6 +223,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             await database.db.commit()
             await init_game_tables(database)
             await init_study_table(database)
+            await init_dialogues(database)
             yield
         finally:
             await database.close()
@@ -426,6 +430,69 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                 return reply_error(503, "Ответ пока не сохранился. Попробуй отправить ещё раз.")
             return web.json_response({"study": study_view(quiz, voice=settings.has_gemini)}, headers={"Cache-Control": "no-store"})
 
+    async def study_dialogue(request: web.Request) -> web.Response:
+        user, rejection = authorized(request)
+        if rejection is not None:
+            return rejection
+        assert user is not None
+        telegram_id = user["id"]
+        headers = {"Cache-Control": "no-store"}
+        scene_id = request.match_info.get("scene")
+        if scene_id is None:
+            return web.json_response(await dialogue_overview(database, telegram_id), headers=headers)
+        scene = DIALOGUES.get(scene_id)
+        if scene is None:
+            return reply_error(404, "Такого диалога нет.")
+        if request.method == "GET":
+            return web.json_response(await read_dialogue_state(database, telegram_id, scene_id), headers=headers)
+        try:
+            body = await request.json()
+        except (ValueError, UnicodeError):
+            body = None
+        if not isinstance(body, dict) or type(body.get("revision")) is not int or body["revision"] < 0:
+            return reply_error(400, "Сначала открой диалог.")
+        reset = body.get("reset") is True
+        raw = body.get("text")
+        if not reset and (not isinstance(raw, str) or not 1 <= len(raw.strip()) <= MAX_MESSAGE_LENGTH):
+            return reply_error(400, "Напиши от 1 до 500 символов.")
+
+        async with locks[telegram_id % len(locks)]:
+            state = await read_dialogue_state(database, telegram_id, scene_id)
+            if state["revision"] != body["revision"]:
+                return web.json_response(state, status=409, headers=headers)
+            profile = await get_profile(user)
+            if reset:
+                updated = new_state()
+                updated.update(revision=state["revision"] + 1, completed=state["completed"])
+            elif state["step"] >= len(scene["steps"]):
+                return web.json_response(state, status=409, headers=headers)
+            else:
+                message = raw.strip()
+                step = scene["steps"][state["step"]]
+                accepted = matches(step, message)
+                feedback = ""
+                if not accepted:
+                    if not settings.has_gemini:
+                        return reply_error(503, "Свободный ответ сейчас проверить не получится. Можно отправить фразу из подсказки.")
+                    if not await database.reserve_ai(telegram_id, user_day(profile), settings.gemini_daily_limit):
+                        return reply_error(429, "Лимит свободных ответов на сегодня исчерпан. Можно отправить фразу из подсказки.")
+                    try:
+                        previous = state["turns"][-1]["reply"] if state["turns"] else scene["opening"]
+                        verdict = await provider.assess_answer(
+                            {"level": scene["level"], "title_ru": step["prompt"],
+                             "grammar_ru": "Оцени выполнение текущего действия и уместность обращения."},
+                            {"prompt": f"Собеседник: {previous} Задание: {step['prompt']}", "de": step["sample"]},
+                            message,
+                        )
+                    except GeminiError:
+                        return reply_error(503, "Свободный ответ пока не удалось проверить. Попробуй ещё раз или открой подсказку.")
+                    accepted, feedback = verdict["accepted"], verdict["feedback_ru"]
+                updated = advance(scene, state, message, accepted, feedback)
+            if not await save_dialogue_state(database, telegram_id, scene_id, updated):
+                latest = await read_dialogue_state(database, telegram_id, scene_id)
+                return web.json_response(latest, status=409, headers=headers)
+            return web.json_response(updated, headers=headers)
+
     async def voice_practice(request: web.Request) -> web.Response:
         user, rejection = authorized(request)
         if rejection is not None:
@@ -593,6 +660,9 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     app.router.add_get("/api/study", study_route, allow_head=False)
     app.router.add_post("/api/study", study_route)
     app.router.add_post("/api/study/voice-practice", voice_practice)
+    app.router.add_get("/api/study/dialogues", study_dialogue, allow_head=False)
+    app.router.add_get("/api/study/dialogues/{scene}", study_dialogue, allow_head=False)
+    app.router.add_post("/api/study/dialogues/{scene}", study_dialogue)
     if index is not None:
         app.router.add_static("/assets", index.parent)
     return app

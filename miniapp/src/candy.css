@@ -253,3 +253,12 @@ html,body{background:#463077;color:var(--ink)}
 .blanket-status{padding:0 8px 8px;font:750 11px/1.3 var(--ui);color:var(--muted)}
 .collection-origin{display:grid;gap:2px;margin:3px 0 0;padding-top:5px;border-top:1px solid var(--stroke);color:var(--muted);font-size:11px;line-height:1.35}
 .collection-origin b{color:var(--ink);font-weight:800}
+
+.practice-entry{background:var(--tile);border:1px solid var(--stroke);border-radius:15px}
+.practice-chat{display:grid;gap:8px;min-height:0;max-height:min(38dvh,360px);overflow-y:auto;overscroll-behavior:contain;margin:0;padding:10px;list-style:none;background:var(--tile);border:1px solid var(--stroke);border-radius:18px}
+.practice-exchange{display:grid;gap:8px}
+.practice-message{max-width:88%;width:fit-content;margin:0;padding:9px 12px;border-radius:12px 12px 12px 4px;background:var(--sky);color:var(--ink);overflow-wrap:anywhere}
+.practice-message.from-player{justify-self:end;border-radius:12px 12px 4px 12px;background:var(--paper);border:1px solid var(--stroke)}
+.practice-coach{color:var(--ink);padding:0 4px}
+.practice-reply textarea{width:100%;resize:vertical;border-radius:10px;border:1px solid var(--stroke);background:var(--paper);color:var(--ink);padding:8px;font:inherit;font-size:max(16px,1em)}
+.practice-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}

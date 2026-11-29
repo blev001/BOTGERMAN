@@ -1,0 +1,192 @@
+[
+  {
+    "id": "bakery",
+    "level": "A1",
+    "title": "Брецели на вынос",
+    "partner": "Пекарь",
+    "goal": "Закажи два брецеля на вынос и попроси принять оплату картой.",
+    "opening": "Guten Morgen! Was darf es sein?",
+    "result": "Заказ принят. Два брецеля на вынос оплачены картой.",
+    "steps": [
+      {
+        "prompt": "Попроси два брецеля.",
+        "sample": "Ich hätte gern zwei Brezeln.",
+        "repair": "Wie viele Brezeln möchten Sie?",
+        "reply": "Gern! Zum Mitnehmen oder zum Hieressen?",
+        "alternatives": [
+          "Zwei Brezeln, bitte."
+        ]
+      },
+      {
+        "prompt": "Скажи, что берёшь их с собой.",
+        "sample": "Zum Mitnehmen, bitte.",
+        "repair": "Möchten Sie die Brezeln mitnehmen?",
+        "reply": "Alles klar. Das macht drei Euro.",
+        "alternatives": []
+      },
+      {
+        "prompt": "Спроси, можно ли заплатить картой.",
+        "sample": "Kann ich mit Karte zahlen?",
+        "repair": "Zahlen Sie bar oder mit Karte?",
+        "reply": "Ja, natürlich. Die Zahlung hat geklappt. Hier sind Ihre Brezeln!",
+        "alternatives": [
+          "Geht Karte?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "platform",
+    "level": "A1",
+    "title": "Найти свой поезд",
+    "partner": "Сотрудник вокзала",
+    "goal": "Узнай платформу и время отправления поезда в Потсдам.",
+    "opening": "Guten Tag! Wie kann ich Ihnen helfen?",
+    "result": "Ты знаешь, куда идти. Поезд в Потсдам отправляется с третьего пути в 14:20.",
+    "steps": [
+      {
+        "prompt": "Спроси, с какого пути идёт поезд в Потсдам.",
+        "sample": "Von welchem Gleis fährt der Zug nach Potsdam?",
+        "repair": "Für welchen Zug brauchen Sie das Gleis?",
+        "reply": "Der Zug nach Potsdam fährt heute von Gleis drei.",
+        "alternatives": [
+          "Welches Gleis für den Zug nach Potsdam?"
+        ]
+      },
+      {
+        "prompt": "Спроси, во сколько поезд отправляется.",
+        "sample": "Um wie viel Uhr fährt der Zug ab?",
+        "repair": "Möchten Sie die Abfahrtszeit wissen?",
+        "reply": "Um 14:20 Uhr. Sie haben noch zehn Minuten. Gute Fahrt!",
+        "alternatives": [
+          "Wann fährt der Zug ab?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "viewing",
+    "level": "A2",
+    "title": "Договориться о просмотре",
+    "partner": "Хозяйка квартиры",
+    "goal": "В пятницу ты работаешь. Предложи субботу и подтверди встречу в 11:00.",
+    "opening": "Guten Tag! Können Sie die Wohnung am Freitag um 17 Uhr besichtigen?",
+    "result": "Просмотр назначен на субботу в 11:00. Хозяйка будет ждать перед домом.",
+    "steps": [
+      {
+        "prompt": "Вежливо откажись от пятницы и предложи субботу.",
+        "sample": "Am Freitag kann ich leider nicht. Wäre Samstag möglich?",
+        "repair": "Freitag wäre mein Vorschlag. Welcher andere Tag passt Ihnen?",
+        "reply": "Samstag geht auch. Passt es Ihnen um elf Uhr?",
+        "alternatives": [
+          "Leider muss ich am Freitag arbeiten. Können wir uns am Samstag treffen?"
+        ]
+      },
+      {
+        "prompt": "Подтверди, что суббота в 11:00 тебе подходит.",
+        "sample": "Ja, Samstag um elf Uhr passt mir gut.",
+        "repair": "Passt Ihnen Samstag um elf Uhr?",
+        "reply": "Prima. Ich warte am Samstag um elf vor dem Haus.",
+        "alternatives": [
+          "Samstag um elf passt. Vielen Dank!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hotel",
+    "level": "A2",
+    "title": "Обменять номер",
+    "partner": "Администратор отеля",
+    "goal": "В номере шумно. Договорись переехать в тихий номер сегодня после 14:00.",
+    "opening": "Guten Tag, hier ist die Rezeption. Was kann ich für Sie tun?",
+    "result": "Тихий номер за тобой. После 14:00 можно забрать ключ на стойке регистрации.",
+    "steps": [
+      {
+        "prompt": "Объясни, что в номере слишком шумно, и попроси более тихий.",
+        "sample": "Mein Zimmer ist zu laut. Könnte ich ein ruhigeres Zimmer bekommen?",
+        "repair": "Was ist das Problem mit Ihrem Zimmer und was wünschen Sie sich?",
+        "reply": "Ein ruhiges Zimmer zum Hof ist heute ab 14 Uhr frei. Möchten Sie wechseln?",
+        "alternatives": [
+          "Es ist sehr laut in meinem Zimmer. Haben Sie ein ruhigeres Zimmer?"
+        ]
+      },
+      {
+        "prompt": "Согласись на переезд и скажи, что заберёшь ключ после 14:00.",
+        "sample": "Ja, gern. Ich hole den Schlüssel nach 14 Uhr ab.",
+        "repair": "Ein Wechsel ist möglich. Wann können Sie den Schlüssel abholen?",
+        "reply": "Sehr gern. Ich lege den Schlüssel für Sie an der Rezeption bereit.",
+        "alternatives": [
+          "Das passt. Ich komme nach 14 Uhr zur Rezeption, um den Schlüssel zu holen."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "return",
+    "level": "B1",
+    "title": "Вернуть покупку",
+    "partner": "Сотрудник магазина",
+    "goal": "Купленный вчера чайник не включается. Попроси вернуть деньги и договорись показать чек.",
+    "opening": "Guten Tag. Was kann ich für Sie tun?",
+    "result": "Магазин согласился вернуть деньги после проверки чека.",
+    "steps": [
+      {
+        "prompt": "Объясни, когда ты купил чайник и что с ним случилось.",
+        "sample": "Ich habe den Wasserkocher gestern gekauft, aber er lässt sich nicht einschalten.",
+        "repair": "Wann haben Sie den Wasserkocher gekauft und was funktioniert daran nicht?",
+        "reply": "Das tut mir leid. Möchten Sie ein Ersatzgerät oder Ihr Geld zurück?",
+        "alternatives": [
+          "Der Wasserkocher, den ich gestern hier gekauft habe, geht nicht an."
+        ]
+      },
+      {
+        "prompt": "Вежливо откажись от замены, попроси вернуть деньги и скажи, что у тебя есть чек.",
+        "sample": "Vielen Dank, aber ich hätte lieber mein Geld zurück. Den Kassenbon habe ich dabei.",
+        "repair": "Welche Lösung möchten Sie, und haben Sie den Kassenbon dabei?",
+        "reply": "Dann erstatte ich Ihnen den Kaufpreis. Zeigen Sie mir bitte kurz den Kassenbon.",
+        "alternatives": [
+          "Ich möchte das Gerät lieber zurückgeben und den Kaufpreis erstattet bekommen. Hier ist der Kassenbon."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "repair",
+    "level": "B1",
+    "title": "Вызвать мастера",
+    "partner": "Диспетчер управляющей компании",
+    "goal": "Отопление не работает с воскресенья. Договорись о визите мастера на вторник после 16:00.",
+    "opening": "Hausverwaltung, guten Tag. Wie kann ich Ihnen helfen?",
+    "result": "Мастер придёт во вторник в 17:00.",
+    "steps": [
+      {
+        "prompt": "Объясни, с какого дня не работает отопление, и попроси прислать мастера.",
+        "sample": "Seit Sonntag funktioniert die Heizung nicht mehr. Könnten Sie jemanden zur Reparatur schicken?",
+        "repair": "Seit wann besteht das Problem, und wobei kann ich Ihnen helfen?",
+        "reply": "Der Techniker könnte am Dienstag um neun Uhr vorbeikommen. Passt Ihnen das?",
+        "alternatives": [
+          "Die Heizung ist seit Sonntag kaputt. Können Sie bitte einen Techniker schicken?"
+        ]
+      },
+      {
+        "prompt": "Отклони утреннее время и предложи вторник после 16:00.",
+        "sample": "Um neun bin ich nicht zu Hause. Könnte der Techniker am Dienstag nach 16 Uhr kommen?",
+        "repair": "Dienstag um neun wäre frei. Wann wären Sie zu Hause?",
+        "reply": "Er könnte am Dienstag um 17 Uhr kommen. Soll ich den Termin eintragen?",
+        "alternatives": [
+          "Am Dienstag kann ich erst nach 16 Uhr. Wäre ein späterer Termin möglich?"
+        ]
+      },
+      {
+        "prompt": "Подтверди предложенные день и время.",
+        "sample": "Ja, Dienstag um 17 Uhr passt. Bitte tragen Sie den Termin ein.",
+        "repair": "Soll ich Dienstag um 17 Uhr für Sie buchen?",
+        "reply": "Der Termin ist eingetragen. Der Techniker kommt am Dienstag um 17 Uhr.",
+        "alternatives": [
+          "Dienstag um 17 Uhr passt mir gut. Vielen Dank!"
+        ]
+      }
+    ]
+  }
+]

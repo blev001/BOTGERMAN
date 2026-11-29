@@ -3,6 +3,7 @@ import {ApiError,foodRewards,request,type FoodBoost,type StudyProgress} from "./
 import {HorseMotion} from "./motion";
 import {playCue,speakGerman} from "./retro-audio";
 import {levels,previewAnswer,previewCatalog,previewStart,type Catalog,type Difficulty,type Lesson,type Level,type Mode,type StudyReward} from "./study-data";
+import {StudyDialogues} from "./study-dialogues";
 import {telegram} from "./telegram-host";
 import {VoiceMessage} from "./voice-message";
 
@@ -11,6 +12,7 @@ const levelLabels:Record<Level,string>={A1:"Основы",A2:"Повседнев
 const cardLabels={choice:"Понять смысл",type:"Ответить по-немецки",dictation:"Диктант",order:"Собрать фразу"};
 type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;skin?:string;foodBoost?:FoodBoost;onFinish:(lesson:Lesson)=>StudyReward|void};
 export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Props) {
+  const [dialoguesOpen,setDialoguesOpen]=useState(false);
   const [lesson,setLesson]=useState<Lesson|null>(null);
   const [resume,setResume]=useState<Lesson|null>(null);
   const [catalog,setCatalog]=useState(()=>previewCatalog(progress));
@@ -143,6 +145,7 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
     ?group?.weeks.find(unit=>unit.lessons.some(item=>!completed.has(item.id))||!catalog.exams[level]?.includes(unit.number))?.number
     :week;
   const boostLabel=foodBoost&&`Рост ×${foodRewards[foodBoost.food].multiplier} · осталось занятий: ${foodBoost.uses}`;
+  if(dialoguesOpen)return <StudyDialogues live={live} initialLevel={level} guided={difficulty==="guided"} onBack={()=>setDialoguesOpen(false)}/>;
   if(!lesson)return <section className="page-panel study-page" ref={section}>
     <div className="textbook-hero">
       <div><span className="textbook-tag">DEUTSCH</span><h2>Учебник</h2><p>{progress.completed} из {progress.total} уроков</p></div>
@@ -170,6 +173,10 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish}:Pro
       <button className="soft-action" disabled={loading} onClick={()=>resume?(resetView(),setLesson(resume)):void start("course")}>{resume?"Вернуться к занятию":`Продолжить ${level}`}</button>
       <button className="soft-action" disabled={loading||(live&&progress.due===0)} onClick={()=>void start("review")}>Повторение{progress.due?" · "+progress.due:""}</button>
     </div>
+    <button type="button" className="week-title practice-entry" onClick={()=>setDialoguesOpen(true)}>
+      <span><strong>Переписки</strong><small>Договорись о встрече, сделай заказ или реши проблему</small></span>
+      <span aria-hidden="true">›</span>
+    </button>
     {boostLabel&&<p className="growth-bonus">{boostLabel}</p>}
     <div className="textbook-weeks">
       {group?.weeks.map(unit=>{

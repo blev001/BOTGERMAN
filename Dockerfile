@@ -3,7 +3,7 @@ WORKDIR /frontend
 COPY miniapp/package.json miniapp/package-lock.json ./
 RUN npm ci
 COPY miniapp ./
-COPY app/blankets.json app/reward_catalog.json /app/
+COPY app/blankets.json app/reward_catalog.json app/study_dialogues.json /app/
 RUN npm run check && npm run build
 
 FROM python:3.12-slim
