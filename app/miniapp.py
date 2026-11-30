@@ -542,7 +542,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             return rejection
         assert user is not None
         telegram_id = user["id"]
-        completed = await database.done_lesson_ids(telegram_id, include_skipped=False)
+        completed = await database.done_lesson_ids(telegram_id, include_skipped=False, expand_legacy=False)
         unlocked = unlocked_pictures(completed)
         headers = {"Cache-Control": "no-store"}
         if request.method == "GET":

@@ -226,6 +226,35 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
         progress = await self.client.get("/api/game", headers=auth)
         self.assertEqual((await progress.json())["study"]["practice"]["pictures"], 1)
 
+    async def test_picture_cards_use_exact_word_forms_and_actual_lesson_ids(self):
+        from app.db import Database
+
+        endpoint = "/api/study/pictures"
+        auth = self.auth(11)
+        db = Database(Path(self.directory.name) / "test.db")
+        await db.connect()
+        try:
+            await db.create_user(11, "Lena")
+            await db.save_lesson_result(11, "l03a", 5, 5)  # Eier
+            await db.save_lesson_result(11, "l20a", 5, 5)  # Äpfel
+            await db.save_lesson_result(11, "l04", 4, 4)  # Not the newer l04b, which uses Zug.
+            self.assertIn("l04b", await db.done_lesson_ids(11))
+
+            deck = await self.client.get(endpoint, headers=auth)
+            ids = {card["id"] for card in (await deck.json())["cards"]}
+            self.assertIn("w04", ids)  # Wasser in l20a
+            self.assertTrue(ids.isdisjoint({"w08", "w09", "w29"}))
+            blocked = await self.client.post(f"{endpoint}/w08", headers=auth, json={"answer": "Ei"})
+            self.assertEqual(blocked.status, 404)
+
+            await db.save_lesson_result(11, "l20", 4, 4)  # The old vocabulary lists Ei and Apfel.
+            deck = await self.client.get(endpoint, headers=auth)
+            ids = {card["id"] for card in (await deck.json())["cards"]}
+            self.assertTrue({"w08", "w09"} <= ids)
+            self.assertNotIn("w29", ids)
+        finally:
+            await db.close()
+
     async def test_speech_returns_audio_only_to_signed_sessions(self):
         from unittest.mock import patch
 
