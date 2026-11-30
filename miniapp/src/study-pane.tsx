@@ -6,24 +6,29 @@ import {levels,previewAnswer,previewCatalog,previewStart,type Catalog,type Diffi
 import {StudyDialogues} from "./study-dialogues";
 import {StudyPictures} from "./study-pictures";
 import {StudyTheory} from "./study-theory";
+import {StudyDifficulty,StudyHome} from "./study-home";
 import {telegram} from "./telegram-host";
 import {VoiceMessage} from "./voice-message";
 import type {PracticeMode} from "./catalog";
 
 type Response={study:Lesson|null};
+type StudyPanel="modes"|"course"|"theory"|"dialogues"|"pictures";
+const difficultyKey="brezel-study-difficulty";
+function savedDifficulty():Difficulty {
+  try{return localStorage.getItem(difficultyKey)==="independent"?"independent":"guided";}
+  catch{return "guided";}
+}
 const levelLabels:Record<Level,string>={A1:"Основы",A2:"Повседневность",B1:"Общение"};
 const cardLabels={choice:"Понять смысл",type:"Ответить по-немецки",dictation:"Диктант",order:"Собрать фразу"};
-type Props={live:boolean;progress:StudyProgress;pet:number|null;growth:number;skin?:string;foodBoost?:FoodBoost;onFinish:(lesson:Lesson)=>StudyReward|void;onPractice:(mode:PracticeMode,unit?:string)=>void};
-export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish,onPractice}:Props) {
-  const [dialoguesOpen,setDialoguesOpen]=useState(false);
-  const [theoryOpen,setTheoryOpen]=useState(false);
-  const [picturesOpen,setPicturesOpen]=useState(false);
+type Props={live:boolean;progress:StudyProgress;studyDays:number;pet:number|null;growth:number;skin?:string;foodBoost?:FoodBoost;onFinish:(lesson:Lesson)=>StudyReward|void;onPractice:(mode:PracticeMode,unit?:string)=>void};
+export function StudyPane({live,progress,studyDays,pet,growth,skin,foodBoost,onFinish,onPractice}:Props) {
+  const [panel,setPanel]=useState<StudyPanel>("modes");
   const [lesson,setLesson]=useState<Lesson|null>(null);
   const [resume,setResume]=useState<Lesson|null>(null);
   const [catalog,setCatalog]=useState(()=>previewCatalog(progress));
   const initial=levels.find(candidate=>candidate===progress.level)??"A1";
   const [level,setLevel]=useState<Level>(initial);
-  const [difficulty,setDifficulty]=useState<Difficulty>("guided");
+  const [difficulty,setDifficulty]=useState<Difficulty>(savedDifficulty);
   const [week,setWeek]=useState<number|null>();
   const [loading,setLoading]=useState(live);
   const [error,setError]=useState("");
@@ -39,7 +44,6 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish,onPr
   const [practiceError,setPracticeError]=useState("");
   const busy=useRef(false);
   const section=useRef<HTMLElement>(null);
-  const theoryEntry=useRef<HTMLButtonElement>(null);
   const answerInput=useRef<HTMLInputElement>(null);
   const refreshCatalog=()=>request<Catalog>("/api/study?catalog=1").then(setCatalog).catch(()=>{});
 
@@ -52,7 +56,20 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish,onPr
     return()=>{active=false;};
   },[live]);
   useEffect(()=>{if(!live)setCatalog(previewCatalog(progress));},[live,progress]);
-  useEffect(()=>{section.current?.scrollIntoView({block:"start"});},[lesson?.id,showFeedback]);
+  useEffect(()=>{section.current?.scrollIntoView({block:"start"});},[lesson?.id,showFeedback,panel]);
+  function chooseDifficulty(value:Difficulty){
+    setDifficulty(value);
+    try{localStorage.setItem(difficultyKey,value);}
+    catch{ /* The choice still applies in this visit. */ }
+  }
+  function openPanel(next:StudyPanel){
+    setPanel(next);
+    requestAnimationFrame(()=>section.current?.focus({preventScroll:true}));
+  }
+  function resumeLesson(){
+    if(!resume)return;
+    resetView();setLesson(resume);
+  }
   function resetView(){
     setShowFeedback(false);setAnswer("");setChosen([]);setChoice(null);setKeyboard(false);setHint(false);setIntroRead(false);setShowGuide(false);setError("");
     setPracticeOpen(false);setPracticeError("");
@@ -152,56 +169,31 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish,onPr
     ?group?.weeks.find(unit=>unit.lessons.some(item=>!completed.has(item.id))||!catalog.exams[level]?.includes(unit.number))?.number
     :week;
   const boostLabel=foodBoost&&`Рост ×${foodRewards[foodBoost.food].multiplier} · осталось занятий: ${foodBoost.uses}`;
-  if(theoryOpen)return <StudyTheory onBack={()=>{
-    setTheoryOpen(false);
-    requestAnimationFrame(()=>theoryEntry.current?.focus());
-  }}/>;
-  if(dialoguesOpen)return <StudyDialogues live={live} initialLevel={level} guided={difficulty==="guided"} onBack={()=>setDialoguesOpen(false)} onComplete={id=>onPractice("dialogues",id)}/>;
-  if(picturesOpen)return <StudyPictures live={live} completed={catalog.completed} onBack={()=>setPicturesOpen(false)} onCorrect={id=>onPractice("pictures",id)}/>;
-  if(!lesson)return <section className="page-panel study-page" ref={section}>
-    <div className="textbook-hero">
-      <div><span className="textbook-tag">DEUTSCH</span><h2>Учебник</h2><p>{progress.completed} из {progress.total} уроков</p></div>
-      <span className="book-icon" aria-hidden="true"><i/><i/><i/></span>
-      <progress value={progress.completed} max={progress.total} aria-label="Прогресс учебника"/>
-    </div>
-    <button type="button" className="week-title theory-entry" ref={theoryEntry} onClick={()=>setTheoryOpen(true)}>
-      <span className="theory-entry-icon" aria-hidden="true">Aa</span>
-      <span><strong>Теория</strong><small>Правила, примеры и схемы A1–B1</small></span>
-      <b aria-hidden="true">›</b>
-    </button>
+  if(panel==="theory")return <StudyTheory onBack={()=>openPanel("modes")}/>;
+  if(panel==="dialogues")return <StudyDialogues live={live} initialLevel={level} guided={difficulty==="guided"} onBack={()=>openPanel("modes")} onComplete={id=>onPractice("dialogues",id)}/>;
+  if(panel==="pictures")return <StudyPictures live={live} completed={catalog.completed} onBack={()=>openPanel("modes")} onCorrect={id=>onPractice("pictures",id)}/>;
+  if(!lesson&&panel==="modes")return <section className="page-panel study-page study-home" ref={section} tabIndex={-1}>
     {error&&<p role="alert">{error}</p>}
-    <div className="daily-study">
-      <button className="primary-action" disabled={loading||progress.dailyComplete} onClick={()=>void start("daily")}>
-        {progress.dailyComplete?"На сегодня готово":"Занятие на сегодня"}
-      </button>
-      <small>{progress.dailyComplete?"Новая цель появится завтра.":progress.due>0&&!progress.dailyReviewDone?"Короткое повторение, затем урок. В конце — угощение.":"Выполни цель дня, чтобы заработать угощение."}</small>
+    <StudyHome progress={progress} studyDays={studyDays} resume={resume} live={live} loading={loading} difficulty={difficulty} chooseDifficulty={chooseDifficulty}
+      daily={()=>void start("daily")} resumeLesson={resumeLesson} openCourse={()=>openPanel("course")}
+      review={()=>void start("review")} pictures={()=>openPanel("pictures")} dialogues={()=>openPanel("dialogues")} theory={()=>openPanel("theory")}/>
+  </section>;
+  if(!lesson)return <section className="page-panel study-page study-course" ref={section} tabIndex={-1}>
+    <button type="button" className="textbook-back soft-action" onClick={()=>openPanel("modes")}>‹ К режимам</button>
+    <div className="study-course-intro">
+      <h2>Курс A1–B1</h2>
+      <p>В каждой неделе шесть уроков и зачёт. За каждые три впервые пройденных урока получишь сено.</p>
+      <p>После последнего урока недели можно попробовать голосовое задание. Три успешных ответа открывают попону «Звуковая волна».</p>
     </div>
-    <div className="study-levels" aria-label="Уровень немецкого">{levels.map(key=><button className="soft-action" key={key} aria-pressed={level===key} onClick={()=>{setLevel(key);setWeek(undefined);}}>
-      <strong>{key}</strong><small>{levelLabels[key]}</small><small>{group?.level===key?group.weeks.flatMap(item=>item.lessons).filter(item=>completed.has(item.id)).length:progress.levels[key]??0}/72</small>
+    {error&&<p role="alert">{error}</p>}
+    <div className="study-levels" role="group" aria-label="Уровень немецкого">{levels.map(key=><button type="button" className="soft-action" key={key}
+      aria-pressed={level===key} onClick={()=>{setLevel(key);setWeek(undefined);}}>
+      <strong>{key}</strong><small>{levelLabels[key]}</small><small>{progress.levels[key]??0}/72</small>
     </button>)}</div>
-    <div className="study-mode"><strong>Режим занятия</strong>
-      <div className="segmented" aria-label="Режим занятия">
-        <button aria-pressed={difficulty==="guided"} onClick={()=>setDifficulty("guided")}>С подсказками</button>
-        <button aria-pressed={difficulty==="independent"} onClick={()=>setDifficulty("independent")}>Самостоятельно</button>
-      </div>
-      <small>{difficulty==="guided"?"Сначала разберём ситуацию, правило и примеры с переводом. Во время задания можно открыть подсказку или вернуться к объяснению.":"Попробуй выполнить задания своими силами. После ответа появятся образец и пояснение."}</small>
-    </div>
-    <button className="soft-action" disabled={loading} onClick={()=>resume?(resetView(),setLesson(resume)):void start("course")}>{resume?"Вернуться к занятию":`Продолжить ${level}`}</button>
-    <section className="textbook-week" aria-label="Повторение">
-      <button type="button" className="week-title practice-entry" disabled={loading||(live&&progress.due===0)} onClick={()=>void start("review")}>
-        <span><strong>Повторение{progress.due?" · "+progress.due:""}</strong><small>Задания, которые пора вспомнить</small></span>
-        <span aria-hidden="true">›</span>
-      </button>
-      <button type="button" className="week-title practice-entry" onClick={()=>setPicturesOpen(true)}>
-        <span><strong>Слова по картинкам</strong><small>Узнано разных слов: {progress.practice?.pictures??0}</small></span>
-        <span aria-hidden="true">›</span>
-      </button>
-    </section>
-    <button type="button" className="week-title practice-entry" onClick={()=>setDialoguesOpen(true)}>
-      <span><strong>Переписки</strong><small>Договорись о встрече, сделай заказ или реши проблему</small></span>
-      <span aria-hidden="true">›</span>
-    </button>
+    <StudyDifficulty value={difficulty} onChange={chooseDifficulty}/>
     {boostLabel&&<p className="growth-bonus">{boostLabel}</p>}
+    <button type="button" className="primary-action" disabled={loading} onClick={()=>void start("course")}>Продолжить {level}</button>
+    <h3>Темы и зачёты</h3>
     <div className="textbook-weeks">
       {group?.weeks.map(unit=>{
         const done=unit.lessons.filter(item=>completed.has(item.id)).length;
@@ -222,7 +214,7 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish,onPr
     </div>
   </section>;
   return <section className="page-panel study-page" ref={section}>
-    <button className="textbook-back soft-action" onClick={()=>{resetView();setLesson(null);}}>‹ К учебнику</button>
+    <button className="textbook-back soft-action" onClick={()=>{resetView();setLesson(null);}}>{panel==="course"?"‹ К курсу":"‹ К режимам"}</button>
     <div className="section-kicker">{lesson.level} · {lesson.kind==="exam"?"ЗАЧЁТ":lesson.kind==="review"?"ПОВТОРЕНИЕ":"ТРЕНИРОВКА"}</div>
     <h2>{lesson.title}</h2>
     <progress value={lesson.position} max={lesson.total} aria-label="Прогресс занятия"/>
@@ -334,9 +326,9 @@ export function StudyPane({live,progress,pet,growth,skin,foodBoost,onFinish,onPr
         </>}
       </section>}
       {lesson.passed?<button className="primary-action" disabled={loading} onClick={()=>{
-        if(lesson.daily&&lesson.dailyLast){resetView();setLesson(null);return;}
+        if((lesson.daily&&lesson.dailyLast)||(!lesson.daily&&lesson.kind==="review")){resetView();setLesson(null);return;}
         void start(lesson.daily?"daily":"course",undefined,undefined,lesson.daily?level:lesson.level as Level,lesson.difficulty);
-      }}>{lesson.daily?(lesson.dailyLast?"Готово на сегодня":"Начать урок дня"):"Следующее занятие"}</button>:
+      }}>{lesson.daily?(lesson.dailyLast?"Готово на сегодня":"Начать урок дня"):lesson.kind==="review"?"К режимам":"Следующее занятие"}</button>:
         <button className="primary-action" disabled={loading} onClick={()=>void start(lesson.daily?"daily":lesson.kind,lesson.lessonId??undefined,lesson.week??undefined,lesson.daily?level:lesson.level as Level,lesson.difficulty)}>Повторить это занятие</button>}
     </div>}
   </section>;

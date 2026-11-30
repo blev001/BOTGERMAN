@@ -33,8 +33,6 @@ html,body{background:#463077;color:var(--ink)}
 .primary-action small{color:inherit;opacity:.86}
 .next-reward{display:grid;gap:3px;margin:0;padding:9px 12px;background:var(--tile);border-radius:12px;color:var(--muted);font-size:12px;line-height:1.4}
 .next-reward strong{color:var(--ink);font-size:13px}
-.daily-study{display:grid;gap:6px;color:var(--muted)}
-.daily-study small{font-size:12px}
 .celebration{max-height:min(76dvh,600px);overflow:auto;text-align:center}
 .celebration ul{width:100%;box-sizing:border-box;display:grid;gap:6px;margin:2px 0;padding:0;list-style:none;text-align:left}
 .celebration li{padding:8px 12px;border-radius:9px;background:var(--tile);color:var(--ink);font-size:13px;font-weight:750}
@@ -142,21 +140,10 @@ html,body{background:#463077;color:var(--ink)}
 }
 @keyframes reaction-rise{0%{opacity:0;translate:0 5px;scale:.65}16%,71%{opacity:1;scale:1}100%{opacity:0;translate:0 -14px}}
 @keyframes reaction-in{from{opacity:0;translate:0 6px;scale:.95}to{opacity:1;translate:0 0;scale:1}}
-.textbook-hero{
-  display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;
-  border:2px solid #cab3f3;border-bottom-width:5px;border-radius:23px;padding:15px;
-  background:linear-gradient(132deg,var(--sky),var(--paper-edge) 74%);color:var(--ink);
-}
-.textbook-hero p{margin:5px 0 0;font-size:13px;font-weight:850}
-.textbook-tag{display:inline-block;border-radius:6px;padding:2px 6px;background:var(--lemon);color:#594381;font-size:10px;font-weight:950;letter-spacing:.1em}
-.textbook-hero progress{grid-column:1/-1}
-.book-icon{position:relative;display:grid;gap:5px;width:46px;padding:12px 7px 10px 13px;margin-right:7px;background:var(--coral);border:3px solid #8957c5;border-radius:7px 12px 9px 7px;box-shadow:5px 5px 0 #976dd46f;rotate:9deg}
-.book-icon::before{content:"";position:absolute;height:100%;top:0;left:6px;border-left:2px solid #955bb9}
-.book-icon i{height:4px;width:76%;background:#fff1f4;border-radius:2px}
 .study-levels{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .study-levels button{display:grid;justify-items:start;gap:3px;padding:8px 6px}
 .study-levels strong{font-size:20px;line-height:1.04}.study-levels small{font-size:10px}
-.study-mode{display:grid;gap:5px}.study-mode small,.card-status,.lesson-entry small{color:var(--muted)}
+.card-status,.lesson-entry small{color:var(--muted)}
 .textbook-weeks{display:grid;gap:8px}.textbook-week{background:var(--tile);border:1px solid var(--stroke);border-radius:15px;overflow:hidden}
 .week-title,.lesson-entry{width:100%;min-width:0;display:flex;align-items:center;gap:8px;border:0;text-align:left;color:var(--ink);background:transparent;padding:9px;font-weight:900}
 .week-title[aria-expanded=true]{background:var(--paper-edge)}
@@ -254,7 +241,6 @@ html,body{background:#463077;color:var(--ink)}
 .collection-origin{display:grid;gap:2px;margin:3px 0 0;padding-top:5px;border-top:1px solid var(--stroke);color:var(--muted);font-size:11px;line-height:1.35}
 .collection-origin b{color:var(--ink);font-weight:800}
 
-.practice-entry{background:var(--tile);border:1px solid var(--stroke);border-radius:15px}
 .practice-chat{display:grid;gap:8px;min-height:0;max-height:min(38dvh,360px);overflow-y:auto;overscroll-behavior:contain;margin:0;padding:10px;list-style:none;background:var(--tile);border:1px solid var(--stroke);border-radius:18px}
 .practice-exchange{display:grid;gap:8px}
 .practice-message{max-width:88%;width:fit-content;margin:0;padding:9px 12px;border-radius:12px 12px 12px 4px;background:var(--sky);color:var(--ink);overflow-wrap:anywhere}

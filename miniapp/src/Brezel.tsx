@@ -146,7 +146,7 @@ export default function Brezel() {
             </figure>
             <button className="primary-action" disabled={opening!==null} onClick={()=>void hatch(egg)}>{opening===egg?"Скорлупа трещит…":"Открыть яйцо"}</button>
           </>)}
-          {data&&view==="Учебник"&&<StudyPane live={session.live} progress={data.study} pet={current} growth={growth} skin={current===null?undefined:data.game.skins[current]} foodBoost={foodBoost}
+          {data&&view==="Учебник"&&<StudyPane live={session.live} progress={data.study} studyDays={data.game.foodStudyDays??0} pet={current} growth={growth} skin={current===null?undefined:data.game.skins[current]} foodBoost={foodBoost}
             onPractice={session.practiceChanged}
             onFinish={lesson=>{
               const reward=session.live?lesson.reward:session.completeDemo(lesson,previewCatalog(data.study).completed);

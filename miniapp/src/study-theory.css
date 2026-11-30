@@ -1,6 +1,3 @@
-.theory-entry{border:1px solid var(--stroke);border-radius:15px;background:var(--sky);min-height:58px}
-.theory-entry .theory-entry-icon{display:grid;place-items:center;flex:0 0 37px;min-height:37px;border-radius:9px;background:var(--tile);font-size:17px}
-.theory-entry small{color:var(--muted)}
 .theory-page{gap:14px}
 .theory-page h2,.theory-page h3,.theory-page p{margin:0}
 .theory-page h2{overflow-wrap:anywhere}
