@@ -17,7 +17,7 @@
 .phone-preview .english input{flex:1;min-width:0;font-size:16px}
 .phone-preview .english progress{width:100%}
 .phone-preview .english :is(p,h2,h3){margin:0}
-.phone-preview .english [role=status]{background:#ffead5;color:#752a1a;padding:12px;border-radius:12px}
+.phone-preview .english p[role=status]{background:#ffead5;color:#752a1a;padding:12px;border-radius:12px}
 .sea-effects{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;--burst:#e8ffff}
 .sea-effects>*{position:absolute;filter:drop-shadow(0 2px 3px #01194577)}
 .sea-effects span{font-size:clamp(34px,10vw,50px);animation:sea-arrive 2.8s both}
@@ -105,3 +105,12 @@
 .phone-preview .english .ocean-guide p{padding:0}
 .phone-preview .english .ocean-guide button{margin:8px 6px 0 0;padding:7px 10px}
 .phone-preview .english details .ocean-guide{padding:8px}
+@media(prefers-reduced-motion:no-preference){
+ .english .study-pet .ocean-pet{animation:fish-cheer .85s ease-in-out}
+}
+@keyframes fish-cheer{
+ 25%{transform:translateY(-9px) rotate(-16deg) scale(1.12)}
+ 50%{transform:translateY(2px) rotate(9deg)}
+ 75%{transform:translateY(-5px) rotate(-8deg)}
+}
+.english .study-pet{width:76px;height:76px}

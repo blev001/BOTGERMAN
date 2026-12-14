@@ -5,7 +5,9 @@ import {request,type Sea} from "./game-client";
 import {VoiceMessage} from "./voice-message";
 import {ModeCard,StudyHome,TextbookWeeks,StudyDifficulty} from "./study-home";
 import {playCue,speakEnglish as hear,stopSpeech} from "./retro-audio";
-import type {Apply} from "./market";
+import {StudyMark} from "./study-celebration";
+import {lifeIndex} from "./growth";
+import {Fish,type Apply} from "./market";
 
 const names={lesson:"Урок",review:"Повторение",errors:"Разбор ошибок",words:"Мои слова",pictures:"Слова по картинкам",dialogue:"Переписки",listening:"На слух",theory:"Теория",exam:"Зачёт",meeting:"Вести встречу",repeat:"Произношение",phrase:"Как сказать",chat:"Разговор с рыбкой"};
 type Mode=keyof typeof names;
@@ -33,6 +35,7 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  const due=Object.entries(sea.reviews??{}).filter(([,r])=>r.due<=today).map(([id])=>Number(id));
  const [i,choose]=useState(next),[mode,open]=useState<Mode|undefined>(initial);
  const [order,reorder]=useState<number[]>([]);
+ const [feedback,showFeedback]=useState(false);
  const [intro,setIntro]=useState(false);
  const [step,setStep]=useState(0),[mistakes,mark]=useState<number[]>(sea.errors??[]),[text,write]=useState(""),[busy,setBusy]=useState(false);
  const [info,setInfo]=useState(""),[coach,reply]=useState<Tutor>(),[difficulty,setGuide]=useState<"guided"|"independent">(()=>{try{return localStorage.getItem("brezel-study-difficulty")==="independent"?"independent":"guided"}catch{return "guided"}});
@@ -41,7 +44,7 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  const pool=Array.from({length:course.length},(_,n)=>n);
  const random=(ids:number[])=>ids[Math.floor(Math.random()*ids.length)]??0;
  function start(m?:Mode,n=next){
-   setIntro(m==="lesson"&&difficulty==="guided");
+   showFeedback(false);setIntro(m==="lesson"&&difficulty==="guided");
    reorder([]);setStep(0);setInfo("");write("");reply(undefined);add(0);choose(n);open(m);pass(false);shuffle(Math.floor(Math.random()*64));
  }
 
@@ -59,6 +62,10 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
    }catch(e){setInfo((e as Error).message);return false}finally{setBusy(false)}
  }
  const [award,reward]=useState(0);
+ const total=exam?8:difficulty==="guided"&&["lesson","review","errors"].includes(mode??"")?3:2;
+ function correct(){
+   playCue("correct");write("");setInfo("");showFeedback(true);
+ }
  async function answer(value:string){
    if(busy||!mode||ok)return;
    if(normalize(value)!==normalize(step===0||exam?card.word:full)){
@@ -67,8 +74,8 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
      }
      setInfo(card.hint+" Попробуй ещё раз.");playCue("retry");return;
    }
-   playCue("correct");write("");setInfo("");
-   if(step<(exam?7:difficulty==="guided"&&["lesson","review","errors"].includes(mode)?2:1)){setStep(s=>s+1);return}
+   if(step+1<total){correct();return}
+   write("");setInfo("");
    setBusy(true);
    const result=await apply({op:"ocean",action:{op:"learn",lesson:i,mode,answers:exam?course.slice(i-7,i+1).map(c=>c.word):[card.word,full]}});
    setBusy(false);
@@ -101,9 +108,9 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  }
  useEffect(()=>{
    document.querySelector(".phone-scroll")?.scrollTo(0,0);
-   if(mode==="pictures"&&step===1&&!ok)hear(visuals[visual][1]);
+   if(mode==="pictures"&&step===0&&feedback)hear(visuals[visual][1]);
    return stopSpeech;
- },[panel,mode,i,step,ok,intro]);
+ },[panel,mode,i,step,ok,intro,feedback]);
  useEffect(()=>{
    if(mode==="lesson"){
     unfinished=ok?undefined:{i,step,difficulty,intro};
@@ -171,7 +178,17 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
   {guideCard}
   <button className="primary-action" onClick={()=>setIntro(false)}>К заданиям</button>
  </section>;
- const total=exam?8:difficulty==="guided"&&["lesson","review","errors"].includes(mode)?3:2;
+ const picture=mode==="pictures"&&step===0;
+ const sample=picture?visuals[visual][1]:full;
+ const reaction=<div className="lesson-feedback lesson-feedback-enter" data-correct="true" role="status">
+  <div className="study-reaction">
+   {sea.active!==null&&<div className="study-pet"><Fish id={sea.active} age={lifeIndex(sea.growth[sea.active])}/></div>}
+   <StudyMark kind="correct"/><strong>Верно!</strong>
+  </div>
+  <div><small>Подходящий ответ</small><p lang="en">{sample}</p><p>{picture?visuals[visual][2]:card.ru}</p></div>
+  {!picture&&<div><small>Почему так</small><p>{card.hint}</p></div>}
+  <button onClick={()=>hear(sample)}>▶ Слушать</button>
+ </div>;
  return <section className="page-panel study-page english">
  {back}
  {mode==="theory"||mode==="words"?<>
@@ -179,8 +196,8 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  <input type="search" aria-label="Поиск по фразам" placeholder="Тема, слово или перевод" value={query} onChange={e=>search(e.target.value)}/>
  {!list.length&&<p>{query?"Ничего не найдено.":"Нажми «☆ В мои слова» в уроке или справочнике. Здесь появятся сохранённые фразы."}</p>}
  {list.map(k=><details key={k}><summary>{level(k)} · {mode==="words"?sentence(k):course[k].title}</summary>{mode!=="words"&&<p>{sentence(k)}</p>}<p>{course[k].ru}</p><p>{course[k].hint}</p><p>{course[k].example.en} · {course[k].example.ru}</p><button onClick={()=>hear(sentence(k))}>▶ Слушать</button>{bookmark(k)}<button onClick={()=>{origin(mode);start("review",k)}}>Повторить</button></details>)}
- </>:ok?<><h2>{exam?"Зачёт сдан":"Готово!"}</h2>{award>0&&<p className="growth-bonus">🥨 +{award} BC</p>}<p>{full}</p><p>{card.ru}</p><p>{card.hint}</p>
- <button onClick={()=>hear(full)}>▶ Слушать</button><button onClick={()=>start("repeat",idx)}>Произнести фразу</button>
+ </>:ok?<><h2>{exam?"Зачёт сдан":"Готово!"}</h2>{award>0&&<p className="growth-bonus">🥨 +{award} BC</p>}{reaction}
+ <button onClick={()=>start("repeat",idx)}>Произнести фразу</button>
  {bookmark(idx)}
  <button className="primary-action" onClick={()=>{
    if(returnTo){start(returnTo);origin(undefined);return}
@@ -189,7 +206,8 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
    else if(mode==="errors"&&mistakes.length)start(mode,mistakes[0]);
    else if(mode==="review"&&due.length)start(mode,random(due));
    else {start();setDaily(false);if(mode==="lesson"&&!daily){setPanel("course");select(Math.floor(i/32));setWeek(Math.floor(i%32/8)+1)}}
- }}>{mode==="lesson"&&!daily&&sea.done.filter(n=>n>=weekBase&&n<weekBase+8).length===8?"К зачёту недели":"Дальше"}</button></>:<>
+ }}>{mode==="lesson"&&!daily&&sea.done.filter(n=>n>=weekBase&&n<weekBase+8).length===8?"К зачёту недели":"Дальше"}</button></>:feedback?<>{reaction}
+ <button className="primary-action" onClick={()=>{showFeedback(false);setStep(step+1)}}>Дальше</button></>:<>
  <div className="section-kicker">{level(i)} · {names[mode]} {!speak&&" · "+(step+1)+"/"+total}</div>
  <h2>{mode==="pictures"&&!step?"Что на картинке?":mode==="pictures"?"Закрепи рабочую фразу":card.title}</h2>
  {!speak&&<progress value={step+1} max={total}/>}
@@ -197,7 +215,7 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  {mode==="lesson"&&step<2&&<strong>{step===0?"Заполни пропуск":difficulty==="guided"?"Выбери фразу с тем же смыслом":"Напиши фразу по-английски"}</strong>}
  {mode==="pictures"&&step===0?<><div style={{fontSize:88,textAlign:"center"}}>{visuals[visual][0]}</div>
  {[0,1,2].map(j=>(visual+(j+variant)%3)%visuals.length).map(n=><button key={n} onClick={()=>{
-  if(n===visual){setInfo("");setStep(1);playCue("correct")}else {hear(visuals[n][1]);setInfo("Это "+visuals[n][2]+". Попробуй ещё раз.")}
+  if(n===visual){correct()}else {hear(visuals[n][1]);setInfo("Это "+visuals[n][2]+". Попробуй ещё раз.")}
  }}>{visuals[n][1]}</button>)}</>:speak?<>
  {mode==="meeting"&&<><b>Встреча · {Math.min(turns,3)}/3 реплики</b><p>{scenarios[idx%4]}</p><progress value={turns} max={3}/></>}
  <h3>{coach?.reply??(mode==="repeat"?full:mode==="phrase"?"Что хочешь сказать по-английски?":mode==="chat"?"Hi! How was your day?":card.question)}</h3>
