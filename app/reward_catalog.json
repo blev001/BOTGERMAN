@@ -3,7 +3,15 @@
   "locationGoals": {
     "53": {"label": "Узнать 8 разных слов по картинкам и пройти 3 повторения", "practice": {"pictures": 8, "reviews": 3}},
     "54": {"label": "Завершить 4 переписки и пройти 10 повторений", "practice": {"dialogues": 4, "reviews": 10}},
-    "55": {"label": "Узнать 30 разных слов по картинкам, пройти 24 повторения и завершить 5 переписок", "practice": {"pictures": 30, "reviews": 24, "dialogues": 5}}
+    "55": {"label": "Узнать 30 разных слов по картинкам, пройти 24 повторения и завершить 5 переписок", "practice": {"pictures": 30, "reviews": 24, "dialogues": 5}},
+    "56": {"label": "Трижды убрать по три кучки или больше за раз", "metric": "dirtyCleanups", "target": 3, "secret": true},
+    "57": {"label": "Успешно пройти 50 разборов ошибок", "practice": {"errors": 50}},
+    "58": {"label": "Выиграть на колесе фортуны", "secret": true, "wheel": true}
+  },
+  "wheel": {
+    "secretPet": 65,
+    "secretLocation": 58,
+    "prizes": ["horse", "location", "blanket", "potion", "brezels", "secretHorse", "secretLocation"]
   },
   "ordinary": {"count": 30, "firstLesson": 6, "lessonStep": 7, "baseCare": 3, "careStep": 10, "care": [null, ["balls", "поймай мяч"], ["drinks", "напои питомца"], ["cleans", "убери двор"], ["grooms", "расчеши питомца"]]},
   "rare": [
@@ -37,6 +45,12 @@
     {"id": "gypsy-silver", "metric": "pictures", "target": 15, "practice": {"reviews": 12}, "label": "Узнать 15 разных слов по картинкам и пройти 12 повторений"},
     {"id": "noriker", "metric": "pictures", "target": 25, "label": "Узнать 25 разных слов по картинкам"},
     {"id": "akhal", "metric": "pictures", "target": 30, "practice": {"reviews": 25}, "label": "Узнать 30 разных слов по картинкам и пройти 25 повторений"},
-    {"id": "elephant", "metric": "pictures", "target": 50, "practice": {"reviews": 50}, "label": "Узнать 50 разных слов по картинкам и пройти 50 повторений"}
+    {"id": "elephant", "metric": "pictures", "target": 50, "practice": {"reviews": 50}, "label": "Узнать 50 разных слов по картинкам и пройти 50 повторений"},
+    {"id": "dragon", "metric": "careRecoveries", "target": 2, "label": "Дважды вернуть питомца к игре после пропуска ухода", "lessons": 6},
+    {"id": "dinosaur", "metric": "dirtyCleanups", "target": 4, "label": "Четырежды убрать по три кучки или больше за раз", "lessons": 12},
+    {"id": "robot-horse", "metric": "careRecoveries", "target": 3, "label": "Трижды вернуть питомца к игре после пропуска ухода", "lessons": 18},
+    {"id": "rhinoceros", "metric": "errors", "target": 50, "label": "Успешно пройти 50 разборов ошибок"},
+    {"id": "voxel-horse", "wheel": true, "label": "Выиграть яйцо на колесе фортуны"},
+    {"id":"circus-horse","metric":"tricks","target":15,"label":"Выучить все 15 разных трюков с любыми питомцами"}
   ]
 }

@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "three": "^0.160.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

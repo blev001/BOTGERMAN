@@ -8,7 +8,7 @@ declare const __BREZEL_PREVIEW__:boolean;
 const endpoint="/api/study/pictures";
 const previewWords:Record<string,{image:string;de:string;ru:string;lessons:string[]}>=__BREZEL_PREVIEW__?vocabulary:{};
 type Card={id:string;image:string};
-type Feedback={correct:boolean;articleMissing:boolean;answer:string;de:string;ru:string};
+type Feedback={correct:boolean;articleMissing:boolean;answer:string;de:string;ru:string;typo?:boolean};
 type Deck={cards:Card[];voice:boolean};
 type Props={live:boolean;completed:readonly string[];onBack:()=>void;onCorrect:(card:string)=>void};
 
@@ -86,7 +86,7 @@ export function StudyPictures({live,completed,onBack,onCorrect}:Props){
       <progress value={position+1} max={deck.cards.length} aria-label="Номер карточки"/>
       <span className="picture-card-art" role="img" aria-label="Слово на картинке">{card.image}</span>
       {feedback?<div className="lesson-feedback" data-correct={feedback.correct} role="status">
-        <strong>{feedback.articleMissing?"Слово верное. Запомни артикль.":feedback.correct?"Верно!":"Вот ответ"}</strong>
+        <strong>{feedback.typo?"Засчитано с опечаткой":feedback.articleMissing?"Слово верное. Запомни артикль.":feedback.correct?"Верно!":"Вот ответ"}</strong>
         {feedback.answer&&<small>Твой ответ · <span lang="de">{feedback.answer}</span></small>}
         <p><b lang="de">{feedback.de}</b> · {feedback.ru}</p>
         <button type="button" className="soft-action" onClick={()=>speakGerman(feedback.de)}>♪ Послушать</button>

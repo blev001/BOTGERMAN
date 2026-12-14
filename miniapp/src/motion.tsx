@@ -1,3 +1,5 @@
+import {PetCanvas,type MotionProps} from "./pet-canvas";
+import {usePet3D} from "./pet-mode";
 import { useEffect, useRef } from "react";
 import { ages } from "./age-art";
 import { clearMatte, loadSprite } from "./sprite-image";
@@ -118,7 +120,12 @@ function paintStill(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,scale:num
   ctx.globalCompositeOperation="source-over";
 }
 
-export function HorseMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1,showJoints=false,frameInterval=30}:{index:number;action:string;snack?:string;growth?:number;skin?:string;sleepingTouch?:boolean;playback?:number;showJoints?:boolean;frameInterval?:number}) {
+export function HorseMotion(props:MotionProps){
+  const enabled=usePet3D();
+  return enabled&&!props.showJoints?<PetCanvas {...props}/>:<SpriteMotion {...props}/>;
+}
+
+function SpriteMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1,showJoints=false,frameInterval=30}:MotionProps) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const pixelRatio=Math.min(collection[index]?.special==="pegasus"?2.25:1.5,Math.max(1,window.devicePixelRatio||1));
   const resolution=Math.round(size*pixelRatio);

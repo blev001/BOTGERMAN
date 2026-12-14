@@ -1,5 +1,10 @@
+import {usePet3D} from "./pet-mode";
+import worlds from "../../app/worlds.json";
+import earth from "../art/earth.jpg";
+
 import rewardCatalog from "../../app/reward_catalog.json";
 import {useEffect,useRef,useState} from "react";
+import secretYard from "../art/secret-yard.webp";
 import doorCathedral from "../art/berlin-door-cathedral.webp";
 import marzahnDoner from "../art/berlin-marzahn-doner.webp";
 import {germanArt,stableArt} from "./art-data";
@@ -7,14 +12,14 @@ import {portraitStable,landmarkArt,berlinArt} from "./phone-art";
 import {berghain, ruegen, hainich} from "./new-art";
 import {travelArt} from "./travel-art";
 import {landmarkSize,berlinSize} from "./motion-layout";
-import {practiceMet,type PracticeCounts} from "./catalog";
+import {practiceMet,type PracticeCounts,type RecoveryMetric} from "./catalog";
 import type {Snapshot} from "./game-client";
 
 type Weather="stable"|"wind"|"clouds"|"water"|"forest"|"snow"|"metro"|"lantern"|"coast"|"mist"|"festival"|"cascade"|"night"|"concert";
-type Source="stable"|"classic"|"winter"|"berlin"|"germany"|"berghain"|"ruegen"|"hainich"|"berlin-door"|"berlin-marzahn"|keyof typeof travelArt;
+type Source="secret-yard"|"stable"|"classic"|"winter"|"berlin"|"germany"|"berghain"|"ruegen"|"hainich"|"berlin-door"|"berlin-marzahn"|keyof typeof travelArt;
 type Place=readonly [name:string,need:number,region:string,source:Source,slot:number,weather:Weather,focal:number,focusY?:number];
 type LocationArtSource = readonly [Place[0], Place[2], Place[3], Place[4], Place[5], Place[6], Place[7]?];
-const locationArt: readonly LocationArtSource[]=[
+const locationArt: LocationArtSource[]=[
   ["Фахверковая конюшня","Бавария","stable",0,"stable",.58],
   ["Берлин · Бранденбургские ворота","Берлин","classic",0,"wind",.52],
   ["Берлин · жёлтое метро","Берлин","berlin",1,"metro",.50],
@@ -71,15 +76,26 @@ const locationArt: readonly LocationArtSource[]=[
   ["Москва · Азбука вкуса","Проспект Мира, 97","azbuka-mira",0,"clouds",.50,.82],
   ["Москва · Ozon","Улица Бочкова, 6к1","ozon-bochkova",0,"clouds",.50,.8],
   ["Москва · ЖК iLove","Алексеевская · улица Годовикова, 11","ilove-alekseevskaya",0,"wind",.50,.83],
+  ["Секретная локация","Тайный двор","secret-yard",0,"lantern",.50],
+  ["Москва · ЖК «Римского-Корсакова 11»","Отрадное · дом 11к7","rimskogo-korsakova",0,"wind",.50,.86],
+  ["Греция · Парфенон","Афины · Акрополь","parthenon",0,"clouds",.46],
 ];
+worlds.earth.forEach((name,i)=>locationArt.push([name,i<5?"Греция":"Москва","stable",0,"wind",.5]));
 export const destinations:readonly Place[]=locationArt.map(([name,...details],id)=>[name,rewardCatalog.locations[id]??Infinity,...details]);
-const locationGoals:Partial<Record<number,{label:string;practice:PracticeCounts}>>=rewardCatalog.locationGoals;
+const locationGoals=rewardCatalog.locationGoals as Partial<Record<number,{label:string;practice?:PracticeCounts;metric?:RecoveryMetric;target?:number;secret?:boolean;wheel?:boolean}>>;
+worlds.earth.forEach((_,i)=>locationGoals[59+i]={label:i===10?"Бонус за 3 вращения":"Магазин · "+(120+55*i)+" BC"});
 export const locationGoal=(id:number)=>locationGoals[id];
-export function placeUnlocked(id:number,{game,study}:Snapshot){
+export function placeEarned(id:number,{game,study}:Snapshot){
   if(!destinations[id])return false;
   if(id===0)return true;
+  if(id>=59)return !!(game.purchases?.includes(id)||game.wheelLocations?.includes(id));
   const goal=locationGoal(id);
-  return game.owned.length>0&&(goal?practiceMet(study.practice,goal.practice):study.completed>=destinations[id][1]);
+  return Boolean(game.wheelLocations?.includes(id))||(goal?
+    !goal.wheel&&practiceMet(study.practice,goal.practice)&&(!goal.metric||(game[goal.metric]??0)>=(goal.target??0)):
+    study.completed>=destinations[id][1]);
+}
+export function placeUnlocked(id:number,state:Snapshot){
+  return (id===0||state.game.owned.length>0)&&placeEarned(id,state);
 }
 export function findPlace(name:string) {
   return destinations.find(([title])=>title===name)??destinations[0];
@@ -92,7 +108,7 @@ const groundByPlace:Partial<Record<number,Ground>>={
   26:[29,71,94],27:[33,67,94],28:[36,70,92],30:[32,70,93],31:[31,69,94],33:[28,70,93],34:[28,67,94],
   35:[30,67,94],36:[29,71,93],37:[27,73,94],38:[35,70,93],39:[29,71,94],40:[29,71,93],
   41:[27,70,92],44:[32,68,92],45:[27,73,94],46:[35,65,94],47:[38,64,94],48:[37,63,94],49:[41,73,94],
-  50:[25,75,93],51:[27,73,94],52:[28,72,91],53:[23,77,94],54:[24,76,94],55:[26,73,94],
+  50:[25,75,93],51:[27,73,94],52:[28,72,91],53:[23,77,94],54:[24,76,94],55:[26,73,94],57:[24,76,94],58:[24,76,91],
 };
 export function locationGround(place:Place):Ground {
   return groundByPlace[destinations.indexOf(place)]??[27,73,92];
@@ -123,7 +139,50 @@ export function locationCrop(place:Place) {
     [landmarkArt,landmarkSize[0],landmarkSize[1],atlasCell(...landmarkSize,3,3,slot)] as const;
 }
 
-export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:boolean}) {
+function ScenicPan({place}:{place:Place}){
+  const scene=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const el=scene.current!,parent=el.parentElement!;
+    let pointer=-1,start=0,last=0;
+    function move(e:PointerEvent){
+      if(pointer!==e.pointerId)return;
+      last=Math.max(-1,Math.min(1,last+(e.clientX-start)*3/Math.max(1,el.clientWidth)));
+      start=e.clientX;
+      el.style.setProperty("--pan",String(last));
+      parent.dataset.cameraYaw=String(last*.14);
+    }
+    function down(e:PointerEvent){
+      if(!e.isPrimary||e.button!==0||!(e.target instanceof Element)||e.target.closest("button,dialog,.animated-foal,.horse-actor"))return;
+      pointer=e.pointerId;start=e.clientX;
+      parent.setPointerCapture(pointer);
+    }
+    function up(){pointer=-1}
+    parent.addEventListener("pointerdown",down);
+    parent.addEventListener("pointermove",move);
+    parent.addEventListener("lostpointercapture",up);
+    return ()=>{
+      delete parent.dataset.cameraYaw;
+      parent.removeEventListener("pointerdown",down);
+      parent.removeEventListener("pointermove",move);
+      parent.removeEventListener("lostpointercapture",up);
+    }
+  },[place]);
+  return <div ref={scene} className="scenery scenic-pan"><LocationArt place={place}/></div>
+}
+
+export function YardLocation({place}:{place:Place}){
+  const depth=usePet3D();
+  return <>{depth?<ScenicPan key={destinations.indexOf(place)} place={place}/>:<div className="scenery"><LocationArt place={place}/></div>}
+    {destinations.indexOf(place)<59&&<LocationMotion place={place}/>}</>
+}
+
+export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:boolean}){
+  const id=destinations.indexOf(place);
+  if(id>=59)return <span style={{position:"absolute",inset:0,overflow:"hidden",display:"block"}}><span style={{position:"absolute",inset:0,backgroundImage:"url("+earth+")",backgroundSize:"300% 400%",backgroundPosition:(id-59)%3*50+"% "+Math.floor((id-59)/3)*100/3+"%",transform:"scale(1.025)"}}/></span>;
+  return <Illustration place={place} thumbnail={thumbnail}/>;
+}
+
+function Illustration({place,thumbnail=false}:{place:Place;thumbnail?:boolean}) {
   const [, , , source, , , focal,focusY=.58]=place;
   const box=useRef<HTMLDivElement>(null);
   const [bounds,setBounds]=useState({w:0,h:0});
@@ -136,6 +195,10 @@ export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:bool
     observer.observe(element);
     return()=>observer.disconnect();
   },[]);
+  if(source==="secret-yard")return <div className="portrait-art full-portrait secret-yard" ref={box}>
+    <img src={secretYard} alt="" loading={thumbnail?"lazy":"eager"}/>
+    {!thumbnail&&<span className="secret-yard-graffiti" aria-label="Даша - Вонючка!">Даша -<br/>Вонючка!</span>}
+  </div>;
   if(source==="stable") return <div className="portrait-art home-meadow" ref={box}><img src={portraitStable} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
   if(source==="berghain") return <div className="portrait-art full-portrait" data-location-art={source} ref={box}><img src={berghain.url} alt="" loading={thumbnail?"lazy":"eager"} /></div>;
   const [url,imageW,imageH,cell]=locationCrop(place);

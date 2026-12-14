@@ -1,19 +1,31 @@
+import worlds from "../../app/worlds.json";
+import activities from "../../app/yard_activities.json";
+export function masteredCount(game:Game){
+  const learned=new Set<string>();
+  for(const yard of Object.values(game.petYard??game.previewYards??{})){
+    for(const [id,progress] of Object.entries(yard.tricks??{})){
+      if(progress&&progress.sessions>=activities.trickDays&&id in activities.tricks)learned.add(id);
+    }
+  }
+  return learned.size;
+}
 import catalog from "../../app/blankets.json";
 import type {Game,StudyProgress} from "./game-client";
 
 function counts(game:Game,study:StudyProgress) {
   return {
-    lessons:study.completed,studyDays:game.foodStudyDays??0,drinks:game.drinks,cleans:game.cleans,
+    shop:0,tricks:masteredCount(game),lessons:study.completed,studyDays:game.foodStudyDays??0,drinks:game.drinks,cleans:game.cleans,
     games:game.balls,sleeps:game.sleeps,grooms:game.grooms,foods:game.foods.length,exams:study.exams,
     perfectExams:study.perfectExams,streak:study.bestStreak??study.streak,pets:game.owned.length,
     adults:game.owned.filter(id=>(game.growth?.[id]??0)>=126).length,A1:study.levels.A1,A2:study.levels.A2,
-    pictures:0,reviews:0,dialogues:0,voice:0,...study.practice,
+    careRecoveries:game.careRecoveries??0,dirtyCleanups:game.dirtyCleanups??0,
+    pictures:0,reviews:0,errors:0,dialogues:0,voice:0,...study.practice,
   };
 }
 type Blanket=Omit<(typeof catalog)[number],"metric">&{
   metric:keyof ReturnType<typeof counts>;minLessons?:number;secret?:boolean;
 };
-export const blankets:readonly Blanket[]=catalog as Blanket[];
+export const blankets:readonly Blanket[]=[...catalog,...worlds.solids.map((o,i)=>({id:"solid"+i,name:o.name,metric:"shop",target:o.price,label:"Магазин · "+o.price+" BC",base:o.color,trim:o.color,accent:o.color,pattern:"solid"}))] as Blanket[];
 const byId=new Map(blankets.map(item=>[item.id,item]));
 export function blanketProgress(game:Game,study:StudyProgress) {
   const values=counts(game,study);
@@ -132,6 +144,7 @@ function fashionPattern(ctx:CanvasRenderingContext2D,item:Blanket) {
 }
 
 function pattern(ctx:CanvasRenderingContext2D,item:Blanket) {
+  if(item.pattern==="solid")return;
   if(item.inspiration&&item.pattern!=="peaks"){
     fashionPattern(ctx,item);
     return;
@@ -143,6 +156,28 @@ function pattern(ctx:CanvasRenderingContext2D,item:Blanket) {
   ctx.fillStyle=accent;
   ctx.strokeStyle=accent;
   ctx.lineWidth=.8;
+  if(pattern==="punk"){
+    ctx.fillRect(0,13,100,11);
+    for(let x=0;x<100;x+=16){
+      ctx.fillRect(x,36,8,8);
+      ctx.fillRect(x+8,44,8,8);
+    }
+    ctx.fillStyle=trim;
+    for(let x=8;x<100;x+=12)dot(x,18,1.8);
+    ctx.strokeStyle=trim;ctx.lineWidth=1.5;ctx.setLineDash([3,2]);
+    ctx.strokeRect(33,25,32,31);ctx.setLineDash([]);
+    return;
+  }
+  if(pattern==="gothic"){
+    for(const x of [19,50,81]){
+      ctx.strokeStyle=trim;ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.moveTo(x-9,51);ctx.lineTo(x-9,29);
+      ctx.quadraticCurveTo(x-9,18,x,10);ctx.quadraticCurveTo(x+9,18,x+9,29);
+      ctx.lineTo(x+9,51);ctx.closePath();ctx.stroke();
+      star(ctx,x,32,x===50?8:4,4);
+    }
+    return;
+  }
   if(pattern==="engraving"){
     ctx.fillStyle=accent;
     ctx.beginPath();ctx.moveTo(0,13);ctx.lineTo(50,43);ctx.lineTo(100,13);
@@ -174,6 +209,15 @@ function pattern(ctx:CanvasRenderingContext2D,item:Blanket) {
       ctx.strokeStyle=color;ctx.lineWidth=pattern==="waves"?3:4;
       ctx.beginPath();ctx.moveTo(0,48-i*5);ctx.bezierCurveTo(32,63-i*5,52,6-i*5,100,27-i*5);ctx.stroke();
     });
+    return;
+  }
+  if(pattern==="circus"){
+    for(let i=-1;i<8;i++){
+      ctx.fillStyle=accent;
+      ctx.beginPath();ctx.moveTo(i*16,0);ctx.lineTo(i*16+8,0);ctx.lineTo(50+(i*16-46)*1.45,64);ctx.fill();
+    }
+    ctx.fillStyle="#007782";dot(50,30,17);
+    ctx.fillStyle=trim;star(ctx,50,30,14,5);
     return;
   }
   if(pattern==="peaks"){

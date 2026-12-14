@@ -40,3 +40,31 @@
   .study-practice-grid .study-mode-reward,.phone-preview .app-content .study-practice-grid .study-mode-action{grid-column:1}
   .study-practice-grid .study-mode-action{grid-row:4}
 }
+
+.source-words {margin:.75rem 0;padding:.65rem .85rem;border-radius:.9rem;background:#f3ecfb}
+.source-words summary {font-weight:800;cursor:pointer}
+.personal-words {display:grid;gap:.65rem;margin-top:.7rem}
+.personal-word {display:grid;gap:.45rem}
+.personal-word p {margin:.18rem 0}
+.personal-word strong {font-size:1.04rem}
+.word-example {text-align:left;color:#59417c;background:transparent;border:0;padding:0;cursor:pointer}
+.word-search {display:grid;gap:.35rem;font-size:.85rem;font-weight:700}
+.word-search input {width:100%;padding:.55rem .65rem;border:1px solid #c8b3dc;border-radius:.6rem;background:#fff9fc;color:#332245}
+.lesson-progress{height:.68rem;overflow:hidden;border-radius:999px;background:var(--line,#e6deef)}
+.lesson-progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7c56ce,#b051ae);transition:width .42s cubic-bezier(.2,.8,.2,1)}
+.lesson-feedback-enter,.lesson-step{animation:brezel-feedback-in .3s ease-out both}
+.study-skills{display:grid;gap:.75rem;margin-top:1.2rem;min-width:0}
+.study-skills>p{margin:0;color:var(--muted);font-size:.875rem;line-height:1.4}
+.study-skill-list{display:grid;gap:.55rem;margin:0;padding:0;list-style:none}
+.study-skill-list li{display:grid;gap:.6rem;min-width:0;padding:.75rem .85rem;border:1px solid var(--stroke);border-radius:.85rem;background:var(--tile)}
+.study-skill-list h4{margin:0;font-size:1.06rem;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.study-skill-periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:0}
+.study-skill-periods dt{color:var(--muted);font-size:.78rem;font-weight:750;line-height:1.3}
+.study-skill-periods dd{margin:.12rem 0 0;font-size:1.06rem;font-weight:900;line-height:1.15}
+.study-skill-periods div+div dd{color:var(--muted)}
+.study-skills .study-skill-list progress{display:block;width:100%;height:.55rem;accent-color:var(--accent)}
+@keyframes brezel-feedback-in{from{opacity:0;transform:translateY(.55rem)}}
+@media(prefers-reduced-motion:reduce){
+  .lesson-progress>span{transition:none}
+  .lesson-step,.lesson-feedback-enter{animation:none}
+}

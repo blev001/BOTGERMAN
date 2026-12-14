@@ -1,0 +1,9 @@
+.tier-chip[data-tier]{display:inline-flex;align-items:center;gap:4px;align-self:center;justify-content:center;width:max-content;max-width:100%;margin:3px auto;padding:3px 6px;border-radius:20px;font:800 clamp(10px,2.95vw,13px)/1.35 Nunito,sans-serif;color:var(--ink-tier);background:var(--tint-tier);border:1px solid color-mix(in srgb,var(--ink-tier) 26%,white);text-shadow:none;white-space:nowrap;letter-spacing:0}
+[data-tier="0"]{--ink-tier:#3b4b60;--tint-tier:#e9eff8}
+[data-tier="1"]{--ink-tier:#075335;--tint-tier:#d0f9e3}
+[data-tier="2"]{--ink-tier:#154894;--tint-tier:#d9ecff}
+[data-tier="3"]{--ink-tier:#6d229e;--tint-tier:#f3ddff}
+[data-tier="4"]{--ink-tier:#813900;--tint-tier:linear-gradient(120deg,#ffdc77,#fff7c5,#ffc565)}
+.tier-filter{display:flex;align-items:center;justify-content:space-between;font-weight:800;gap:6px;margin:9px 0}
+.tier-filter select{font:inherit;font-size:14px;color:#523266;min-height:44px;background:white;border-radius:16px;border:1px solid #d5bbec;padding:0 10px}
+.collection-grid:empty:after{content:"Нет наград этой редкости";grid-column:1/-1;text-align:center;padding:12px}

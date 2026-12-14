@@ -11,6 +11,7 @@ from app.course.lesson_practice import PRACTICE
 from app.course.textbook import exercise_view, explanation, lesson_guide
 from app.db import Database
 from app.gemini import Gemini, GeminiError
+from app.miniapp_personal import card_topic, error_cards, focused_error_cards, init_personal_words, saved_word_cards, transfer_card
 from app.plan import WEEKS, level_name, next_step, pass_mark
 from app.progress import advance_streak
 from app.speech import lesson_voice_wav
@@ -76,6 +77,7 @@ async def init_study_table(database: Database) -> None:
         )
         """
     )
+    await init_personal_words(database)
     await database.db.commit()
 
 
@@ -103,6 +105,9 @@ async def review_cards(database: Database, telegram_id: int, today: str, limit: 
     for uid in await database.review_ids(telegram_id, limit, today):
         if cards.card(uid) is not None:
             ids.append(uid)
+        elif transfer := transfer_card(uid):
+            ids.append(uid)
+            custom[uid] = transfer
         elif uid.startswith("p.") and uid[2:].isdigit():
             phrase = await database.get_phrase(telegram_id, int(uid[2:]))
             if phrase is not None:
@@ -115,6 +120,7 @@ async def start_study(database: Database, user: dict, mode: str, today: str, *,
     requested_lesson: str | None = None, requested_level: str | None = None,
     requested_week: int | None = None, difficulty: str = "guided",
     daily_reviewed: bool = False, recall_index: int = 0,
+    source_quiz: dict | None = None, requested_topic: str | None = None,
 ) -> dict:
     telegram_id = user["telegram_id"]
     level = level_name(user.get("level"))
@@ -122,6 +128,7 @@ async def start_study(database: Database, user: dict, mode: str, today: str, *,
     week = None
     custom = {}
     daily = {}
+    extra = {}
     if difficulty not in DIFFICULTIES:
         raise StudyError("Выбери режим занятия.")
     if requested_level is not None and requested_level not in LEVELS:
@@ -143,6 +150,36 @@ async def start_study(database: Database, user: dict, mode: str, today: str, *,
             if next_lesson is None:
                 difficulty = "independent"
         daily = {"dailyDay": today, "dailyLast": kind == "lesson" or next_lesson is None}
+    elif mode == "errors":
+        kind = "errors"
+        if source_quiz is not None or requested_topic is not None:
+            if source_quiz is not None:
+                missed = list(dict.fromkeys(uid for uid in source_quiz.get("missedCards", []) if cards.card(uid)))
+                if not missed or not source_quiz.get("lesson"):
+                    raise StudyError("В этом уроке нет заданий для разбора.")
+                requested_topic = card_topic({"lesson_id": source_quiz["lesson"]})
+            else:
+                missed = []
+            if requested_topic not in BY_ID or BY_ID[requested_topic].get("parent_id"):
+                raise StudyError("Тема для тренировки не найдена.")
+            level = BY_ID[requested_topic]["level"]
+            ids, custom, later = focused_error_cards(requested_topic, missed, lesson_cards)
+            extra = {"title": f"{'Ошибки этого урока' if source_quiz else 'Тренировка'} · {BY_ID[requested_topic]['title_ru']}",
+                     "followup": later, "skillPractice": source_quiz is None,
+                     "repairCards": [uid for uid in ids if uid in missed]}
+        else:
+            ids, custom, topic = await error_cards(database, telegram_id, lesson_cards)
+            if not ids:
+                raise StudyError("Пока нет ошибок для разбора. После занятия они появятся здесь.")
+            extra = {"title": f"Разобрать мои ошибки · {topic}", "repairCards": ids[:1]}
+    elif mode == "words":
+        kind = "words"
+        custom = await saved_word_cards(database, telegram_id)
+        if not custom:
+            raise StudyError("Сначала сохрани слова или фразы из урока или переписки.")
+        ids = secrets.SystemRandom().sample(list(custom), min(6, len(custom)))
+        custom = {uid: custom[uid] for uid in ids}
+        extra = {"title": "Мои слова"}
     elif mode == "review":
         kind = "review"
         ids, custom = await review_cards(database, telegram_id, today, 5)
@@ -184,9 +221,9 @@ async def start_study(database: Database, user: dict, mode: str, today: str, *,
         ids = lesson_cards(lesson)
     return {
         "id": secrets.token_urlsafe(15), "kind": kind, "level": level, "week": week, "lesson": lesson,
-        "cards": ids, "custom": custom, "position": 0, "score": 0, "feedback": None,
+        "cards": ids, "custom": custom, "position": 0, "score": 0, "answerStreak": 0, "feedback": None,
         "difficulty": difficulty, "mistakes": [], "change_level": mode == "course",
-        **daily,
+        **daily, **extra,
     }
 
 
@@ -222,6 +259,8 @@ def passed_study(quiz: dict) -> bool:
     total = len(quiz["cards"])
     if quiz["position"] < total:
         return False
+    if quiz["kind"] in ("errors", "words"):
+        return quiz["score"] == total
     if quiz["kind"] == "lesson":
         if total == 3:
             return quiz["feedback"]["correct"] and quiz["score"] >= 2
@@ -239,9 +278,10 @@ def study_view(quiz: dict | None, *, voice: bool = False) -> dict | None:
     result = {
         "id": quiz["id"], "kind": quiz["kind"], "level": quiz["level"], "position": index,
         "total": len(ids), "score": quiz["score"], "ended": complete,
+        "answerStreak": quiz.get("answerStreak", 0), "repairedCount": quiz.get("repairedCount", 0),
         "passed": passed_study(quiz),
-        "title": BY_ID[quiz["lesson"]]["title_ru"] if quiz["lesson"] else
-        (f"Зачёт · Неделя {quiz['week']}" if quiz["kind"] == "exam" else "Повторение"),
+        "title": quiz.get("title") or (BY_ID[quiz["lesson"]]["title_ru"] if quiz["lesson"] else
+        (f"Зачёт · Неделя {quiz['week']}" if quiz["kind"] == "exam" else "Повторение")),
         "feedback": quiz["feedback"], "card": None, "intro": None,
         "lessonId": quiz["lesson"], "week": quiz["week"], "difficulty": quiz.get("difficulty", "guided"),
         "mistakes": quiz.get("mistakes", []) if complete else [],
@@ -250,6 +290,10 @@ def study_view(quiz: dict | None, *, voice: bool = False) -> dict | None:
         result["intro"] = lesson_guide(quiz["lesson"])
     if complete and "reward" in quiz:
         result["reward"] = quiz["reward"]
+    if complete and quiz["kind"] == "lesson" and quiz.get("missedCards"):
+        result["lessonRepair"] = True
+    if quiz.get("followupDue"):
+        result["followupDue"] = quiz["followupDue"]
     practice = voice_practice_card(quiz) if voice and complete else None
     if practice is not None:
         result["voicePractice"] = {"prompt": practice["prompt"], "feedback": quiz.get("voicePracticeFeedback")}
@@ -304,6 +348,7 @@ async def submit_study(
     kind = item["kind"]
     comment = ""
     pronunciation = ""
+    typo = False
     if audio is not None:
         if not settings.has_gemini or not allows_voice(quiz, item):
             raise StudyError("В этом задании можно ответить текстом.")
@@ -329,14 +374,26 @@ async def submit_study(
         correct = cards.grade_order(item, answer)
         sample = item["de"]
     else:
+        bank = exercise_view(item).get("wordBank") if isinstance(answer, list) and quiz["kind"] != "exam" and quiz.get("difficulty", "guided") == "guided" else None
+        from_bank = isinstance(answer, list)
+        if from_bank:
+            if (not bank or not answer or any(type(index) is not int or not 0 <= index < len(bank) for index in answer)
+                    or len(set(answer)) != len(answer)):
+                raise StudyError("Собери фразу из предложенных слов.")
+            answer = " ".join(bank[index] for index in answer)
         if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 500:
             raise StudyError("Напиши от 1 до 500 символов.")
         sample = item["de"]
-        correct = cards.grade_text(item, answer) in ("ok", "close")
         alternate = cards.card(f"alt.{item['lesson_id']}") if uid.startswith("play.") else None
-        if not correct and alternate:
-            correct = cards.grade_text(alternate, answer) == "ok"
-        if not correct and kind == "type" and item["lesson_id"] is not None and settings.has_gemini:
+        variants = [sample, alternate["de"]] if alternate else [sample]
+        matched = next((variant for variant in variants if cards.normalize(answer) == cards.normalize(variant)), None)
+        if matched is None and not from_bank:
+            matched = next((variant for variant in variants if cards.has_typo(answer, variant)), None)
+            typo = matched is not None
+        correct = matched is not None
+        if matched is not None:
+            sample = matched
+        if not correct and not from_bank and kind == "type" and item["lesson_id"] is not None and settings.has_gemini:
             if await database.reserve_ai(user["telegram_id"], today, settings.gemini_daily_limit):
                 try:
                     verdict = await gemini.assess_answer(BY_ID[item["lesson_id"]], item, answer.strip())
@@ -344,11 +401,16 @@ async def submit_study(
                     comment = verdict["feedback_ru"]
                 except GeminiError:
                     comment = ""
-    await database.record_answer(user["telegram_id"], uid, correct, today, commit=False)
+    if not uid.startswith("p.word."):
+        await database.record_answer(user["telegram_id"], uid, correct, today, commit=False)
+    previous_streak = quiz.get("answerStreak", position if quiz["score"] == position else 0)
+    quiz["answerStreak"] = previous_streak + 1 if correct else 0
     quiz["position"] = position + 1
     quiz["score"] += int(correct)
     if not comment:
         comment = explanation(item, correct)
+    if typo:
+        comment = "Засчитано. Проверь написание по образцу." + (f" {comment}" if comment else "")
     display = exercise_view(item)
     if isinstance(answer, int):
         submitted = item["options"][answer]
@@ -364,12 +426,22 @@ async def submit_study(
     }
     if audio is not None:
         quiz["feedback"].update(spoken=True, pronunciation=pronunciation)
+    if typo:
+        quiz["feedback"]["typo"] = True
+    if correct and uid in quiz.get("repairCards", []):
+        quiz["feedback"]["repaired"] = True
+        quiz["repairedCount"] = quiz.get("repairedCount", 0) + 1
     if not correct:
         quiz.setdefault("mistakes", []).append(quiz["feedback"])
+        if quiz["kind"] == "lesson":
+            quiz.setdefault("missedCards", []).append(uid)
 
     if quiz["position"] == len(ids):
         telegram_id = user["telegram_id"]
         passed = passed_study(quiz)
+        if later := quiz.get("followup"):
+            await database.enqueue(telegram_id, later, today, days=3, commit=False)
+            quiz["followupDue"] = True
         if quiz["kind"] == "lesson":
             await database.save_lesson_result(telegram_id, quiz["lesson"], quiz["score"], len(ids), passed=passed, commit=False)
             if passed:
@@ -378,7 +450,7 @@ async def submit_study(
                     await database.enqueue(telegram_id, recall, today, commit=False)
         if quiz["kind"] == "exam":
             await database.save_exam(telegram_id, quiz["level"], quiz["week"], quiz["score"], len(ids), passed, commit=False)
-        if passed:
+        if passed and quiz["kind"] not in ("errors", "words"):
             streak, freeze = advance_streak(
                 user.get("streak", 0), user.get("last_study_on"), date.fromisoformat(today), user.get("freeze_used_on"),
             )

@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {speakGerman} from "./retro-audio";
 import {VoiceMessage} from "./voice-message";
 import {HorseArt} from "./horse-art";
+import {usePet3D} from "./pet-mode";
 
 type SceneId="chat"|"meet"|"bakery"|"station";
 type Line={de:string;ru:string;hint:string};
@@ -52,7 +53,8 @@ function scripted(scene:SceneId,text:string,data:Dialogue):Dialogue{
   return {...data,revision:data.revision+1,turns:[...data.turns,turn]};
 }
 
-export function HorseTalk({horse,breed,close}:{horse:string;breed:number;close:()=>void}){
+export function HorseTalk({horse,breed,growth,close}:{horse:string;breed:number;growth:number;close:()=>void}){
+  const pet3d=usePet3D();
   const [scene,setScene]=useState<SceneId>("chat");
   const [history,setHistory]=useState<Partial<Record<SceneId,Dialogue>>>({});
   const [input,setInput]=useState("");
@@ -112,7 +114,7 @@ export function HorseTalk({horse,breed,close}:{horse:string;breed:number;close:(
   }
 
   return <section className="talk-overlay" role="dialog" aria-modal="true" aria-label="Диалог с питомцем">
-    <div className="talk-portrait-head"><div className="talk-identity"><HorseArt index={breed}/><div><strong>{horse.split(" · ")[0]}</strong><small>{online?"Разговор по-немецки":"Тренировка · демо"}</small></div></div><button type="button" onClick={close} aria-label="Закрыть диалог">×</button></div>
+    <div className="talk-portrait-head"><div className="talk-identity"><HorseArt index={breed} stage={pet3d?growth:undefined}/><div><strong>{horse.split(" · ")[0]}</strong><small>{online?"Разговор по-немецки":"Тренировка · демо"}</small></div></div><button type="button" onClick={close} aria-label="Закрыть диалог">×</button></div>
     <nav className="talk-scenes" aria-label="Выбери сцену">
       {(Object.keys(scenes) as SceneId[]).map(id=><button key={id} type="button" disabled={pending}
         aria-pressed={scene===id} onClick={()=>choose(id)}>{scenes[id].title}</button>)}

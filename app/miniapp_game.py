@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from random import Random
 from typing import NamedTuple, TypedDict
+from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.course import LEVELS, LEVEL_ORDER
@@ -20,6 +21,7 @@ GROWTH_THRESHOLDS = (0, 6, 18, 36, 60, 90, 126)
 TOTAL_LESSONS = sum(len(lessons) for lessons in LEVELS.values())
 LOCATION_THRESHOLDS = REWARD_CATALOG["locations"]
 LOCATION_GOALS = REWARD_CATALOG.get("locationGoals", {})
+WHEEL = REWARD_CATALOG["wheel"]
 FOODS = {
     "hay": (26, 2), "carrot": (17, 10), "apple": (14, 14), "oats": (21, 6), "brezel": (10, 18),
 }
@@ -31,11 +33,12 @@ HAY_LESSONS = 3
 CARE_ACTIONS = {"feed", "play", "pet", "drink", "clean", "wash", "groom", "sleep", "wake", "walk", "checkup"}
 MAX_MSG_GAP = 8 * 60 * 60
 NOTIFICATION_LEASE = 300
-CRITICAL_NEED = 30
+CRITICAL_NEED = 40
 MAX_DROPPINGS = 8
 MESS_AGING_SECONDS = 3 * 3600
 OFFLINE_MESS_POSITIONS = (50, 30, 70, 40, 60, 25, 75, 55)
 BLANKETS = json.loads(Path(__file__).with_name("blankets.json").read_text(encoding="utf-8"))
+YARD_ACTIVITIES = json.loads(Path(__file__).with_name("yard_activities.json").read_text(encoding="utf-8"))
 
 
 def ordinary_egg_goal(index: int) -> tuple[int, str | None, int]:
@@ -86,6 +89,19 @@ class FoodBoost(TypedDict):
     uses: int
 
 
+class TrickProgress(TypedDict):
+    sessions: int
+    lastDay: str
+
+
+class PetYard(TypedDict, total=False):
+    favoriteDiscovered: bool
+    request: str
+    requestDay: str
+    requestDone: bool
+    tricks: dict[str, TrickProgress]
+
+
 class Game(TypedDict):
     owned: list[int]
     firstHatchedAt: int
@@ -104,6 +120,7 @@ class Game(TypedDict):
     mentorDay: str
     growthDay: str
     growthCredits: list[str]
+    petYard: dict[str, PetYard]
     foods: list[str]
     cleans: int
     balls: int
@@ -117,6 +134,17 @@ class Game(TypedDict):
     foodStudyDay: str
     foodStudyDays: int
     dailyReviewDay: str
+    careDay: str
+    careSteps: int
+    careRecoveries: int
+    dirtyCleanups: int
+    wheelSpins: dict[str, dict]
+    wheelLocations: list[int]
+    growthPotions: int
+    wheelVisitDay: str
+    wheelVisitDays: int
+    wheelVisitRun: int
+    wheelBestVisitRun: int
 
 
 async def init_game_tables(database: Database) -> None:
@@ -212,6 +240,9 @@ def new_game() -> Game:
         "inventory": {food: HAY_CAP if food == "hay" else 0 for food in FOODS},
         "hayRestockAt": 0, "hayLessons": 0,
         "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0, "dailyReviewDay": "", "yardAt": {},
+        "careDay": "", "careSteps": 0, "careRecoveries": 0, "dirtyCleanups": 0, "petYard": {},
+        "wheelSpins": {}, "wheelLocations": [], "growthPotions": 0,
+        "wheelVisitDay": "", "wheelVisitDays": 0,
     }
 
 
@@ -251,8 +282,51 @@ def effective_needs(needs: Needs, at: int, zone: ZoneInfo | None = None) -> Need
     }
 
 
+def care_visit(game: Game, at: int, zone: ZoneInfo | None = None) -> tuple[bool, int]:
+    today = datetime.fromtimestamp(at, tz=zone).date()
+    if not game.get("careDay"):
+        return False, 0
+    elapsed = (today - datetime.fromisoformat(game["careDay"]).date()).days
+    remaining = max(0, min(2, elapsed - 1) - game.get("careSteps", 0))
+    return elapsed <= 0, remaining
+
+
+def credit_care_visit(game: Game, action: str, at: int, zone: ZoneInfo | None = None) -> None:
+    if action not in {"pet", "drink", "feed", "groom", "clean", "wash"}:
+        return
+    visited, remaining = care_visit(game, at, zone)
+    if visited:
+        return
+    if remaining == 2:
+        game["careSteps"] = 1
+        return
+    if remaining == 1:
+        game["careRecoveries"] = game.get("careRecoveries", 0) + 1
+    game["careDay"] = datetime.fromtimestamp(at, tz=zone).date().isoformat()
+    game["careSteps"] = 0
+
+
+def location_earned(index: int, game: Game, progress: StudyProgress) -> bool:
+    if index == 0:
+        return True
+    if index in game.get("wheelLocations", ()) or index in game.get("purchases", ()):
+        return True
+    if goal := LOCATION_GOALS.get(str(index)):
+        return (not goal.get("wheel") and meets_practice(progress, goal.get("practice", {}))
+                and reward_counts(game, progress).get(goal.get("metric", ""), 0) >= goal.get("target", 0))
+    return 0 <= index < len(LOCATION_THRESHOLDS) and progress["completed"] >= LOCATION_THRESHOLDS[index]
+
+
+def location_unlocked(index: int, game: Game, progress: StudyProgress) -> bool:
+    return (index == 0 or bool(game["owned"])) and location_earned(index, game, progress)
+
+
 def reward_counts(game: Game, progress: StudyProgress) -> dict[str, int]:
+    learned = {name for yard in game.get("petYard", {}).values()
+               for name, record in yard.get("tricks", {}).items()
+               if name in YARD_ACTIVITIES["tricks"] and record["sessions"] >= YARD_ACTIVITIES["trickDays"]}
     return {
+        "tricks": len(learned),
         "lessons": progress["completed"], "studyDays": game["foodStudyDays"],
         "drinks": game["drinks"], "cleans": game["cleans"], "games": game["balls"], "balls": game["balls"],
         "sleeps": game["sleeps"], "grooms": game["grooms"], "foods": len(game["foods"]),
@@ -260,6 +334,7 @@ def reward_counts(game: Game, progress: StudyProgress) -> dict[str, int]:
         "streak": progress.get("bestStreak", progress["streak"]), "pets": len(game["owned"]),
         "adults": sum(game["growth"].get(str(pet), 0) >= GROWTH_THRESHOLDS[-1] for pet in game["owned"]),
         "A1": progress["levels"]["A1"], "A2": progress["levels"]["A2"],
+        "careRecoveries": game.get("careRecoveries", 0), "dirtyCleanups": game.get("dirtyCleanups", 0),
         **progress.get("practice", {}),
     }
 
@@ -276,7 +351,7 @@ def award_blankets(game: Game, progress: StudyProgress) -> None:
         if entry["id"] in owned or (
             counts.get(entry["metric"], 0) >= entry["target"] and counts["lessons"] >= entry.get("minLessons", 0)
         )
-    ]
+    ] + sorted(s for s in owned if s.startswith("solid"))
 
 
 def restock_hay(game: Game, at: int) -> None:
@@ -305,10 +380,16 @@ def credit_hay_lesson(game: Game, at: int) -> bool:
 
 def refresh_rewards(game: Game, progress: StudyProgress) -> None:
     award_blankets(game, progress)
+    if len(game.get("wheelSpins", {})) >= 3 and 69 not in game.setdefault("wheelLocations", []):
+        game["wheelLocations"].append(69)
     completed = progress["completed"]
     if not game["owned"]:
-        starter = next((index for index in game["eggs"] if 0 <= index < ORDINARY_PETS), None)
-        game["eggs"] = [starter if starter is not None else secrets.randbelow(ORDINARY_PETS)]
+        won_eggs = {prize["item"] for prize in game.get("wheelSpins", {}).values()
+                    if prize["kind"] in ("horse", "secretHorse")}
+        starter = next((index for index in game["eggs"] if 0 <= index < ORDINARY_PETS and index not in won_eggs), None)
+        if starter is None:
+            starter = secrets.choice([index for index in range(ORDINARY_PETS) if index not in won_eggs])
+        game["eggs"] = [starter, *(index for index in game["eggs"] if index in won_eggs)]
         game["location"] = 0
         return
     present = set(game["owned"]) | set(game["eggs"])
@@ -319,7 +400,7 @@ def refresh_rewards(game: Game, progress: StudyProgress) -> None:
             game["eggs"].append(index)
     counts = reward_counts(game, progress)
     for index, goal in enumerate(REWARD_CATALOG["rare"], ORDINARY_PETS):
-        if (index not in present and completed >= goal.get("lessons", 0)
+        if (not goal.get("wheel") and index not in present and completed >= goal.get("lessons", 0)
                 and counts.get(goal["metric"], 0) >= goal["target"]
                 and meets_practice(progress, goal.get("practice", {}))):
             game["eggs"].append(index)
@@ -339,6 +420,8 @@ def credit_food(game: Game, kind: str, day: str) -> list[str]:
 def age_yard_mess(game: Game, at: int, zone: ZoneInfo | None = None) -> None:
     if game["active"] is None:
         return
+    if not game.get("careDay"):
+        game["careDay"] = (datetime.fromtimestamp(at, tz=zone).date() - timedelta(days=1)).isoformat()
     key = str(game["active"])
     pen = f"{key}:{game['location']}"
     needs = game["care"].get(key, initial_needs(at))
@@ -401,8 +484,138 @@ def credit_activity(game: Game, kind: str, credit: str, day: str) -> bool:
     return True
 
 
+def favorite_treat(pet: int) -> str:
+    favorites = YARD_ACTIVITIES["favorites"]
+    return favorites[pet % len(favorites)]
+
+
+def pet_yard(game: Game, at: int, zone: ZoneInfo | None = None) -> PetYard:
+    pet = game["active"]
+    if pet is None:
+        return {}
+    key = str(pet)
+    state = game.setdefault("petYard", {}).setdefault(key, {})
+    today = datetime.fromtimestamp(at, tz=zone).date()
+    if state.get("requestDay") != today.isoformat():
+        needs = effective_needs(game["care"].get(key, initial_needs(at)), at, zone)
+        choices = {"drink": needs["hydration"], "groom": needs["hygiene"], "pet": needs["mood"]}
+        if game["inventory"].get("hay", 0):
+            choices["feed"] = needs["satiety"]
+        lowest = min(choices, key=choices.get)
+        action = lowest if choices[lowest] < 60 else list(choices)[(today.toordinal() + pet) % len(choices)]
+        state.update(request=action, requestDay=today.isoformat(), requestDone=False)
+    return state
+
+
+def yard_view(game: Game, at: int, zone: ZoneInfo) -> dict | None:
+    if game["active"] is None:
+        return None
+    state = pet_yard(game, at, zone)
+    today = state["requestDay"]
+    return {
+        "request": state["request"], "requestDone": state["requestDone"],
+        "favorite": favorite_treat(game["active"]) if state.get("favoriteDiscovered") else None,
+        "tricks": {
+            trick: {"sessions": progress.get("sessions", 0), "trainedToday": progress.get("lastDay") == today}
+            for trick in YARD_ACTIVITIES["tricks"] for progress in [state.get("tricks", {}).get(trick, {})]
+        },
+    }
+
+
+def wheel_visit_days(game: Game) -> int:
+    if "wheelVisitDays" in game:
+        return game["wheelVisitDays"]
+    # A shorter current streak is necessarily separate from the previous best.
+    best = game.get("wheelBestVisitRun", 0)
+    current = game.get("wheelVisitRun", 0)
+    return best + current if current < best else current
+
+
+def credit_wheel_visit(game: Game, at: int, zone: ZoneInfo | None = None) -> None:
+    today = datetime.fromtimestamp(at, tz=zone).date().isoformat()
+    if today > game.get("wheelVisitDay", ""):
+        game["wheelVisitDays"] = wheel_visit_days(game) + 1
+        game["wheelVisitDay"] = today
+
+
+def wheel_view(game: Game, progress: StudyProgress) -> dict:
+    practice = progress.get("practice", {})
+    goals = [
+        ("welcome", 1, 1),
+        *((level, progress["levels"].get(level, 0), len(LEVELS[level])) for level in LEVEL_ORDER),
+        ("visits", wheel_visit_days(game), 100),
+        ("reviews", practice.get("reviews", 0), 100),
+        ("pictures", practice.get("pictures", 0), 100),
+    ]
+    return {
+        "tokens": max(0, game.get("tickets", 0) + sum(count >= target for _, count, target in goals) - len(game.get("wheelSpins", {}))),
+        "goals": [{"id": name, "count": min(count, target), "target": target} for name, count, target in goals],
+    }
+
+
+def spin_wheel(game: Game, progress: StudyProgress, spin_id: object) -> None:
+    if not isinstance(spin_id, str) or len(spin_id) != 36:
+        raise GameError("Не удалось начать вращение. Попробуй ещё раз.")
+    try:
+        if str(UUID(spin_id)) != spin_id:
+            raise ValueError
+    except ValueError:
+        raise GameError("Не удалось начать вращение. Попробуй ещё раз.") from None
+    spins = game.setdefault("wheelSpins", {})
+    if spin_id in spins:
+        return
+    if wheel_view(game, progress)["tokens"] <= 0:
+        raise GameError("Нужен жетон, чтобы покрутить колесо.")
+    pets = set(game["owned"]) | set(game["eggs"])
+    locations = game.setdefault("wheelLocations", [])
+    locked_locations = [
+        index for index in (*range(1, len(LOCATION_THRESHOLDS)), *map(int, LOCATION_GOALS))
+        if not LOCATION_GOALS.get(str(index), {}).get("secret") and not location_earned(index, game, progress)
+    ]
+    pools = {
+        "horse": [index for index in range(ORDINARY_PETS) if index not in pets],
+        "location": locked_locations,
+        "blanket": [entry["id"] for entry in BLANKETS if entry["metric"] != "tricks" and entry["id"] not in game["blankets"]],
+        "potion": [None],
+        "brezels": [None],
+        "secretHorse": [] if WHEEL["secretPet"] in pets else [WHEEL["secretPet"]],
+        "secretLocation": [] if WHEEL["secretLocation"] in locations else [WHEEL["secretLocation"]],
+    }
+    kind = secrets.choice([name for name in WHEEL["prizes"] if pools[name]])
+    item = secrets.choice(pools[kind])
+    if kind in ("horse", "secretHorse"):
+        game["eggs"].append(item)
+    elif kind in ("location", "secretLocation"):
+        locations.append(item)
+    elif kind == "blanket":
+        game["blankets"].append(item)
+    elif kind == "potion":
+        game["growthPotions"] = game.get("growthPotions", 0) + 1
+    else:
+        game["inventory"]["brezel"] += 3
+    spins[spin_id] = {"kind": kind, "item": item}
+    if len(spins) >= 3 and 69 not in locations:
+        locations.append(69)
+        spins[spin_id]["bonus"] = 69
+
+
 def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: ZoneInfo | None = None) -> None:
     op = body.get("op")
+    if op == "spinWheel":
+        spin_wheel(game, progress, body.get("spin"))
+        return
+    if op == "useGrowthPotion":
+        pet = body.get("pet")
+        if type(pet) is not int or pet not in game["owned"]:
+            raise GameError("Выбери вылупившегося питомца.")
+        if game["growth"].get(str(pet), 0) >= GROWTH_THRESHOLDS[-1]:
+            raise GameError("Этот питомец уже взрослый.")
+        if not game.get("growthPotions"):
+            raise GameError("Зелье роста можно выиграть на колесе.")
+        game["growthPotions"] -= 1
+        game["growth"][str(pet)] = GROWTH_THRESHOLDS[-1]
+        game["foodBoosts"].pop(str(pet), None)
+        return
     if op == "hatch":
         index = body.get("pet")
         if type(index) is not int or index not in game["eggs"]:
@@ -412,6 +625,8 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
             game["firstHatchedAt"] = at
         game["owned"].append(index)
         game["active"] = index
+        if not game.get("careDay"):
+            credit_care_visit(game, "pet", at, zone)
         game["care"][str(index)] = initial_needs(at)
         game["growth"][str(index)] = 0
         game["readyForMess"][str(index)] = at + 45
@@ -431,11 +646,9 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
         return
     if op == "selectLocation":
         location = body.get("location")
-        if type(location) is not int or not (0 <= location < len(LOCATION_THRESHOLDS) or str(location) in LOCATION_GOALS):
+        if type(location) is not int or not (0 <= location < len(LOCATION_THRESHOLDS) or str(location) in LOCATION_GOALS or 59 <= location <= 69):
             raise GameError("Этой локации нет.")
-        required = LOCATION_GOALS.get(str(location))
-        enough = meets_practice(progress, required["practice"]) if required else progress["completed"] >= LOCATION_THRESHOLDS[location]
-        if location != 0 and (not game["owned"] or not enough):
+        if not location_unlocked(location, game, progress):
             raise GameError("Эта локация пока закрыта.")
         game["location"] = location
         return
@@ -466,14 +679,39 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
             raise GameError("Этот наряд пока закрыт.")
         game["skins"][key] = skin
         return
+    if op in ("trainTrick", "showTrick"):
+        trick = body.get("trick")
+        if type(body.get("pet")) is not int or body["pet"] != game["active"] or not isinstance(trick, str) or trick not in YARD_ACTIVITIES["tricks"]:
+            raise GameError("Выбери команду для питомца во дворе.")
+        if night_sleep or game["care"].get(key, {}).get("sleepUntil", 0) > at:
+            raise GameError("Питомец спит. Команды можно повторить, когда он проснётся.")
+        state = pet_yard(game, at, zone)
+        record = state.setdefault("tricks", {}).setdefault(trick, {"sessions": 0, "lastDay": ""})
+        learned = record["sessions"] >= YARD_ACTIVITIES["trickDays"]
+        if op == "showTrick":
+            if not learned:
+                raise GameError("Сначала разучи эту команду.")
+            return
+        if learned or record["lastDay"] == state["requestDay"]:
+            raise GameError("Эту команду уже тренировали. Продолжи завтра.")
+        if sum(item.get("lastDay") == state["requestDay"] for item in state["tricks"].values()) >= 3:
+            raise GameError("Питомец устал после трёх тренировок. Вернись завтра.")
+        expected = YARD_ACTIVITIES["trickSequences"][trick][:record["sessions"] + 1 + YARD_ACTIVITIES["levels"][trick]]
+        if body.get("sequence") != expected:
+            raise GameError("Повтори команды в том порядке, в котором они показаны.")
+        record.update(sessions=record["sessions"] + 1, lastDay=state["requestDay"])
+        return
     action = body.get("action")
     if op != "care" or not isinstance(action, str) or action not in CARE_ACTIONS:
         raise GameError("Такого действия нет.")
     needs = effective_needs(game["care"].get(key, initial_needs(at)), at, zone)
+    if action == "play" and care_visit(game, at, zone)[1] + game.get("careSteps", 0) >= 2:
+        raise GameError("Сначала позаботься о питомце. Потом снова можно играть с мячом.")
     if night_sleep and action != "pet":
         raise GameError("Питомец спит до 08:00.")
     if needs["sleepUntil"] > at and action not in ("wake", "pet"):
         raise GameError("Питомец спит.")
+    yard = pet_yard(game, at, zone)
     if action == "feed":
         food = body.get("food")
         if not isinstance(food, str) or food not in FOODS or not game["inventory"].get(food):
@@ -491,6 +729,9 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
         full, happy = FOODS[food]
         needs["satiety"] += full
         needs["mood"] += happy
+        if food == favorite_treat(game["active"]):
+            needs["mood"] += YARD_ACTIVITIES["favoriteMood"]
+            yard["favoriteDiscovered"] = True
     elif action == "drink":
         needs["hydration"] += 36
         game["drinks"] += 1
@@ -503,6 +744,8 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
             game.setdefault("yardAt", {})[pen] = at
             needs["mood"] += 3 * len(piles)
             game["cleans"] += 1
+            if len(piles) >= 3:
+                game["dirtyCleanups"] = game.get("dirtyCleanups", 0) + 1
     elif action == "groom":
         needs["hygiene"] += 12
         needs["mood"] += 13
@@ -512,7 +755,9 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
         if action == "play":
             game["balls"] += 1
         if action != "pet":
-            needs["energy"] -= 6
+            needs["energy"] -= 6 - 2 * (needs["satiety"] >= 70) - 2 * (needs["hydration"] >= 70)
+            if needs["hygiene"] >= 70:
+                needs["mood"] += 4
     elif action == "sleep":
         needs["sleepUntil"] = at + 30 * 60
         game["sleeps"] += 1
@@ -522,9 +767,13 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
         needs["sleepUntil"] = 0
     else:
         needs["mood"] += 2
+    if not yard["requestDone"] and action == yard["request"]:
+        yard["requestDone"] = True
+        needs["mood"] += YARD_ACTIVITIES["requestMood"]
     for field in ("satiety", "mood", "hydration", "hygiene", "energy"):
         needs[field] = min(100, max(0, needs[field]))
     game["care"][key] = needs
+    credit_care_visit(game, action, at, zone)
 
 
 async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
@@ -552,6 +801,7 @@ async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
     state.setdefault("dailyReviewDay", "")
     state.setdefault("blankets", [])
     state.setdefault("yardAt", {})
+    state.setdefault("petYard", {})
     return state, bool(row["notifications"])
 
 
@@ -599,6 +849,9 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
         if not wake_due and not care_due:
             continue
         game = json.loads(row["state"])
+        ocean = game.get("world") == "ocean"
+        if ocean:
+            game = game["ocean"]
         if game["active"] is None:
             continue
         advance_care(game, now, zone)
@@ -607,11 +860,13 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
             continue
         if wake_due and game.get("firstHatchedAt", 0) < wake_at:
             result.append(PetReminder(row["telegram_id"],
-                                      "Guten Morgen! ☀️\nТвой питомец проснулся после ночного сна. Заглянешь во двор?",
+                                      "Good morning! ☀️ I’m awake. Come for a swim!" if ocean else "Guten Morgen! Ich bin wach. Kommst du mit? ☀️\nТвой питомец проснулся после ночного сна. Заглянешь во двор?",
                                       False, wake_at))
             continue
         if not care_due:
             continue
+        visited, remaining = care_visit(game, now, zone)
+        last = local_now(profile, row["last_sent_at"])
         piles = len(game["mess"].get(f"{game['active']}:{game['location']}", []))
         alerts = [(value, message) for value, message in (
             (needs["hydration"], "Твой питомец хочет пить. Налей ему воды во дворе."),
@@ -619,12 +874,18 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
             (needs["energy"], "Твой питомец устал. Уложи его поспать во дворе."),
             (needs["mood"], "Твой питомец соскучился. Зайдёшь поиграть?"),
             (needs["hygiene"], "Питомцу пора умыться. Загляни во двор на минутку."),
-        ) if value <= CRITICAL_NEED]
+        ) if value < CRITICAL_NEED]
         urgent = bool(alerts) or piles >= 3
         if alerts:
             value, message = min(alerts, key=lambda alert: alert[0])
             if value == 0:
                 message = f"Эй, где ты пропадаешь? Одна из потребностей уже на нуле! {message}"
+        elif local.hour >= 18 and not visited and last.date() != local.date():
+            message = ("Загляни во двор, питомец соскучился. Налей воды или погладь его."
+                       if remaining else "Заглянешь налить воды? Уход займёт несколько секунд.")
+            message = "🐠 I miss you! Come and play with me." if ocean else "Ich vermisse dich!\n"+message
+            result.append(PetReminder(row["telegram_id"], message, False, 0))
+            continue
         elif piles >= 3:
             message = "Во дворе грязно, и твоей лошади это не нравится. Загляни прибраться."
         else:
@@ -645,7 +906,22 @@ async def pending_notifications(database: Database, at: int | None = None) -> li
             random = Random(f"{row['telegram_id']}:{local.date()}")
             message = random.choice(prompts)
         random = Random(f"{row['telegram_id']}:{now // MAX_MSG_GAP}")
+        if ocean:
+            low = min(("hydration","satiety","energy","mood","hygiene"), key=needs.get)
+            prompt = {"hydration":"Could you refresh my water?", "satiety":"I’m hungry. Can you feed me?",
+                      "energy":"I need a little rest.", "mood":"Let’s play together!", "hygiene":"Can we clean the tank?"}
+            message = prompt[low] if alerts else "My tank needs a clean!" if urgent else "Ready to practise English with me?"
+            result.append(PetReminder(row["telegram_id"], "🐠 Hi! "+message, False))
+            continue
         opener = random.choice(("Hallo!", "Na, wie geht’s?", "Guten Tag!", "Ich warte auf dich!", "Kommst du vorbei?"))
+        if alerts:
+            low = min(("hydration","satiety","energy","mood","hygiene"), key=needs.get)
+            opener = {"hydration":"Ich habe Durst.", "satiety":"Ich habe Hunger.",
+                      "energy":"Ich bin müde.", "mood":"Spielst du mit mir?", "hygiene":"Kannst du mich waschen?"}[low]
+        elif piles >= 3:
+            opener = "Kannst du den Hof sauber machen?"
+        else:
+            opener += " Lernen wir heute zusammen?"
         ending = random.choice(("Bis gleich!", "Dein Pferd", "Bis später!", "Wir sehen uns im Stall.", "Schön, wenn du kommst."))
         result.append(PetReminder(row["telegram_id"], f"{opener}\n{message}\n{ending}", not urgent and random.randrange(4) == 0))
     return result

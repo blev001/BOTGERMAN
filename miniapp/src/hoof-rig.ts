@@ -21,7 +21,7 @@ export const ease=(start:number,end:number,value:number)=>{
 const length=(from:Point,to:Point)=>Math.hypot(to[0]-from[0],to[1]-from[1]);
 const bendSide=(hip:Point,knee:Point,foot:Point)=>(foot[0]-hip[0])*(knee[1]-hip[1])-(foot[1]-hip[1])*(knee[0]-hip[0]);
 
-export function hoofRig(source:ImageData,bounds:Bounds,special?:string) {
+export function hoofRig(source:ImageData,bounds:Bounds,special?:string,hoofCenters:readonly number[]=[]) {
   const {left,top,right}=bounds,w=right-left+1;
   let bottom=bounds.bottom;
   const solid=(x:number,y:number)=>{
@@ -56,10 +56,15 @@ export function hoofRig(source:ImageData,bounds:Bounds,special?:string) {
     const center=Math.round((start+i-1)/2);
     feet.push({point:[left+center,y],score:(y-top)/h+Math.min(h*.17,prominence)/h+Math.min(span,7)*.013});
   }
-  const found:Point[]=[];
+  // Wide, overlapping feet can share a single contour. Use the measured centers
+  // when the artwork provides them, and find their sole height in the sprite.
+  const found=hoofCenters.flatMap((position):Point[]=>{
+    const column=Math.round((w-1)*position);
+    return toes[column]>=top+h*.73?[[left+column,toes[column]]]:[];
+  });
   for(const {point} of feet.sort((a,b)=>b.score-a.score)){
-    if(found.every(other=>Math.abs(other[0]-point[0])>=Math.max(3,w*.072)))found.push(point);
     if(found.length===4)break;
+    if(found.every(other=>Math.abs(other[0]-point[0])>=Math.max(3,w*.072)))found.push(point);
   }
   if(found.length===0){
     const x=toes.lastIndexOf(bottom);

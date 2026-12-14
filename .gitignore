@@ -9,3 +9,5 @@ data/audio/
 .DS_Store
 miniapp/node_modules/
 miniapp/dist/
+
+.codex-attachments/

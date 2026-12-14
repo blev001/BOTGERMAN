@@ -1,9 +1,12 @@
+import worlds from "../../app/worlds.json";
 import {useCallback, useEffect, useRef, useState} from "react";
+import yardActivities from "../../app/yard_activities.json";
 import {lessonGate,ordinaryEggGoal,ordinaryPetCount,practiceMet,rareGoals,type PracticeCounts,type PracticeMode} from "./catalog";
-import {awardDemoBlankets} from "./blankets";
+import {masteredCount,awardDemoBlankets} from "./blankets";
 import {placeUnlocked} from "./places";
 import {telegram} from "./telegram-host";
 import type {Lesson,StudyReward} from "./study-data";
+import {demoPotion,demoSpin,updateDemoWheel,type Wheel,type WheelPrize} from "./wheel";
 
 export type Food = "hay"|"carrot"|"apple"|"oats"|"brezel";
 export type Treat = Exclude<Food,"hay">;
@@ -22,21 +25,46 @@ export type CareAction = "feed"|"play"|"pet"|"drink"|"clean"|"wash"|"groom"|"sle
 export type Dropping = {id:number;x:number;y:number};
 export type Needs = {satiety:number;mood:number;hydration:number;hygiene:number;energy:number;at:number;sleepUntil:number};
 export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;bestStreak?:number;completedIds?:string[];passedWeeks?:Record<string,number[]>;dailyComplete?:boolean;dailyReviewDone?:boolean;practice?:PracticeCounts};
+export type World="land"|"ocean";
+export type Wallet={coins:number;earned:number;day:string;seq:number;credits:string[]};
+export type Sea=Game&{dailyDay?:string;bookmarks?:number[];reviews?:Record<number,{level:number;due:string}>;errors?:number[];meetings?:number[];done:number[];exams:number[];practice:Record<string,number>;yard?:Yard|null;tickets:number};
 export type Game = {
+  world?:World;wallet?:Wallet;tickets?:number;purchases?:number[];ocean?:Sea;
   owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;blankets?:string[];
   care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
   foodBoosts?:Partial<Record<number,FoodBoost>>;foodStudyDay?:string;foodStudyDays?:number;dailyReviewDay?:string;
   hayRestockAt?:number;hayLessons?:number;
+  petYard?:Record<number,Pick<DemoYard,"tricks">>;
+  careDay?:string;careSteps?:number;careRecoveries?:number;dirtyCleanups?:number;
   previewPractice?:Partial<Record<PracticeMode,string[]>>;
+  previewYards?:Record<number,DemoYard>;
+  wheelSpins?:Record<string,WheelPrize>;wheelLocations?:number[];growthPotions?:number;
+  wheelVisitDay?:string;wheelVisitDays?:number;wheelVisitRun?:number;wheelBestVisitRun?:number;
 };
-export type Snapshot = {game:Game;study:StudyProgress;notifications:boolean;serverTime:number;nightStartsAt?:number;nightEndsAt?:number};
-type Operation =
+export type CareVisit={done:boolean;remaining:number;ballPaused:boolean};
+export type Trick=keyof typeof yardActivities.tricks;
+export type TrickCue="call"|"signal"|"praise";
+export function trickSequence(trick:Trick,sessions:number){
+  return yardActivities.trickSequences[trick].slice(0,sessions+1+yardActivities.levels[trick]) as TrickCue[];
+}
+export type YardRequest="drink"|"groom"|"pet"|"feed";
+export type Yard={request:YardRequest;requestDone:boolean;favorite:Treat|null;tricks:Record<Trick,{sessions:number;trainedToday:boolean}>};
+type DemoYard={day:string;request:YardRequest;requestDone:boolean;favorite?:Treat;tricks:Partial<Record<Trick,{sessions:number;day:string}>>};
+export type Snapshot = {game:Game;careVisit?:CareVisit;yard?:Yard|null;study:StudyProgress;notifications:boolean;serverTime:number;nightStartsAt?:number;nightEndsAt?:number;wheel?:Wheel};
+export type Operation =
+  | {op:"world";world:World}
+  | {op:"buy";world:World;sku:string;price:number;seq:number}
+  | {op:"ocean";action:Operation|{op:"bookmark";lesson:number;saved:boolean}|{op:"mistake";lesson:number}|{op:"learn";lesson:number;mode:string;answers:string[]}}
   | {op:"hatch"|"selectPet";pet:number}
   | {op:"selectLocation";location:number}
   | {op:"mentor";pet:number|null}
   | {op:"drop";x:number;y:number}
   | {op:"selectSkin";skin:string}
   | {op:"care";action:CareAction;food?:Food}
+  | {op:"trainTrick";pet:number;trick:Trick;sequence:TrickCue[]}
+  | {op:"showTrick";pet:number;trick:Trick}
+  | {op:"spinWheel";spin:string}
+  | {op:"useGrowthPotion";pet:number}
   | {op:"notify";enabled:boolean};
 const storageKey="brezel-demo-v1";
 export const defaultNeeds=():Needs=>({satiety:72,mood:65,hydration:76,hygiene:80,energy:85,at:Date.now()/1000,sleepUntil:0});
@@ -64,8 +92,10 @@ export async function request<T>(path:string,body?:object|FormData):Promise<T> {
 
 function demoInitial():Snapshot {
   const motion=location.hash==="#motion";
-  return {game:{owned:motion?[31]:[],eggs:motion?[]:[Math.floor(Math.random()*ordinaryPetCount)],active:motion?31:null,location:0,skins:{},care:motion?{31:defaultNeeds()}:{},growth:{},mess:{},readyForMess:{},foods:[],cleans:0,balls:0,drinks:0,grooms:0,sleeps:0,inventory:{hay:3,carrot:motion?2:0,apple:motion?2:0,oats:motion?2:0,brezel:motion?2:0}},
+  const state:Snapshot={game:{owned:motion?[31]:[],eggs:motion?[]:[Math.floor(Math.random()*ordinaryPetCount)],active:motion?31:null,location:0,skins:{},care:motion?{31:defaultNeeds()}:{},growth:{},mess:{},readyForMess:{},foods:[],cleans:0,balls:0,drinks:0,grooms:0,sleeps:0,inventory:{hay:3,carrot:motion?2:0,apple:motion?2:0,oats:motion?2:0,brezel:motion?2:0}},
     study:{completed:0,total:216,levels:{A1:0,A2:0,B1:0},level:"A1",exams:0,perfectExams:0,due:0,streak:0},notifications:false,serverTime:time()};
+  demoRewards(state);
+  return state;
 }
 function demoRead():Snapshot {
   if(location.hash==="#motion")return demoInitial();
@@ -86,14 +116,42 @@ function demoSave(state:Snapshot) {
   catch { /* preview can run without storage */ }
 }
 export function goalCounts(game:Game,study:StudyProgress) {
-  const counts={lessons:study.completed,perfectExams:study.perfectExams,exams:study.exams,
+  const counts={tricks:masteredCount(game),lessons:study.completed,perfectExams:study.perfectExams,exams:study.exams,
     foods:game.foods.length,cleans:game.cleans,balls:game.balls,drinks:game.drinks,grooms:game.grooms,
-    pictures:0,reviews:0,dialogues:0,voice:0,...study.practice};
-  return rareGoals.map(goal=>counts[goal.metric]);
+    careRecoveries:game.careRecoveries??0,dirtyCleanups:game.dirtyCleanups??0,
+    pictures:0,reviews:0,errors:0,dialogues:0,voice:0,...study.practice};
+  return rareGoals.map((goal,index)=>goal.wheel?
+    Number([...game.eggs,...game.owned].includes(index+ordinaryPetCount)):counts[goal.metric]);
+}
+function demoYard(game:Game){
+  if(game.active===null)return null;
+  const yards=game.previewYards??={};
+  const yard=yards[game.active]??={day:"",request:"pet",requestDone:false,tricks:{}};
+  const today=todayKey();
+  if(yard.day!==today){
+    const needs=game.care[game.active]??defaultNeeds();
+    const actions:[YardRequest,number][]=[["drink",needs.hydration],["groom",needs.hygiene],["pet",needs.mood]];
+    if(game.inventory.hay)actions.push(["feed",needs.satiety]);
+    const weakest=[...actions].sort((a,b)=>a[1]-b[1])[0];
+    yard.day=today;yard.requestDone=false;
+    yard.request=weakest[1]<60?weakest[0]:actions[(Math.floor(Date.parse(today)/86400000)+719163+game.active)%actions.length][0];
+  }
+  return yard;
+}
+function demoTrick(yard:DemoYard,trick:Trick){
+  const training=yard.tricks[trick];
+  return {sessions:training?.sessions??0,trainedToday:training?.day===yard.day};
 }
 function demoRewards(state:Snapshot) {
   const {game,study}=state;
   const today=todayKey();
+  game.wallet??={coins:location.hash==="#motion"?400:0,day:today,earned:0,seq:0,credits:[]};
+  if(game.wallet.day!==today)Object.assign(game.wallet,{day:today,earned:0,credits:[]});
+  if(game.active!==null)game.careDay??=today;
+  updateDemoWheel(state,today);
+  const delta=game.careDay?Math.round((Date.parse(today)-Date.parse(game.careDay))/86400000):0;
+  const gap=Math.min(2,Math.max(0,delta-1));
+  state.careVisit={done:game.careDay===today,remaining:Math.max(0,gap-(game.careSteps??0)),ballPaused:gap===2};
   awardDemoBlankets(game,study);
   study.dailyComplete=game.foodStudyDay===today;
   study.dailyReviewDone=game.dailyReviewDay===today;
@@ -105,8 +163,15 @@ function demoRewards(state:Snapshot) {
     due+=portions*hayInterval;
   }
   game.hayRestockAt=game.inventory.hay<hayCap?due:0;
+  const yard=demoYard(game);
+  state.yard=yard&&{request:yard.request,requestDone:yard.requestDone,favorite:yard.favorite??null,
+    tricks:Object.fromEntries((Object.keys(yardActivities.tricks) as Trick[]).map(id=>[id,demoTrick(yard,id)])) as Yard["tricks"]};
   if(!game.owned.length){
-    game.eggs=[game.eggs.find(id=>id>=0&&id<ordinaryPetCount)??Math.floor(Math.random()*ordinaryPetCount)];
+    const won=new Set(Object.values(game.wheelSpins??{})
+      .filter(prize=>prize.kind==="horse"||prize.kind==="secretHorse").map(prize=>prize.item));
+    const starters=Array.from({length:ordinaryPetCount},(_,id)=>id).filter(id=>!won.has(id));
+    const starter=game.eggs.find(id=>starters.includes(id))??starters[Math.floor(Math.random()*starters.length)];
+    game.eggs=[starter,...game.eggs.filter(id=>won.has(id))];
     game.location=0;
     return;
   }
@@ -118,14 +183,76 @@ function demoRewards(state:Snapshot) {
   goalCounts(game,study).forEach((value,idx)=>{
     const goal=rareGoals[idx];
     const pet=idx+ordinaryPetCount;
-    if(value>=goal.target&&study.completed>=lessonGate(goal)&&practiceMet(study.practice,goal.practice)&&!reserved.has(pet))game.eggs.push(pet);
+    if(!goal.wheel&&value>=goal.target&&study.completed>=lessonGate(goal)&&practiceMet(study.practice,goal.practice)&&!reserved.has(pet))game.eggs.push(pet);
   });
 }
-function demoGame(previous:Snapshot,op:Operation):Snapshot {
+function earn(game:Game,key:string,first:boolean){
+ const w=game.wallet!,claim=first?"first:"+key:key;
+ if(w.credits.includes(claim))return 0;
+ const inc=first?20:Math.max(0,Math.min(10,60-w.earned));
+ w.credits.push(claim);w.coins+=inc;
+ if(!first)w.earned+=inc;
+ else if(!w.credits.includes(key))w.credits.push(key);
+ return inc;
+}
+function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
   const state=structuredClone(previous);
   state.serverTime=time();
   const {game,study}=state;
-  demoRewards(state);
+  if(!water)demoRewards(state);
+  if(op.op==="world"){
+    game.world=op.world;
+    if(op.world==="ocean"&&!game.ocean){
+      game.ocean={...demoInitial().game,active:null,care:{},owned:[],eggs:[0],done:[],exams:[],practice:{},blankets:[],tickets:0};
+    }
+    return state;
+  }
+  if(op.op==="buy"){
+    const sea=op.world==="ocean",target=sea?game.ocean!:game,w=game.wallet!;
+    if(w.seq!==op.seq||w.coins<op.price)throw Error("Проверь баланс");
+    const [kind,code]=op.sku.split(":"),i=+code;
+    if(!target.owned.length&&!["food","ticket"].includes(kind))throw Error("Сначала открой первое яйцо.");
+    w.seq++;w.coins-=op.price;
+    if(kind==="ticket")target.tickets=(target.tickets??0)+1;
+    if(kind==="food")target.inventory[code as Food]++;
+    if(kind==="pet")target.eggs.push((sea?44:67)+i);
+    if(kind==="place")(target.purchases??=[]).push((sea?28:59)+i);
+    if(kind==="skin")(target.blankets??=[]).push("solid"+i);
+    demoRewards(state);return state;
+  }
+  if(op.op==="ocean"){
+    let fish=game.ocean!;
+    const cmd=op.action;
+    if(cmd.op==="bookmark"){
+      fish.bookmarks=(fish.bookmarks??[]).filter(n=>n!==cmd.lesson);
+      if(cmd.saved)fish.bookmarks.push(cmd.lesson);
+    }else if(cmd.op==="mistake"){
+      (fish.errors??=[]).push(cmd.lesson);
+    }else if(cmd.op==="learn"){
+      fish.errors=fish.errors?.filter(i=>i!==cmd.lesson);
+      const i=cmd.lesson;
+      const first=cmd.mode==="lesson"&&!fish.done.includes(i);
+      if(cmd.mode==="exam"&&(i%8!==7||Array.from({length:8},(_,n)=>i-n).some(n=>!fish.done.includes(n))))throw Error("Сначала закончи раздел.");
+      if(first){fish.done.push(i);fish.dailyDay=todayKey()}
+      if(cmd.mode==="exam"&&!fish.exams.includes(i))fish.exams.push(i);
+      if(!game.wallet!.credits.includes("en:"+i)&&fish.active!==null){
+        fish.growth[fish.active]=Math.min(126,(fish.growth[fish.active]??0)+1);
+        fish.practice[cmd.mode]=(fish.practice[cmd.mode]??0)+1;
+      }
+      earn(game,(cmd.mode==="exam"?"test:":"en:")+i,first);
+      worlds.fish.forEach(({need},id)=>{if(need!==undefined&&need<=fish.done.length&&![...fish.owned,...fish.eggs].includes(id))fish.eggs.push(id)});
+      worlds.gems.forEach((_,id)=>{if(2+id*4<=fish.done.length&&!fish.blankets!.includes(String(id)))fish.blankets!.push(String(id))});
+    }else if(cmd.op==="selectLocation")fish.location=cmd.location;
+    else if(cmd.op==="spinWheel"){
+      (fish.wheelSpins??={})[cmd.spin]={kind:"brezels",item:3};fish.inventory.brezel+=3;
+    }else{
+      const partial=demoGame({...state,game:fish,careVisit:{done:true,ballPaused:false,remaining:0}},cmd,true);
+      fish=game.ocean=partial.game as Sea;
+      const yard=demoYard(fish);
+      fish.yard=yard&&{request:yard.request,requestDone:yard.requestDone,favorite:yard.favorite??null,tricks:Object.fromEntries((Object.keys(yardActivities.tricks) as Trick[]).map(t=>[t,demoTrick(yard,t)])) as Yard["tricks"]};
+    }
+    return state;
+  }
   game.mess??={};game.readyForMess??={};
   if(op.op==="hatch"&&game.eggs.includes(op.pet)){
     game.growth??={};game.growth[op.pet]=0;game.readyForMess[op.pet]=time()+22;
@@ -135,8 +262,25 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
   if(op.op==="selectLocation"&&placeUnlocked(op.location,state))game.location=op.location;
   if(op.op==="mentor"&&(op.pet===null||(game.mastery?.[op.pet]?.lesson??0)>=6))game.mentor=op.pet;
   if(op.op==="notify")state.notifications=op.enabled;
+  if(op.op==="spinWheel")demoSpin(state,op.spin);
+  if(op.op==="useGrowthPotion")demoPotion(state,op.pet);
   if(game.active!==null) {
     const key=game.active+":"+game.location;
+    const yard=demoYard(game)!;
+    if(op.op==="trainTrick"||op.op==="showTrick"){
+      const progress=demoTrick(yard,op.trick);
+      if(op.pet!==game.active||(game.care[game.active]?.sleepUntil??0)>time())throw Error("Питомец сейчас занят.");
+      const learned=progress.sessions>=yardActivities.trickDays;
+      if(op.op==="showTrick"&&!learned)throw Error("Сначала разучи эту команду.");
+      if(op.op==="trainTrick"){
+        if(learned||progress.trainedToday)throw Error("Эту команду уже тренировали. Продолжи завтра.");
+        if(Object.values(yard.tricks).filter(t=>t?.day===yard.day).length>=3)throw Error("Питомец устал. Вернись завтра.");
+        const expected=trickSequence(op.trick,progress.sessions);
+        if(op.sequence.length!==expected.length||expected.some((cue,index)=>op.sequence[index]!==cue))
+          throw Error("Повтори команды в том порядке, в котором они показаны.");
+        yard.tricks[op.trick]={sessions:progress.sessions+1,day:yard.day};
+      }
+    }
     if(op.op==="drop"&&(game.mess[key]?.length??0)<3&&(game.readyForMess[game.active]??0)<=time()){
       (game.mess[key]??=[]).push({id:time(),x:op.x,y:op.y});game.readyForMess[game.active]=time()+66;
     }
@@ -145,14 +289,31 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
       game.skins[game.active]=op.skin;
     }
     if(op.op==="care") {
+      const visit=state.careVisit!;
+      if(op.action==="play"&&visit.ballPaused)throw Error("Сначала позаботься о питомце.");
+      const realCare=["pet","drink","feed","groom","clean","wash"].includes(op.action);
+      if(op.action==="feed"&&(!op.food||!game.inventory[op.food]))throw Error("Этого корма больше нет.");
+      if(op.action==="clean"&&!game.mess[key]?.length)throw Error("Здесь уже чисто.");
+      if(op.action==="clean"&&game.mess[key].length>=3)game.dirtyCleanups=(game.dirtyCleanups??0)+1;
+      if(realCare&&!visit.done){
+        if(visit.remaining===2)game.careSteps=1;
+        else{
+          if(visit.remaining===1)game.careRecoveries=(game.careRecoveries??0)+1;
+          game.careDay=todayKey();game.careSteps=0;
+        }
+      }
       const needs=game.care[game.active]??=defaultNeeds();
       if(op.action==="sleep"){needs.sleepUntil=time()+1800;game.sleeps++;}
       if(op.action==="wake"){needs.sleepUntil=0;needs.energy+=8;}
       if(op.action==="drink"){needs.hydration+=36;game.drinks++;}
       if(op.action==="groom"){needs.hygiene+=12;needs.mood+=13;game.grooms++;}
       if(op.action==="wash"||op.action==="clean"){needs.hygiene+=30;if(op.action==="clean"&&game.mess[key]?.length){delete game.mess[key];game.cleans++;}}
-      if(op.action==="play"){needs.mood+=16;needs.energy-=6;game.balls++;}
-      if(op.action==="pet"||op.action==="walk")needs.mood+=8;
+      if(op.action==="play"||op.action==="walk"){
+        needs.mood+=needs.hygiene>=70?20:16;
+        needs.energy-=6-2*Number(needs.satiety>=70)-2*Number(needs.hydration>=70);
+        if(op.action==="play")game.balls++;
+      }
+      if(op.action==="pet")needs.mood+=8;
       if(op.action==="feed"&&op.food&&game.inventory[op.food]>0) {
         if(op.food!=="hay"&&(game.growth[game.active]??0)<126){
           const boosts=game.foodBoosts??={};
@@ -164,11 +325,15 @@ function demoGame(previous:Snapshot,op:Operation):Snapshot {
         if(!game.foods.includes(op.food))game.foods.push(op.food);
         needs.satiety+=op.food==="hay"?26:18;
         needs.mood+=op.food==="hay"?2:8;
+        if(op.food===yardActivities.favorites[game.active%yardActivities.favorites.length]){
+          yard.favorite=op.food as Treat;needs.mood+=yardActivities.favoriteMood;
+        }
       }
+      if(!yard.requestDone&&yard.request===op.action){yard.requestDone=true;needs.mood+=yardActivities.requestMood;}
       for(const key of ["mood","satiety","hygiene","energy","hydration"] as const)needs[key]=Math.min(100,Math.max(0,needs[key]));
     }
   }
-  demoRewards(state);
+  if(!water)demoRewards(state);
   return state;
 }
 
@@ -228,7 +393,8 @@ export function useGame() {
     demoRewards(next);
     const lessonId=lesson.lessonId;
     const completed=study.completedIds??=[...catalogIds];
-    const reward:StudyReward={foods:[],growth:0,pet:game.active,multiplier:1};
+    const coins=["words","errors"].includes(lesson.kind)?0:earn(game,"de:"+(lessonId??lesson.kind),lesson.kind==="lesson"&&!!lessonId&&!completed.includes(lessonId));
+    const reward:StudyReward={coins,foods:[],growth:0,pet:game.active,multiplier:1};
     if(lesson.kind==="lesson"&&lessonId&&!completed.includes(lessonId)){
       completed.push(lessonId);study.completed=completed.length;
       study.levels[lesson.level]=(study.levels[lesson.level]??0)+1;

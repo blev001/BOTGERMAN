@@ -1,0 +1,82 @@
+/* Fit the yard to the middle row of the Telegram viewport. */
+.phone-preview .app-content[data-screen="Домик"]:has(>.live-stable,>.ocean-yard){
+  display:flex!important;flex-direction:column;height:100%;padding:0!important;gap:0!important
+}
+.phone-preview .app-content[data-screen="Домик"]>:is(.live-stable,.ocean-yard){
+  position:relative;display:grid;min-height:0;flex:1;
+  grid-template-columns:1fr 1.24fr .86fr;
+  grid-template-rows:minmax(0,1fr) auto auto 46px;align-items:stretch;
+  gap:9px 6px;padding:0 max(9px,var(--safe-right)) 10px max(9px,var(--safe-left));min-width:0;
+}
+.phone-preview .app-content .live-stable>.stable-scene,
+.phone-preview .app-content .ocean-yard>div:first-child{
+  width:auto!important;grid-area:1/1/2/-1;min-width:0;min-height:0!important;height:auto!important;max-height:none!important;
+  aspect-ratio:auto!important;margin:0 -9px;align-self:stretch;border-radius:0 0 20px 20px
+}
+.phone-preview .ocean-yard .tank{height:100%;width:100%;border-radius:0 0 20px 20px}
+.phone-preview .app-content[data-screen="Домик"]>.ocean-yard[data-active=false]{
+ grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)
+}
+.phone-preview .app-content[data-screen="Домик"]:has(>.pet-figure>.egg-scene){
+ height:100%;display:grid!important;grid-template-rows:minmax(0,1fr) auto;padding-bottom:10px!important;
+}
+.phone-preview .app-content[data-screen="Домик"]>.pet-figure:has(.egg-scene){
+ display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0
+}
+.phone-preview .app-content .pet-figure>.egg-scene{
+ min-height:0!important;max-height:none!important;height:auto!important;align-self:stretch;aspect-ratio:auto
+}
+.phone-preview .app-content .stable-toolbar,.phone-preview .ocean-yard>.sea-tools{display:contents}
+.phone-preview .app-content :is(.stable-toolbar,.sea-tools)>.care-meters{grid-area:2/1/3/-1;padding-inline:3px;margin:0;gap:4px 8px}
+.phone-preview .app-content .live-stable .stable-toolbar>.care-primary,.phone-preview .ocean-yard .sea-tools>.sea-acts{
+ grid-area:3/1/4/-1;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:0 0 2px;margin:0
+}
+.phone-preview .app-content .live-stable .stable-toolbar>.care-primary button,.phone-preview .ocean-yard .sea-tools>.sea-acts button{padding:3px 0;min-height:clamp(49px,7dvh,66px);gap:2px}
+.phone-preview .app-content .yard-more,.phone-preview .app-content .talk-entry,.phone-preview .app-content .yard-trick-dock:not([open]){
+ grid-row:4;display:flex;align-items:center;justify-content:center;min-width:0;
+ margin:0;padding:0;gap:4px;box-shadow:0 3px var(--stroke);border:1px solid var(--stroke);border-radius:15px;
+ font:850 clamp(11px,3.2vw,14px)/1.15 var(--ui)!important
+}
+.phone-preview .app-content .yard-trick-dock:not([open]){grid-column:1}
+.phone-preview .app-content .talk-entry{grid-column:2}
+.phone-preview .app-content .yard-more{grid-column:3;color:var(--ink);background:var(--tile)}
+.phone-preview .app-content .yard-trick-dock summary{display:flex;justify-content:space-between;align-items:center;gap:4px;list-style:none}
+.yard-trick-dock:not([open]) summary{width:100%;flex-direction:column;justify-content:center!important;gap:0!important}
+.yard-trick-dock summary::-webkit-details-marker{display:none}
+.yard-trick-dock[open] summary::after{content:"Свернуть ▾";font-size:12px}
+.phone-preview .app-content .yard-trick-dock[open]{grid-area:2/1/5/-1;max-height:min(67dvh,445px);overflow:auto;margin:0;padding:0 8px 8px}
+.phone-preview :is(.live-stable,.ocean-yard):has(>.yard-trick-dock[open]) :is(.stable-toolbar,.sea-tools)>:not(dialog,.talk-overlay){display:none}
+.phone-preview .app-content .yard-sheet[open]{display:grid;gap:12px;margin:auto auto max(12px,var(--safe-bottom));border:1px solid var(--stroke);
+ border-radius:24px;padding:14px;background:var(--paper);color:var(--ink);width:min(96vw,430px);max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.yard-sheet::backdrop{background:#1b123974;backdrop-filter:blur(3px)}
+.yard-sheet header{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:900}
+.yard-sheet header button{width:44px;background:var(--tile);border:1px solid var(--stroke);border-radius:50%;font-size:23px!important;color:var(--ink)}
+.phone-preview .app-content .yard-sheet .sea-acts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ocean-feedback,.phone-preview .app-content .ball-panel{position:absolute;inset:auto 10px 12px;z-index:6;border-radius:16px;background:var(--tile);color:var(--ink);padding:10px;box-shadow:0 4px 16px #28163433}
+.phone-preview .app-content .ocean-feedback{inset:10px 16px auto;text-align:center;pointer-events:none}
+.phone-preview .app-content .ball-panel{bottom:193px}
+@media(max-height:700px){
+ .phone-preview .app-content[data-screen="Домик"]>:is(.live-stable,.ocean-yard){gap:6px 4px;padding-bottom:7px}
+ .phone-preview .app-content .ball-panel{bottom:180px}
+}
+
+.phone-preview .app-content .yard-trick-dock[data-playing=true]>:is(.yard-trick-training,.arena-levels,.yard-trick-picker,p:not([role])){display:none}
+.phone-preview .app-content .yard-trick-round .yard-trick-picker{margin-top:8px}
+.phone-preview .app-content .yard-trick-dock[open] .yard-trick-picker button{min-height:44px}
+@media(max-height:740px){
+ .phone-preview .app-content .yard-trick-dock .yard-trick-training,
+ .phone-preview .app-content .yard-trick-dock .trick-explanation{display:none}
+ .phone-preview .app-content .yard-trick-dock .arena-levels{margin-bottom:8px}
+ .phone-preview .app-content .yard-trick-dock p{margin-block:4px;font-size:12px}
+}
+.phone-preview .app-content .ocean-yard .sea-acts button{font-size:clamp(10px,2.9vw,13px)!important}
+.phone-preview .app-content .ocean-yard .sea-tools>.sea-acts button{white-space:nowrap;min-width:0}
+.phone-preview .app-content .ocean-yard .sea-acts button:active,.phone-preview .app-content .yard-more:active{transform:translateY(3px);box-shadow:none}
+.phone-preview .ocean-yard .sea-swim{display:grid;place-items:center;container-type:size}
+.phone-preview .ocean-yard .sea-swim .ocean-pet{width:min(100cqw,100cqh);height:auto}
+.phone-preview .ocean-yard[data-active=false] .sea-swim{inset:6% 12% 13%;animation:none}
+/* Ocean keeps a pale waterline behind the meters in either Telegram theme. */
+.phone-preview .ocean-yard .care-meters{--muted:#344b70;color:#142655}
+.phone-preview .ocean-yard .ocean-feedback{background:#f4fcff;color:#142655}
+.phone-preview .ocean-yard .sea-feed{color:#142655}
+.tank>.pet-speech{top:10px;bottom:auto;max-width:min(85%,17rem);background:#effcff;text-wrap:balance}

@@ -40,6 +40,8 @@ html,body{background:#463077;color:var(--ink)}
 .feed-explainer{flex-basis:100%;margin:0;padding:2px 4px;color:var(--muted);font-size:12px;line-height:1.4}
 .phone-preview .feed-menu button{flex-basis:45%;display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left}
 .phone-preview .feed-menu button small{grid-column:1/-1;font-weight:650}
+.phone-preview .feed-menu .growth-potion-feed{flex-basis:100%;column-gap:8px}
+.growth-potion-icon{font-size:23px}
 .app-screen :is(button,summary,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .soft-action,.segmented button{border-radius:14px}
 .soft-action[aria-pressed=true],.segmented button[aria-pressed=true]{box-shadow:inset 0 -2px #43267891}
@@ -160,7 +162,6 @@ html,body{background:#463077;color:var(--ink)}
 }
 [data-correct=false] .study-reaction{background:var(--paper-edge)}
 .study-pet{position:relative;width:52px;height:52px;background:var(--tile);border:1px solid var(--stroke);border-radius:12px;flex:none}
-.reaction-icon{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;color:var(--cream);background:var(--accent);flex:none}
 .card-status{font-size:12px;font-weight:950}
 .exercise-prompt{white-space:pre-line;font-weight:850}
 .choice-grid{display:grid;gap:8px}
@@ -248,3 +249,130 @@ html,body{background:#463077;color:var(--ink)}
 .practice-coach{color:var(--ink);padding:0 4px}
 .practice-reply textarea{width:100%;resize:vertical;border-radius:10px;border:1px solid var(--stroke);background:var(--paper);color:var(--ink);padding:8px;font:inherit;font-size:max(16px,1em)}
 .practice-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+
+.pet-mode{position:relative;flex:none}
+.pet-mode button[role=switch]{display:flex;align-items:center;padding:3px;border:1px solid #ffffff75;border-radius:22px;background:#47214d;color:white;cursor:pointer;min-height:34px}
+.pet-mode button span{padding:5px 8px;border-radius:18px;font:800 12px/1.2 var(--ui,system-ui)}
+.pet-mode [aria-checked=false] span:first-child,.pet-mode [aria-checked=true] span:last-child{background:#ffdf80;color:#542454}
+.pet-mode small{position:absolute;z-index:20;right:0;top:100%;width:180px;padding:8px;background:#47214d;color:white;border-radius:10px}
+@media(max-width:370px){.app-header:has(.pet-mode) .preview-indicator{display:none}}
+.animated-foal[data-art="3d"]{scale:1.36}
+.phone-preview .horse-actor:has([data-art="3d"])::before{display:none}
+.custom-portrait.portrait-3d{display:grid;place-items:center}
+.portrait-3d .animated-foal{position:static;width:min(100cqw,100cqh);height:auto;aspect-ratio:1}
+.phone-preview .pet-showcase{grid-template-columns:minmax(0,1fr)}
+.pet-showcase>*,.showcase-arrows div,.showcase-head strong{min-width:0;overflow-wrap:anywhere}
+.phone-preview .pet-showcase .showcase-arrows strong{font-size:clamp(13px,4vw,16px);line-height:1.2}
+
+.phone-preview .app-content .live-stable .care-primary{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px;padding:4px 0 9px}
+.phone-preview .app-content .live-stable .care-primary button,.arena-levels button,.yard-trick-picker button.soft-action{
+  border:1px solid var(--stroke);border-radius:16px;color:var(--ink);background:linear-gradient(165deg,var(--tile) 25%,var(--paper-edge));
+  box-shadow:inset 0 2px 1px #fff8,0 4px var(--stroke),0 6px 7px #3f16651c;transition:transform .12s,box-shadow .12s;
+  min-height:63px;font:800 clamp(10px,2.9vw,13px)/1.1 var(--ui)!important
+}
+.phone-preview .live-stable .care-primary .care-icon{background:transparent;font:23px/1 system-ui;width:31px;height:30px;filter:drop-shadow(0 2px 1px #52217133)}
+.phone-preview .app-content .live-stable .care-primary button:active,.arena-levels button:active,.yard-trick-picker button.soft-action:active{transform:translateY(3px);box-shadow:0 1px var(--stroke)}
+.phone-preview .app-content .live-stable .care-primary button:has([data-icon=food]){background:linear-gradient(#fff5ce,#ffc873);color:#542d20;border-color:#e89945;box-shadow:inset 0 2px #fff9,0 4px #d98b46}
+.yard-trick-dock{box-shadow:0 4px var(--stroke);padding-bottom:7px}
+.arena-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px}
+.arena-levels button{min-height:39px;font-size:15px!important}
+.arena-levels button[aria-pressed=true],.yard-trick-picker button.soft-action[aria-pressed=true]{color:white;background:linear-gradient(#a072ed,#6934be);box-shadow:inset 0 2px #fff5,0 4px #492386}
+.arena-levels button[aria-pressed=true]{color:#fff2b0}
+.yard-trick-picker button.soft-action{min-height:52px}
+.yard-trick-picker small{display:block;margin-top:4px;font-size:10px}
+.yard-trick-dock .yard-trick-training{margin-top:13px}
+.phone-preview dialog.feed-menu[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:fixed;inset:0;margin:auto;padding:14px;width:min(92vw,400px);max-height:86dvh;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--paper);border:2px solid var(--stroke);border-radius:24px;box-shadow:0 6px var(--stroke),0 20px 56px #25134666}
+dialog.feed-menu::backdrop{background:#20153399;backdrop-filter:blur(4px)}
+dialog.feed-menu header,dialog.feed-menu .feed-explainer,dialog.feed-menu .growth-potion-feed{grid-column:1/-1}
+dialog.feed-menu header{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:900}
+.phone-preview .app-content dialog.feed-menu header button{display:grid;grid-template-columns:1fr;place-items:center;width:42px;font-size:24px!important}
+.phone-preview .app-content dialog.feed-menu>button{padding:9px;border:1px solid var(--stroke);box-shadow:0 3px var(--stroke);border-radius:14px;min-width:0}
+.phone-preview dialog.feed-menu .feed-explainer{margin:2px 0;font-size:12px}
+.yard-flourish{position:absolute;inset:0;pointer-events:none;z-index:6}
+.yard-flourish i{position:absolute;top:36%;left:calc(10% + var(--i)*18%);font:900 20px var(--ui);color:#ffbd20;text-shadow:0 1px 3px #67234466;animation:yard-rise 1.2s calc(.14s * var(--i)) 2 both}
+.yard-flourish[data-effect=trick] i{animation-iteration-count:3}
+.yard-flourish:is([data-effect=gallop],[data-effect=walk]) i{top:80%}
+.yard-flourish[data-effect=checkup] i:nth-child(2),.yard-flourish[data-effect=groom] i:nth-child(2){left:55%;animation:yard-brush .8s ease-in-out 3 alternate}
+@keyframes yard-brush{from{transform:translate(12px,-16px) rotate(25deg)}to{transform:translate(-28px,24px) rotate(-35deg)}}
+@keyframes yard-rise{0%{opacity:0;transform:scale(.3)}24%{opacity:1}100%{opacity:0;transform:translate(12px,-72px) rotate(28deg) scale(1.2)}}
+.model-yard,.model-thumb{position:absolute;inset:0;display:block;background:#9bd3f4}
+.model-yard canvas{display:block;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:grab}
+.model-yard canvas:active{cursor:grabbing}
+.model-thumb{background-size:1000% 700%;background-repeat:no-repeat}
+.model-yard::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,#38254524)}
+@media(prefers-reduced-motion:reduce){.yard-flourish i{animation:none!important}}
+.phone-preview .live-stable:has(>.yard-trick-dock[open])>.stable-scene{max-height:clamp(182px,calc(100dvh - 474px),390px)}
+.phone-preview dialog.feed-menu header{padding:0;background:none;color:var(--ink)}
+.phone-preview .app-content dialog.feed-menu header button{min-width:42px}
+.prop-model{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 1px #35183e42)}
+.phone-preview .app-content [data-depth=true] .yard-ball{border:none;background:none;box-shadow:none}
+.yard-ball .food-art{width:100%;height:100%}
+.manure-spot .food-art{position:absolute;bottom:-3px;width:24px;height:24px}
+@media(prefers-reduced-motion:no-preference){.yard-ball[data-phase=rolling] .prop-model{animation:roll-prop .65s linear infinite}}
+@keyframes roll-prop{to{rotate:360deg}}
+.phone-preview .app-content dialog.feed-menu header button{flex:none}
+.phone-preview .live-stable:not(:has(.yard-trick-dock[open]))>.stable-scene{max-height:clamp(210px,calc(100dvh - 520px - var(--safe-top,0px) - var(--safe-bottom,0px)),450px);min-height:210px}
+.phone-preview .app-content .live-stable .arena-levels button,.phone-preview .stable-toolbar .soft-action,.phone-preview .live-stable .talk-entry{min-height:44px}
+.phone-preview .live-stable .care-meters label{font-size:11px}
+.phone-preview .app-content dialog.feed-menu[open]{margin:auto auto max(12px,var(--safe-bottom,0px));max-height:88dvh}
+.phone-preview dialog.feed-menu .feed-help{grid-column:1/-1}
+.feed-help summary{display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:800;font-size:14px;cursor:pointer}
+.feed-help summary::after{content:" ＋"}
+.feed-help[open] summary::after{content:" −"}
+.phone-preview .app-content dialog.feed-menu>button{min-height:68px;font:800 12px/1.2 var(--ui)!important}
+.phone-preview .app-content dialog.feed-menu>button small{font-size:11px}
+.phone-preview .app-content dialog.feed-menu>button:first-of-type{grid-column:1/-1;grid-template-columns:auto 1fr auto;min-height:54px}
+.phone-preview .app-content dialog.feed-menu>button:first-of-type small{grid-column:auto}
+.phone-preview dialog.feed-menu header{display:flex;justify-content:space-between}
+.phone-preview .yard-flourish{z-index:10}
+.phone-preview .pet-mode button[role=switch],.phone-preview .app-content :is(.study-today-format,.collection-locked,.wheel-prizes)>summary,.phone-preview .app-content dialog.feed-menu header button{min-height:44px;box-sizing:border-box;align-content:center}
+.phone-preview .app-content .horse-actor button.touch-zone{min-width:44px}
+.phone-preview .app-content :is(button,summary){scroll-margin-block:12px}
+.phone-preview .app-nav button{font-size:clamp(10px,2.9vw,12px)}
+@media(max-height:700px){
+ .phone-preview .app-content .live-stable .care-primary button{min-height:52px;padding-block:2px;gap:0}
+ .phone-preview .app-content .live-stable .care-primary{row-gap:7px}
+ .phone-preview .live-stable .stable-toolbar{padding-top:5px;gap:5px}
+ .phone-preview .live-stable .yard-trick-dock{margin-block:5px}
+ .phone-preview .live-stable .care-meters{row-gap:3px}
+ .phone-preview .live-stable .yard-trick-dock p{font-size:12px}
+}
+@media(max-height:760px){
+ .phone-preview .stable-scene:has(.pet-speech) .scene-captions{visibility:hidden}
+ .phone-preview .stable-scene .pet-speech{font-size:12px;padding:5px 8px;max-width:min(175px,55vw)}
+}
+.sweep-pass{position:absolute;inset:0;pointer-events:none;z-index:9}
+.sweep-broom,.sweep-pile{position:absolute;top:var(--ground-y);transform-origin:50% 100%}
+.sweep-broom{width:53px;filter:drop-shadow(2px 3px 2px #51250855);animation:sweep-end 2.45s both}
+.sweep-pile{width:24px;height:20px;translate:-50% -95%;animation:clear-pile .32s ease-in both}
+.sweep-pile .manure-spot{left:50%;top:100%}
+.sweep-pile .food-art{width:24px;height:24px}
+.sweep-pile::after{content:"✦";position:absolute;color:#fff4ab;left:2px;top:-12px;text-shadow:0 0 4px #ff8a36;font-size:22px}
+@keyframes clear-pile{from{transform:translate(0)}to{opacity:0;transform:translate(25px,-9px) scale(.1)}}
+@keyframes sweep-end{0%,100%{opacity:0}10%,85%{opacity:1}}
+.yard-tool{position:absolute;inset:0;pointer-events:none;z-index:12}
+.horse-actor[data-face=left] .yard-tool{transform:scaleX(-1)}
+.yard-tool>span{position:absolute;left:51%;top:26%;font-size:clamp(32px,10vw,44px);line-height:1;filter:drop-shadow(0 3px 2px #53224744);animation:tool-pass .62s ease-in-out 4 alternate both}
+.yard-tool .food-art{width:48px;height:48px}
+.yard-tool[data-tool=pet]>span{left:62%;top:17%;animation-name:tool-pat}
+.yard-tool[data-tool=checkup]>span{left:44%;top:44%;animation-name:tool-pulse}
+.yard-tool:is([data-tool=call],[data-tool=wake],[data-tool=sleep])>span{left:9%;top:23%;animation-name:tool-pulse}
+.yard-tool i{position:absolute;left:calc(24% + mod(var(--i),6)*9%);top:55%;width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 30% 25%,white 9%,#b6efff99 25%,#77b6ed66 60%,#ffe8ff);border:1px solid white;animation:foam-rise 1s calc(.09s * var(--i)) 2 both}
+@keyframes foam-rise{from{opacity:0;transform:scale(.3)}30%{opacity:1}to{opacity:0;transform:translate(-12px,-59px) scale(1.35)}}
+@keyframes tool-pass{from{transform:translate(9px,-7px) rotate(18deg)}to{transform:translate(-37px,26px) rotate(-23deg)}}
+@keyframes tool-pat{from{transform:translate(5px,-12px) rotate(10deg)}to{transform:translate(-20px,7px) rotate(-28deg)}}
+@keyframes tool-pulse{from{transform:scale(.8) rotate(-12deg)}to{transform:scale(1.15) rotate(8deg)}}
+@media(prefers-reduced-motion:no-preference){
+ .live-stable .care-primary button:active .care-icon{transform:scale(.83)}
+ .live-stable .care-primary .care-icon{transition:transform .14s}
+ .stable-scene .water-bucket .food-art{animation:bucket-tip 1s ease-in-out 3}
+ .stable-scene .feed-tray .food-art{animation:meal-bite 2.8s ease-in-out both}
+}
+@keyframes bucket-tip{50%{transform:translate(-5px,-6px) rotate(-18deg)}}
+@keyframes meal-bite{0%{transform:translateY(-28px) scale(.55)}18%,40%{transform:scale(1)}55%,72%{transform:scale(.74)}100%{transform:scale(.27);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sweep-pass,.yard-tool i{display:none}.yard-tool>span{animation:none}}
+.sweep-broom .food-art{width:128px;height:128px;margin:-5px -37.5px}
+.yard-tool[data-tool=groom]>span,.yard-tool[data-tool=wash]>span{left:43%;top:32%}
+.yard-tool[data-tool=groom] .food-art{width:40px;height:40px}
+.yard-tool[data-tool=wash]>span{font-size:32px}
+.phone-preview .yard-flourish:not([data-effect=trick]){z-index:5}

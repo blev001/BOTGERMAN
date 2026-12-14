@@ -69,6 +69,9 @@ def exercise_view(card: dict) -> dict:
     elif uid.startswith("recall."):
         instruction = "Прочитай ситуацию. Вспомни подходящее выражение и напиши, что бы ты сказал по-немецки."
         hint = notes
+    elif uid.startswith("transfer."):
+        instruction = "Напиши немецкую фразу и примени то же правило в новой ситуации."
+        hint = card["rule"]
     elif uid.startswith(("t.", "p.")):
         if uid.startswith("t."):
             prompt = "Вспомни слово или выражение"

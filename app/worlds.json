@@ -1,0 +1,581 @@
+{
+  "land": [
+    {
+      "name": "Исландская · серебристая",
+      "color": "#653222",
+      "accent": "#e8d4a9",
+      "shape": "waves",
+      "price": 240
+    },
+    {
+      "name": "Кнабструпский пони · тигровый",
+      "color": "#e7dac0",
+      "accent": "#412c20",
+      "shape": "dapples",
+      "price": 340
+    },
+    {
+      "name": "Башкирская · кудрявая",
+      "color": "#9c4a24",
+      "accent": "#632511",
+      "shape": "fringe",
+      "price": 440
+    },
+    {
+      "name": "Квагга",
+      "color": "#c58a51",
+      "accent": "#332323",
+      "shape": "patches",
+      "price": 540
+    },
+    {
+      "name": "Камаргская · жемчужная",
+      "color": "#eeeef8",
+      "accent": "#9897b4",
+      "shape": "blaze",
+      "price": 640
+    },
+    {
+      "name": "Ютландская · огненная",
+      "color": "#c04719",
+      "accent": "#ffcd79",
+      "shape": "socks",
+      "price": 740
+    },
+    {
+      "name": "Ахалтекинец · изабелловый",
+      "color": "#e6c8a4",
+      "accent": "#f9eed1",
+      "shape": "blaze",
+      "price": 840
+    },
+    {
+      "name": "Коник · мышастый",
+      "color": "#83848d",
+      "accent": "#231c34",
+      "shape": "fringe",
+      "price": 940
+    },
+    {
+      "name": "Шайр · чалый",
+      "color": "#303346",
+      "accent": "#fff8ec",
+      "shape": "socks",
+      "price": 1040
+    },
+    {
+      "name": "Северный единорог",
+      "color": "#7496eb",
+      "accent": "#b6fdfc",
+      "shape": "waves",
+      "price": 1140
+    }
+  ],
+  "fish": [
+    {
+      "name": "Золотая рыбка",
+      "color": "#ff9a19",
+      "accent": "#fa4713",
+      "shape": "veil",
+      "need": 0
+    },
+    {
+      "name": "Гуппи",
+      "color": "#68d4cd",
+      "accent": "#ff375b",
+      "shape": "fan",
+      "need": 1
+    },
+    {
+      "name": "Сельдь",
+      "color": "#91bbd7",
+      "accent": "#385377",
+      "shape": "swift",
+      "need": 2
+    },
+    {
+      "name": "Петушок",
+      "color": "#1260d7",
+      "accent": "#db1043",
+      "shape": "veil",
+      "need": 4
+    },
+    {
+      "name": "Щука",
+      "color": "#618241",
+      "accent": "#d7bd4d",
+      "shape": "pike",
+      "need": 6
+    },
+    {
+      "name": "Рыба-клоун",
+      "color": "#ff671c",
+      "accent": "#fff9f4",
+      "shape": "band",
+      "need": 8
+    },
+    {
+      "name": "Ёрш",
+      "color": "#afb36b",
+      "accent": "#553d26",
+      "shape": "spike",
+      "need": 9
+    },
+    {
+      "name": "Камбала",
+      "color": "#a27959",
+      "accent": "#f99845",
+      "shape": "flat",
+      "need": 10
+    },
+    {
+      "name": "Лещ",
+      "color": "#c8ad75",
+      "accent": "#795734",
+      "shape": "disc",
+      "need": 12
+    },
+    {
+      "name": "Летучая рыба",
+      "color": "#4483da",
+      "accent": "#6eefff",
+      "shape": "wing",
+      "need": 15
+    },
+    {
+      "name": "Дельфин",
+      "color": "#5799b9",
+      "accent": "#c7edff",
+      "shape": "dolphin",
+      "need": 30
+    },
+    {
+      "name": "Кит",
+      "color": "#204e8a",
+      "accent": "#a8d1de",
+      "shape": "whale",
+      "need": 48
+    },
+    {
+      "name": "Морской конёк",
+      "color": "#ffb628",
+      "accent": "#ef612f",
+      "shape": "pony",
+      "need": 18
+    },
+    {
+      "name": "Скат",
+      "color": "#374685",
+      "accent": "#8dabff",
+      "shape": "ray",
+      "need": 24
+    },
+    {
+      "name": "Рыба-капля",
+      "color": "#ffa79c",
+      "accent": "#df6267",
+      "shape": "blob",
+      "need": 28
+    },
+    {
+      "name": "Морская черепаха",
+      "color": "#68b977",
+      "accent": "#9e661f",
+      "shape": "shell",
+      "need": 32
+    },
+    {
+      "name": "Китовая акула",
+      "color": "#355070",
+      "accent": "#b5fcf7",
+      "shape": "whaleshark",
+      "need": 55
+    },
+    {
+      "name": "Тигровая акула",
+      "color": "#577698",
+      "accent": "#233040",
+      "shape": "shark",
+      "need": 61
+    },
+    {
+      "name": "Мегалодон",
+      "color": "#39445c",
+      "accent": "#152448",
+      "shape": "mega",
+      "need": 87
+    },
+    {
+      "name": "Космическая рыбка",
+      "color": "#49109a",
+      "accent": "#3afcff",
+      "shape": "star",
+      "need": 96
+    },
+    {
+      "name": "Русалка",
+      "color": "#17a999",
+      "accent": "#aa2546",
+      "shape": "siren",
+      "need": 90
+    },
+    {
+      "name": "Тюлень",
+      "color": "#b5bfc9",
+      "accent": "#415160",
+      "shape": "seal",
+      "need": 35
+    },
+    {
+      "name": "Морж",
+      "color": "#955544",
+      "accent": "#fff2ca",
+      "shape": "walrus",
+      "need": 41
+    },
+    {
+      "name": "Морской котик",
+      "color": "#453a41",
+      "accent": "#d5a77e",
+      "shape": "lion",
+      "need": 43
+    },
+    {
+      "name": "Синий хирург",
+      "color": "#2447f2",
+      "accent": "#ffcf01",
+      "shape": "tang",
+      "need": 3
+    },
+    {
+      "name": "Карп кои",
+      "color": "#fff3eb",
+      "accent": "#e13b12",
+      "shape": "koi",
+      "need": 7
+    },
+    {
+      "name": "Рыба-бабочка",
+      "color": "#ffd526",
+      "accent": "#1d273d",
+      "shape": "band",
+      "need": 11
+    },
+    {
+      "name": "Неон",
+      "color": "#028dc6",
+      "accent": "#e81146",
+      "shape": "neon",
+      "need": 13
+    },
+    {
+      "name": "Скалярия",
+      "color": "#f8edd0",
+      "accent": "#263947",
+      "shape": "angel",
+      "need": 16
+    },
+    {
+      "name": "Дискус",
+      "color": "#fb4b2d",
+      "accent": "#55e3eb",
+      "shape": "disc",
+      "need": 19
+    },
+    {
+      "name": "Рыба-шар",
+      "color": "#f4c54b",
+      "accent": "#7f4227",
+      "shape": "puff",
+      "need": 21
+    },
+    {
+      "name": "Лосось",
+      "color": "#79969e",
+      "accent": "#ed6656",
+      "shape": "swift",
+      "need": 23
+    },
+    {
+      "name": "Полосатый окунь",
+      "color": "#7dab47",
+      "accent": "#e24323",
+      "shape": "perch",
+      "need": 26
+    },
+    {
+      "name": "Сом",
+      "color": "#536970",
+      "accent": "#dbb980",
+      "shape": "cat",
+      "need": 29
+    },
+    {
+      "name": "Тунец",
+      "color": "#416d9a",
+      "accent": "#ffbd00",
+      "shape": "swift",
+      "need": 33
+    },
+    {
+      "name": "Рыба-меч",
+      "color": "#1568b6",
+      "accent": "#93dbfc",
+      "shape": "sword",
+      "need": 37
+    },
+    {
+      "name": "Барракуда",
+      "color": "#779aab",
+      "accent": "#20364e",
+      "shape": "pike",
+      "need": 40
+    },
+    {
+      "name": "Мурена",
+      "color": "#8aa86a",
+      "accent": "#173948",
+      "shape": "eel",
+      "need": 44
+    },
+    {
+      "name": "Парусник",
+      "color": "#2953aa",
+      "accent": "#2aabe3",
+      "shape": "sail",
+      "need": 47
+    },
+    {
+      "name": "Мандаринка",
+      "color": "#018b93",
+      "accent": "#ff7222",
+      "shape": "disc",
+      "need": 50
+    },
+    {
+      "name": "Зебрасома",
+      "color": "#ffe100",
+      "accent": "#d28304",
+      "shape": "tang",
+      "need": 53
+    },
+    {
+      "name": "Пиранья",
+      "color": "#8896a3",
+      "accent": "#e33420",
+      "shape": "deep",
+      "need": 59
+    },
+    {
+      "name": "Крылатка",
+      "color": "#913024",
+      "accent": "#ffe4c1",
+      "shape": "spike",
+      "need": 68
+    },
+    {
+      "name": "Акула-молот",
+      "color": "#6583a4",
+      "accent": "#44597b",
+      "shape": "hammer",
+      "need": 76
+    },
+    {
+      "name": "Удильщик",
+      "color": "#222149",
+      "accent": "#44e8fb",
+      "shape": "lure",
+      "price": 240
+    },
+    {
+      "name": "Стеклянный сом",
+      "color": "#97e2dd",
+      "accent": "#9cabfd",
+      "shape": "cat",
+      "price": 340
+    },
+    {
+      "name": "Листовой морской дракон",
+      "color": "#b6921d",
+      "accent": "#f2cf45",
+      "shape": "pony",
+      "price": 440
+    },
+    {
+      "name": "Рыба-луна",
+      "color": "#9da7bc",
+      "accent": "#51648b",
+      "shape": "sun",
+      "price": 540
+    },
+    {
+      "name": "Арована",
+      "color": "#dcb75a",
+      "accent": "#bf4936",
+      "shape": "pike",
+      "price": 640
+    },
+    {
+      "name": "Электрический угорь",
+      "color": "#151734",
+      "accent": "#54effe",
+      "shape": "eel",
+      "price": 740
+    },
+    {
+      "name": "Наутилус",
+      "color": "#fff3cf",
+      "accent": "#c6531c",
+      "shape": "nautilus",
+      "price": 840
+    },
+    {
+      "name": "Латимерия",
+      "color": "#38477e",
+      "accent": "#99bbe6",
+      "shape": "fan",
+      "price": 940
+    },
+    {
+      "name": "Манта",
+      "color": "#183171",
+      "accent": "#79cddd",
+      "shape": "ray",
+      "price": 1040
+    },
+    {
+      "name": "Огненная химера",
+      "color": "#cf3242",
+      "accent": "#ffe476",
+      "shape": "star",
+      "price": 1140
+    }
+  ],
+  "sea": [
+    "Лагуна Мальдив",
+    "Большой Барьерный риф",
+    "Пиратский корабль",
+    "Подводная пещера",
+    "Амазонка",
+    "Арктика подо льдом",
+    "Глубоководная бездна",
+    "Атлантида",
+    "Москва-река",
+    "Волга",
+    "Ока",
+    "Мёртвое море",
+    "Сундук с сокровищами",
+    "Пелагия · город ар-деко",
+    "Англия под водой",
+    "Озеро на Луне",
+    "Лох-Несс",
+    "Чёрное море",
+    "Келповый лес Калифорнии",
+    "Голубая дыра Белиза",
+    "Фьорды Норвегии",
+    "Байкальский лёд",
+    "Сенот Юкатана",
+    "Розовое озеро Хиллиер",
+    "Вулканические сады Исландии",
+    "Венецианский канал",
+    "Японский пруд кои",
+    "Светящаяся бухта Вьекеса",
+    "Скромный аквариум",
+    "Панорамный аквариум в пентхаусе",
+    "Атомная подлодка",
+    "Бермудский треугольник",
+    "Ледяной дворец",
+    "Сады русалок",
+    "Космическая станция",
+    "Музей затонувших скульптур",
+    "Подводная обсерватория",
+    "Жемчужный грот"
+  ],
+  "earth": [
+    "Санторини",
+    "Метеоры",
+    "Навагио",
+    "Дельфы",
+    "Миконос",
+    "Москва-Сити",
+    "Фонтан «Дружба народов»",
+    "Коломенское",
+    "Царицыно",
+    "Зарядье",
+    "Патриаршие пруды"
+  ],
+  "gems": [
+    "Жемчужное колье",
+    "Морская звезда",
+    "Диадема",
+    "Коралловая ветвь",
+    "Лунный камень",
+    "Ракушка",
+    "Цветок лотоса",
+    "Кристалл льда",
+    "Янтарная капля",
+    "Медуза",
+    "Морской узел",
+    "Серебряный якорь",
+    "Штурвал",
+    "Солнечный диск",
+    "Компас",
+    "Планета с кольцом",
+    "Перо павлина",
+    "Рубиновое сердце",
+    "Полярная звезда",
+    "Корона Нептуна"
+  ],
+  "solids": [
+    {
+      "name": "Киноварь",
+      "color": "#ff3232",
+      "price": 60
+    },
+    {
+      "name": "Манго",
+      "color": "#ff8d00",
+      "price": 80
+    },
+    {
+      "name": "Лимон",
+      "color": "#ffdb00",
+      "price": 100
+    },
+    {
+      "name": "Лайм",
+      "color": "#91da13",
+      "price": 120
+    },
+    {
+      "name": "Изумруд",
+      "color": "#00c879",
+      "price": 140
+    },
+    {
+      "name": "Бирюза",
+      "color": "#00dacf",
+      "price": 160
+    },
+    {
+      "name": "Лазурь",
+      "color": "#009bff",
+      "price": 180
+    },
+    {
+      "name": "Индиго",
+      "color": "#4b41ff",
+      "price": 200
+    },
+    {
+      "name": "Аметист",
+      "color": "#982aff",
+      "price": 220
+    },
+    {
+      "name": "Фуксия",
+      "color": "#ff2288",
+      "price": 240
+    }
+  ]
+}

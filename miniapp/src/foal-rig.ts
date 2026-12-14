@@ -40,6 +40,10 @@ const snacks:Record<string,Motion> = {
   hay:[15,2,4,3,0,1.6],carrot:[10,5,7,4,0,2.5],apple:[7,4,6,3,0,1.5],
   oats:[15,3,4,3,0,2.1],brezel:[7,5,7,4,0,1.2],
 };
+const rhinocerosHooves=[
+  [.22,.36,.50,.68],[.20,.36,.54,.72],[.15,.32,.49,.67],[.16,.31,.49,.68],
+  [.17,.32,.49,.69],[.17,.33,.49,.68],[.16,.32,.49,.71],
+] as const;
 const radians = (degrees:number) => degrees*Math.PI/180;
 const blendPoint=(start:Point,end:Point,weight:number):Point=>[mix(start[0],end[0],weight),mix(start[1],end[1],weight)];
 function distanceToBone(x:number,y:number,a:Point,b:Point){
@@ -54,7 +58,7 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
   const at=(x:number,y:number):Point=>[left+x*width,top+y*height];
   const outline=measureHead(source,bounds,stage,special);
   const face=locateFace(source,bounds,outline,special);
-  const {legs,joint}=hoofRig(source,bounds,special);
+  const {legs,joint}=hoofRig(source,bounds,special,special==="rhinoceros"?rhinocerosHooves[stage]:undefined);
   const mesh=spriteMesh(source.width,source.height);
   const newborn=stage===0;
   const young=clamp(1-stage/4,0,1);
@@ -117,7 +121,8 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
     surfaceChecks.push({triangle,minArea:area*.50});
     for(const index of triangle)faceProtection[index]=1;
   }
-  const hasWings=special==="pegasus";
+  const dragon=special==="dragon";
+  const hasWings=special==="pegasus"||dragon;
   const skin=mesh.points.map(({x,y}):Skin=>{
     const u=(x-left)/width,v=(y-top)/height;
     // The eye, cheek, muzzle and lower lip share a rigid skull transform.
@@ -149,7 +154,8 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
     const mane=neck*(1-head)*(1-ease(headX-.15,headX-.015,u))*ease(.10,.24,v);
     const tailBand=(1-head)*(1-ease(tail[0]-width*.065,tail[0]+width*.025,x))
       *ease(tail[1]-height*.17,tail[1]+height*.015,y)*(1-ease(tailTip[1]+height*.028,tailTip[1]+height*.16,y));
-    const wing=hasWings?ease(.09,.25,u)*(1-ease(.40,.62,u))*(1-ease(.36,.57,v))*(1-head):0;
+    const wing=hasWings?ease(.09,.25,u)*(1-ease(.40,.62,u))*
+      (dragon?ease(.28,.39,v)*(1-ease(.53,.67,v)):(1-ease(.36,.57,v)))*(1-head):0;
     const legStretch=ease(joint-height*.06,joint+height*.12,y)*(1-head);
     if(!legStretch||!legs.length)return {head,neck,ears:earMask,mane,tail:tailBand,wing,trunk:trunkMask,legs:0,influences:[]};
     const distances=legs.map(leg=>Math.min(distanceToBone(x,y,leg.hip,leg.knee),distanceToBone(x,y,leg.knee,leg.ankle),distanceToBone(x,y,leg.ankle,leg.pastern),distanceToBone(x,y,leg.pastern,leg.hoof)));
@@ -173,7 +179,7 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
       *ease(upper-margin,upper,y)*(1-ease(upper+depth,upper+depth+margin,y));
   }):undefined;
   return {
-    height,bottom,newborn,neckRange,strideScale,settleScale:clamp(height/102,.64,1.12),texture:source,face,legs,mesh,skin,surfaceChecks,faceProtection,pelvis:at(.39,.53),chest,poll,jaw,ears,earTip,special,tail,tailTip,tailLimit,wing:at(.49,.37),
+    height,bottom,newborn,neckRange,strideScale,settleScale:clamp(height/102,.64,1.12),texture:source,face,legs,mesh,skin,surfaceChecks,faceProtection,pelvis:at(.39,.53),chest,poll,jaw,ears,earTip,special,tail,tailTip,tailLimit,wing:at(.49,dragon?.50:.37),
     blanket,torsoProtection,trunk,overlay,frame:new ImageData(144,144),
   };
 }

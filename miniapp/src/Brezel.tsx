@@ -1,5 +1,10 @@
+import {Market} from "./market";
+import {Ocean,NewOcean} from "./ocean";
+import type {Sea} from "./game-client";
+import {Badge,rarity,TierFilter} from "./rarity";
+import {PetMode} from "./pet-mode";
 import {useEffect,useRef,useState} from "react";
-import {destinations,locationGoal,LocationArt,LocationMotion,placeUnlocked} from "./places";
+import {destinations,locationGoal,YardLocation,placeUnlocked} from "./places";
 import {StableScene,type Care} from "./stable-scene";
 import {HorseArt} from "./horse-art";
 import {EggVisual} from "./egg-visual";
@@ -11,35 +16,74 @@ import {lifeIndex,stageName,stages} from "./growth";
 import {PetCollectionPreview} from "./pet-collection";
 import {CollectionPane,type CollectionTab} from "./collection-pane";
 import {blankets} from "./blankets";
-import {musicPreference,playCue,primeAudio,soundPreference,soundVolume} from "./retro-audio";
-import {previewCatalog,type StudyReward} from "./study-data";
+import {musicLevel,musicPreference,playCue,primeAudio,soundPreference,soundVolume} from "./retro-audio";
+import {previewCatalog,type StudyReward,type WeeklySkill} from "./study-data";
+import {StudySkills} from "./study-skills";
+import {StudyMark} from "./study-celebration";
+import {WheelCelebration,WheelPane} from "./wheel-pane";
+import {collectionPetOrigin,type WheelPrize} from "./wheel";
 
-const tabs=[["Домик","Двор","♞"],["Учебник","Учебник","Aa"],["Коллекция","Коллекция","◈"],["Прогресс","Прогресс","▤"]] as const;
+const tabs=[["Домик","Двор","♞"],["Учебник","Учебник","Aa"],["Коллекция","Коллекция","◈"],["Прогресс","Прогресс","▤"],["Колесо","Колесо","◉"]] as const;
 type View=typeof tabs[number][0];
-type CollectionNotice={items:string[];tab:CollectionTab};
+type CollectionNotice={items:import("react").ReactNode[];tab:CollectionTab};
 export default function Brezel() {
   const session=useGame();
+  const [switching,setSwitching]=useState(false);
   const [view,setView]=useState<View>("Домик");
+  const [studyTopic,setStudyTopic]=useState<WeeklySkill>();
   const [tab,setTab]=useState<CollectionTab>("places");
   const [opening,setOpening]=useState<number|null>(null);
   const [newPet,setNewPet]=useState<number|null>(null);
   const [lessonReward,setLessonReward]=useState<StudyReward|null>(null);
   const [collectionNotice,setCollectionNotice]=useState<CollectionNotice|null>(null);
+  const [wheelWin,setWheelWin]=useState<WheelPrize|null>(null);
+  const [openFeedOnEntry,setOpenFeedOnEntry]=useState(false);
   const [toast,setToast]=useState("");
   const [talkOpen,setTalkOpen]=useState(false);
   const [petPreview,setPetPreview]=useState<number|null>(null);
   const [soundOn,setSoundOn]=useState(soundPreference);
   const [musicOn,setMusicOn]=useState(musicPreference);
+  const [mix,setMix]=useState(musicLevel);
   const [volume,setVolume]=useState(soundVolume);
   const notice=petPreview===null&&newPet===null&&!talkOpen;
-  const modalOpen=petPreview!==null||newPet!==null||Boolean(notice&&(lessonReward||collectionNotice));
+  const [oceanGift,gift]=useState<{old:Sea;sea:Sea}>();
+  const modalOpen=!!oceanGift||petPreview!==null||newPet!==null||Boolean(wheelWin||notice&&(lessonReward||collectionNotice));
   const memory=useRef<Record<string,Care>>({});
   const scroll=useRef<HTMLDivElement>(null);
   const unlocks=useRef<{eggs:number[];locations:number[];owned:number[];growth:Record<number,number>;blankets:string[]}|null>(null);
   const data=session.data;
+  const [shop,store]=useState(false);
+  const lastSea=useRef<Sea|undefined>(undefined);
+  const ocean=data?.game.world==="ocean";
+  const previousBalance=useRef<number|undefined>(undefined);
+  useEffect(()=>{
+    document.body.dataset.world=ocean?"ocean":"land";
+    const sea=data?.game.ocean,old=lastSea.current;
+    lastSea.current=sea;
+    const coins=data?.game.wallet?.coins;
+    if(coins!==undefined&&previousBalance.current!==undefined&&coins>previousBalance.current)setToast("🥨 +"+(coins-previousBalance.current)+" BC за занятие");
+    previousBalance.current=coins;
+    if(!ocean||!sea||!old)return;
+    const opened=sea.eggs.length>old.eggs.length||sea.owned.length>old.owned.length||
+      (sea.blankets?.length??0)>(old.blankets?.length??0)||(sea.purchases?.length??0)>(old.purchases?.length??0)||
+      (sea.wheelLocations?.length??0)>(old.wheelLocations?.length??0)||Math.min(27,Math.floor(sea.done.length/3))>Math.floor(old.done.length/3)||
+      old.owned.some(i=>lifeIndex(sea.growth[i])>lifeIndex(old.growth[i]));
+    if(opened){
+      if(Object.keys(sea.wheelSpins??{}).length>Object.keys(old.wheelSpins??{}).length){
+        window.setTimeout(()=>gift({old,sea}),3650);
+      }else gift({old,sea});
+    }
+  },[data,ocean]);
+  const settings=<>
+            <label className="notify-setting"><span>Звуки игры</span><input type="checkbox" checked={soundOn} onChange={event=>{setSoundOn(soundPreference(event.currentTarget.checked));playCue("tap");}}/></label>
+            <label className="notify-setting"><span>Фоновая музыка</span><input type="checkbox" checked={musicOn} onChange={event=>setMusicOn(musicPreference(event.currentTarget.checked))}/></label>
+            <label className="notify-setting"><span>Громкость · {Math.round(volume*100)}%</span><input type="range" min="0" max="100" value={Math.round(volume*100)} onChange={event=>setVolume(soundVolume(event.currentTarget.valueAsNumber/100))}/></label>
+            <label className="notify-setting"><span>Музыка · {Math.round(mix*100)}%</span><input type="range" min="0" max="100" value={Math.round(mix*100)} onChange={event=>setMix(musicLevel(event.currentTarget.valueAsNumber/100))}/></label>
+            <label className="notify-setting"><span>Уведомления Brezel в Telegram</span><input type="checkbox" checked={!!data?.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>
+  </>;
   const current=data?.game.active??null;
   const egg=data?.game.eggs[0];
-  const eggCount=data?.game.eggs.length??0;
+  const eggCount=(ocean?data?.game.ocean:data?.game)?.eggs.length??0;
   const location=destinations[data?.game.location??0]??destinations[0];
   const growthPoints=current!==null?(data?.game.growth?.[current]??0):0;
   const growth=lifeIndex(growthPoints);
@@ -47,10 +91,16 @@ export default function Brezel() {
   const nextLocation=data?destinations.filter(place=>Number.isFinite(place[1])&&place[1]>data.study.completed)
     .reduce<(typeof destinations)[number]|undefined>((next,place)=>!next||place[1]<next[1]?place:next,undefined):undefined;
 
-  function change(next:View) {
+  function change(next:View,openFeed=false) {
     if(next===view)return;
+    setOpenFeedOnEntry(openFeed);
+    setStudyTopic(undefined);
     telegram()?.HapticFeedback?.impactOccurred("light");
     setView(next);
+  }
+  function closeWheelWin() {
+    setWheelWin(null);
+    requestAnimationFrame(()=>scroll.current?.querySelector<HTMLElement>(".wheel-heading")?.focus({preventScroll:true}));
   }
   async function hatch(id:number) {
     if(opening!==null)return;
@@ -68,12 +118,12 @@ export default function Brezel() {
   useEffect(()=>{
     const control=telegram()?.BackButton;
     if(!control)return;
-    const back=()=>talkOpen?setTalkOpen(false):petPreview!==null?setPetPreview(null):newPet!==null?setNewPet(null):
-      lessonReward?setLessonReward(null):collectionNotice?setCollectionNotice(null):setView("Домик");
-    if(view==="Домик"&&!modalOpen&&!talkOpen){control.hide();return;}
+    const back=()=>shop?store(false):oceanGift?gift(undefined):talkOpen?setTalkOpen(false):petPreview!==null?setPetPreview(null):newPet!==null?setNewPet(null):
+      wheelWin?closeWheelWin():lessonReward?setLessonReward(null):collectionNotice?setCollectionNotice(null):change("Домик");
+    if(view==="Домик"&&!shop&&!oceanGift&&!modalOpen&&!talkOpen){control.hide();return;}
     control.onClick(back);control.show();
     return()=>{control.offClick(back);control.hide();};
-  },[view,newPet,talkOpen,petPreview,modalOpen,lessonReward,collectionNotice]);
+  },[view,shop,oceanGift,newPet,talkOpen,petPreview,modalOpen,lessonReward,collectionNotice,wheelWin]);
   useEffect(()=>{telegram()?.MainButton?.hide();},[]);
   useEffect(()=>{
     if(!data)return;
@@ -81,16 +131,16 @@ export default function Brezel() {
     const locations=destinations.flatMap((_,index)=>placeUnlocked(index,data)?[index]:[]);
     unlocks.current={eggs:data.game.eggs,locations,owned:data.game.owned,
       growth:data.game.growth,blankets:data.game.blankets??[]};
-    if(!before)return;
+    if(ocean||!before||view==="Колесо")return;
     const eggs=data.game.eggs.filter(id=>!before.eggs.includes(id));
     const named=eggs.map(id=>{
       const entry=collection[id];
       const secret=entry.hidden||entry.special==="secret";
-      return `${secret?"Секретное яйцо":"Яйцо «"+entry.name+"»"} · ${petEggRequirement(id)}`;
+      return <><Badge level={rarity("pets",id)}/> {`${secret?"Секретное яйцо":"Яйцо «"+entry.name+"»"} · ${petEggRequirement(id)}`}</>;
     });
     const places=locations.filter(index=>!before.locations.includes(index)).map(index=>{
       const [name,need]=destinations[index];
-      return `${name} · ${locationGoal(index)?.label??`пройдено уроков: ${need}`}`;
+      return <><Badge level={rarity("places",index)}/> {`${name} · ${locationGoal(index)?.label??`пройдено уроков: ${need}`}`}</>;
     });
     const growthStages=data.game.owned.filter(id=>before.owned.includes(id)&&
       lifeIndex(data.game.growth[id]??0)>lifeIndex(before.growth[id]??0)).map(id=>{
@@ -98,14 +148,14 @@ export default function Brezel() {
         return `${collection[id].name} · ${stageName(id,stage)} · очки роста: ${stages[stage][0]}`;
       });
     const outfits=blankets.filter(item=>data.game.blankets?.includes(item.id)&&!before.blankets.includes(item.id))
-      .map(item=>`Попона «${item.name}» · ${item.label}`);
+      .map(item=><><Badge level={rarity("blankets",item.id)}/> {`Попона «${item.name}» · ${item.label}`}</>);
     const items=[...named,...places,...growthStages,...outfits];
     if(items.length){
       playCue("milestone");
       setCollectionNotice(previous=>({items:[...(previous?.items??[]),...items],
         tab:previous?.tab==="pets"||eggs.length||growthStages.length?"pets":outfits.length?"blankets":previous?.tab??"places"}));
     }
-  },[data]);
+  },[data,view]);
   useEffect(()=>{
     const audioError=()=>setToast("Озвучка временно недоступна. Попробуй ещё раз.");
     window.addEventListener("brezel-audio-error",audioError);
@@ -120,37 +170,53 @@ export default function Brezel() {
 
   return <main className="brezel-preview phone-preview" onPointerDownCapture={()=>primeAudio()}>
     <div className="preview-layout"><section className="app-screen" aria-label="Brezel">
-      <header className="app-header"><strong className="wordmark">brezel<span>.</span></strong><span className="screen-title">{tabs.find(([name])=>name===view)?.[1]}</span>{!session.live&&<span className="preview-indicator">Демо</span>}</header>
-      <div className="phone-scroll" ref={scroll} inert={modalOpen}>
-        <div className="app-content" data-screen={view} data-brezel-transition key={view}>
+      <header className="app-header worlds-head">
+        <button type="button" className="world-toggle" role="switch" aria-label="Мир Ocean" aria-checked={ocean} aria-busy={switching} data-ocean={switching?!ocean:ocean}
+          disabled={!data||modalOpen||switching} onClick={async()=>{
+            setSwitching(true);
+            try{
+              if(await session.apply({op:"world",world:ocean?"land":"ocean"})){
+                playCue("tap");setTalkOpen(false);setTab("places");change("Домик");scroll.current?.scrollTo(0,0);
+              }
+            }finally{setSwitching(false)}
+          }}><span>Land</span><span>Ocean</span></button>
+        {view==="Домик"?<PetMode/>:<b>{view}</b>}
+        <button className="wallet" disabled={!data?.game.wallet||modalOpen||switching} aria-label="Магазин" onClick={()=>store(true)}>🛍️ {data?.game.wallet?.coins??0} BC</button>
+      </header>
+      {switching&&<span className="world-loading" role="status">Открываем {ocean?"Land":"Ocean"}…</span>}
+      <div className="phone-scroll" ref={scroll} inert={modalOpen||switching}>
+        <div className="app-content" data-screen={view} data-brezel-transition key={String(ocean)+view}>
           {session.error&&<div className="app-error" role="alert">{session.error}{!data&&<button className="soft-action" onClick={()=>void session.refresh()}>Повторить</button>}</div>}
           {!data&&!session.error&&<p className="connection-status" role="status">Открываем конюшню…</p>}
+          {data&&ocean?<Ocean tab={tab} setTab={setTab} data={data} view={view} go={change} refresh={()=>void session.refresh()} live={session.live} apply={session.apply} settings={settings}/>:<>
           {data&&view==="Домик"&&(current!==null?<>
             <StableScene key={current} breed={current} horse={collection[current].name} location={location[0]} memory={memory.current}
-              talkOpen={talkOpen} onTalk={setTalkOpen} needs={data.game.care[current]??defaultNeeds()} inventory={data.game.inventory} skin={data.game.skins[current]??"classic"} growth={growth} growthLabel={stageName(current,growth)} foodBoost={foodBoost} foodStudyDays={data.game.foodStudyDays??0} serverTime={data.serverTime}
+              talkOpen={talkOpen} onTalk={setTalkOpen} visit={data.careVisit} yard={data.yard} needs={data.game.care[current]??defaultNeeds()} inventory={data.game.inventory} skin={data.game.skins[current]??"classic"} growth={growth} growthLabel={stageName(current,growth)} foodBoost={foodBoost} foodStudyDays={data.game.foodStudyDays??0} serverTime={data.serverTime}
               droppings={data.game.mess?.[current+":"+data.game.location]??[]} readyForMess={data.game.readyForMess?.[current]??0}
               nightStartsAt={data.nightStartsAt} nightEndsAt={data.nightEndsAt}
               onDrop={(x,y)=>session.apply({op:"drop",x,y})}
               hayRestockAt={data.game.hayRestockAt} hayLessons={data.game.hayLessons}
-              onCare={async(action,food)=>{telegram()?.HapticFeedback?.impactOccurred("light");return Boolean(await session.apply({op:"care",action,food}));}}/>
-            {growth===6&&<button className="soft-action" onClick={()=>setPetPreview(current)}>Цели взрослого питомца ↗</button>}
-            <button className="primary-action" onClick={()=>change("Учебник")}>К урокам <small>{data.study.completed}/{data.study.total}</small></button>
-            {nextLocation&&<p className="next-reward"><strong>Ближайшая локация</strong><span>{nextLocation[0]} · {data.study.completed}/{nextLocation[1]} уроков</span></p>}
+              initialFeedOpen={openFeedOnEntry} growthPotions={data.game.growthPotions??0}
+              onGrowthPotion={()=>session.apply({op:"useGrowthPotion",pet:current})}
+              onCare={(action,food)=>{telegram()?.HapticFeedback?.impactOccurred("light");return session.apply({op:"care",action,food});}}
+              onTrick={(trick,sequence)=>session.apply(sequence
+                ?{op:"trainTrick",pet:current,trick,sequence}
+                :{op:"showTrick",pet:current,trick})}/>
           </>:egg!==undefined&&<>
             <figure className="pet-figure">
               <div className="art-scene egg-scene" data-cracking={opening===egg}>
-                <div className="scenery"><LocationArt place={location}/></div><LocationMotion place={location}/>
+                <YardLocation place={location}/>
                 <EggVisual index={egg} opening={opening===egg}/>
               </div>
               <figcaption><strong>Твоё первое яйцо</strong></figcaption>
             </figure>
             <button className="primary-action" disabled={opening!==null} onClick={()=>void hatch(egg)}>{opening===egg?"Скорлупа трещит…":"Открыть яйцо"}</button>
           </>)}
-          {data&&view==="Учебник"&&<StudyPane live={session.live} progress={data.study} studyDays={data.game.foodStudyDays??0} pet={current} growth={growth} skin={current===null?undefined:data.game.skins[current]} foodBoost={foodBoost}
+          {data&&view==="Учебник"&&<StudyPane live={session.live} progress={data.study} studyDays={data.game.foodStudyDays??0} pet={current} growth={growth} skin={current===null?undefined:data.game.skins[current]} foodBoost={foodBoost} topic={studyTopic}
             onPractice={session.practiceChanged}
             onFinish={lesson=>{
               const reward=session.live?lesson.reward:session.completeDemo(lesson,previewCatalog(data.study).completed);
-              if(reward&&(reward.growth||reward.foods.length)){
+              if(reward&&(reward.coins||reward.growth||reward.foods.length)){
                 setLessonReward(reward);
                 playCue("milestone");
               }
@@ -159,11 +225,15 @@ export default function Brezel() {
             }}/>}
           {data&&view==="Коллекция"&&<CollectionPane data={data} tab={tab} setTab={setTab}
             opening={opening} hatch={id=>void hatch(id)} preview={setPetPreview} apply={session.apply}/>}
+          {data&&view==="Колесо"&&<WheelPane data={data} apply={session.apply} live={session.live} onWin={setWheelWin}
+            openCollection={section=>{setTab(section);change("Коллекция");}}/>}
           {data&&view==="Прогресс"&&<section className="page-panel progress-page">
+            {nextLocation&&<p className="next-reward"><strong>Ближайшая локация</strong><span>{nextLocation[0]} · {data.study.completed}/{nextLocation[1]} уроков</span></p>}
             <div className="section-kicker">ТВОЙ КУРС</div><h2>{data.study.completed} из {data.study.total}</h2>
             <progress value={data.study.completed} max={data.study.total} aria-label="Прогресс курса"/>
             <div className="level-strip">{Object.entries(lessonTotals).map(([level,total])=><div key={level}><strong>{level}</strong><small>{data.study.levels[level]}/{total}</small></div>)}</div>
             <div className="level-strip"><div><strong>{data.study.exams}</strong><small>зачёты</small></div><div><strong>{data.study.streak}</strong><small>дни подряд</small>{data.study.bestStreak!==undefined&&<small>Рекорд: {data.study.bestStreak}</small>}</div><div><strong>{data.study.due}</strong><small>на повторение</small></div></div>
+            <StudySkills live={session.live} onPractice={skill=>{change("Учебник");setStudyTopic(skill);}}/>
             <h3>Взросление{current!==null?" · "+collection[current].name.split(" · ")[0]:""}</h3>
             <ol className="achievement-list">
               {stages.map(([count],i)=><li key={count} data-done={count<=growthPoints}><span aria-hidden="true">{growth===i?"◆":count<growthPoints?"✓":"◇"}</span><div><strong>{stageName(current,i)}</strong><small>{count===0?"С рождения":`${Math.min(count,growthPoints)} / ${count} очков роста`}</small></div></li>)}
@@ -173,48 +243,54 @@ export default function Brezel() {
             {growth===6&&current!==null&&<button className="soft-action" onClick={()=>setPetPreview(current)}>Посмотреть цели взрослого питомца</button>}
             {data.game.mentor!=null&&<p className="mentor-note">Наставник помогает младшему питомцу получить +1 к росту за первое зачтённое занятие дня.</p>}
             <ol className="achievement-list">{rareGoals.map((goal,i)=>{
+              if(goal.wheel)return null;
               const count=goalCounts(data.game,data.study)[i];
               const required=lessonGate(goal);
               const done=count>=goal.target&&data.study.completed>=required&&practiceMet(data.study.practice,goal.practice);
               const entry=collection[ordinaryPetCount+i];
               return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":[`${Math.min(count,goal.target)} из ${goal.target}`,...(required?[`${Math.min(data.study.completed,required)}/${required} уроков`]:[]),...practiceStatus(data.study.practice,goal.practice??{})].join(" · ")}</small><small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
             })}</ol>
-            <label className="notify-setting"><span>Звуки игры</span><input type="checkbox" checked={soundOn} onChange={event=>{setSoundOn(soundPreference(event.currentTarget.checked));playCue("tap");}}/></label>
-            <label className="notify-setting"><span>Фоновая музыка</span><input type="checkbox" checked={musicOn} onChange={event=>setMusicOn(musicPreference(event.currentTarget.checked))}/></label>
-            <label className="notify-setting"><span>Громкость игры</span><input type="range" min="0" max="100" value={Math.round(volume*100)} onChange={event=>setVolume(soundVolume(event.currentTarget.valueAsNumber/100))}/></label>
-            <label className="notify-setting"><span>Уведомления Brezel в Telegram</span><input type="checkbox" checked={data.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>
+            {settings}
           </section>}
+          </>}
         </div>
       </div>
+      {shop&&data&&<Market game={data.game} apply={session.apply} close={()=>store(false)}/>}
+      {oceanGift&&!shop&&<div className="reward-layer"><section className="reward-card" role="dialog" aria-modal="true">
+        <strong>Новое в Ocean!</strong><NewOcean {...oceanGift}/><button className="primary-action" onClick={()=>gift(undefined)}>Продолжить</button>
+      </section></div>}
       {toast&&<div className="game-toast" role="status">{toast}</div>}
-      {data&&petPreview!==null&&<PetCollectionPreview key={petPreview} id={petPreview} firstPet={data.game.owned[0]} points={data.game.growth?.[petPreview]??0}
+      {data&&petPreview!==null&&<PetCollectionPreview key={petPreview} id={petPreview} origin={collectionPetOrigin(data.game,petPreview)} points={data.game.growth?.[petPreview]??0}
         career={data.game.mastery?.[petPreview]??{}} mentor={data.game.mentor===petPreview} skin={data.game.skins[petPreview]} close={()=>setPetPreview(null)}
         activate={async()=>{if(await session.apply({op:"selectPet",pet:petPreview})){setPetPreview(null);change("Домик");}}}
         setMentor={()=>void session.apply({op:"mentor",pet:data.game.mentor===petPreview?null:petPreview})}/>}
       {newPet!==null&&<div className="reward-layer"><section className="reward-card" role="dialog" aria-modal="true" aria-label="Новый питомец" data-hatch="true">
         <span className="reward-emblem" aria-hidden="true">✦</span><strong>Из яйца появился питомец!</strong>
         <HorseArt index={newPet} stage={0}/><p className="reward-name">{collection[newPet].name}</p>
-        <p className="breed-description">{collection[newPet].description}</p>
+        <Badge level={rarity("pets",newPet)}/><p className="breed-description">{collection[newPet].description}</p>
         <button className="primary-action" onClick={()=>setNewPet(null)}>Познакомиться</button>
         {data&&!data.notifications&&data.game.owned.length===1&&<button className="soft-action" onClick={()=>notify(true)}>Сообщать, если нужен уход</button>}
       </section></div>}
-      {notice&&lessonReward&&<div className="reward-layer"><section className="reward-card celebration" role="dialog" aria-modal="true" aria-label="Награды за занятие">
-        <span className="reward-emblem" aria-hidden="true">✦</span><strong>Занятие пройдено!</strong>
-        <ul>{lessonReward.growth>0&&<li>Очки роста: +{lessonReward.growth}{lessonReward.multiplier>1?` · угощение ×${lessonReward.multiplier}`:""}</li>}
+      {wheelWin&&<WheelCelebration win={wheelWin} close={closeWheelWin} hasPet={current!==null}
+        openCollection={section=>{setWheelWin(null);setTab(section);change("Коллекция");}}
+        openFood={()=>{setWheelWin(null);change("Домик",current!==null);}}/>}
+      {!wheelWin&&notice&&lessonReward&&<div className="reward-layer"><section className="reward-card celebration" role="dialog" aria-modal="true" aria-label="Награды за занятие">
+        <StudyMark kind={lessonReward.growth>0?"growth":"food"}/><strong>Занятие пройдено!</strong>
+        <ul>{!!lessonReward.coins&&<li>🥨 +{lessonReward.coins} BC</li>}{lessonReward.growth>0&&<li>Очки роста: +{lessonReward.growth}{lessonReward.multiplier>1?` · угощение ×${lessonReward.multiplier}`:""}</li>}
           {lessonReward.foods.map(food=><li key={food}>{food==="hay"?"Сено · +1 порция":`${foodRewards[food].name} · рост ×${foodRewards[food].multiplier}`}</li>)}</ul>
         <button autoFocus className="primary-action" onClick={()=>setLessonReward(null)}>К уроку</button>
       </section></div>}
-      {notice&&!lessonReward&&collectionNotice&&<div className="reward-layer"><section className="reward-card celebration" role="dialog" aria-modal="true" aria-label="Открытие в коллекции">
-        <span className="reward-emblem" aria-hidden="true">✦</span><strong>Новое в коллекции!</strong>
+      {!wheelWin&&notice&&!lessonReward&&collectionNotice&&<div className="reward-layer"><section className="reward-card celebration" role="dialog" aria-modal="true" aria-label="Открытие в коллекции">
+        <StudyMark kind="collection"/><strong>Новое в коллекции!</strong>
         <ul>{collectionNotice.items.map((item,index)=><li key={index}>{item}</li>)}</ul>
         <button autoFocus className="primary-action" onClick={()=>{setTab(collectionNotice.tab);setCollectionNotice(null);change("Коллекция");}}>В коллекцию</button>
         <button className="soft-action" onClick={()=>setCollectionNotice(null)}>Продолжить</button>
       </section></div>}
-      <nav className="app-nav" aria-label="Разделы Brezel" inert={modalOpen}>{tabs.map(([item,label,icon])=><button key={item} aria-current={view===item?"page":undefined} aria-label={item==="Коллекция"&&eggCount?`Коллекция, яиц к вылуплению: ${eggCount}`:undefined}
+      <nav className="app-nav" aria-label="Разделы Brezel" inert={modalOpen||switching}>{tabs.map(([item,label,icon])=><button key={item} aria-current={view===item?"page":undefined} aria-label={item==="Коллекция"&&eggCount?`Коллекция, яиц к вылуплению: ${eggCount}`:undefined}
         onClick={()=>{if(item==="Коллекция"&&view!==item&&eggCount)setTab("pets");change(item);}}>
-        <span className="tab-icon" aria-hidden="true">{icon}
+        <span className="tab-icon" aria-hidden="true">{ocean&&item==="Домик"?"🐠":icon}
           {item==="Коллекция"&&eggCount>0&&<span className="egg-count">{eggCount}</span>}
-        </span><span>{label}</span>
+        </span><span>{ocean&&item==="Домик"?"Океан":label}</span>
       </button>)}</nav>
     </section></div>
   </main>;

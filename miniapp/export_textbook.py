@@ -1,4 +1,4 @@
-"""Refresh the two JSON sources used by the offline textbook preview.
+"""Refresh the JSON sources used by the offline textbook preview.
 
 Run from the repository root with python -m miniapp.export_textbook.
 """
@@ -7,8 +7,9 @@ import json
 from pathlib import Path
 
 from app import cards
-from app.course import LEVELS
+from app.course import BY_ID, LEVELS
 from app.course.textbook import exercise_view, explanation, lesson_guide
+from app.miniapp_personal import word_source
 from app.miniapp_study import curriculum, lesson_cards
 from app.plan import WEEKS
 
@@ -39,7 +40,9 @@ def main() -> None:
         for week, lessons in weeks.items()
     })
     directory = Path(__file__).parent / "src"
-    for name, body in (("course-index.json", curriculum()), ("preview-lessons.json", units)):
+    vocabulary = {uid: word_source(uid) for uid in BY_ID}
+    for name, body in (("course-index.json", curriculum()), ("preview-lessons.json", units),
+                       ("preview-words.json", vocabulary)):
         (directory / name).write_text(
             json.dumps(body, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8",
         )

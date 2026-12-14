@@ -1,0 +1,19 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brezel · Хафлингер</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#29211e;display:grid;place-items:center;height:100dvh;font:15px system-ui;color:#502818}
+main{width:min(100vw,57dvh);aspect-ratio: .57;position:relative;background:center/cover url(BACKGROUND);overflow:hidden;container-type:inline-size}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between}
+header{top:3%;pointer-events:none}h1{font:900 7.4cqw/1 Georgia;margin:1cqw 0;text-shadow:0 1px #ffefbf}
+small{font:bold 2.8cqw system-ui;letter-spacing:.14em}
+button{color:inherit;pointer-events:auto;background:#fff2cf;border:none;border-radius:4cqw;padding:3cqw 0;font:700 3.5cqw system-ui;cursor:pointer}
+header button{width:11cqw;height:11cqw;border-radius:100%;padding:0;font:700 5cqw system-ui;box-shadow:0 3px #ab6638}
+footer{bottom:4%;background:#fff2cf;border:1cqw solid #fff9e7;border-radius:6cqw;padding:1cqw;box-shadow:0 1cqw #a96132,0 2cqw 4cqw #66260050}
+footer button{flex:1}button[aria-pressed=true]{background:#984328;color:white}
+aside{position:absolute;bottom:15%;width:100%;text-align:center;pointer-events:none;font:bold 3.3cqw system-ui;text-shadow:0 1px 3px #fff9ce}
+#reference{position:absolute;top:14%;left:4%;width:30%;font-size:3cqw;padding:1.6cqw;background:#fff2cfdf}#reference span{display:block;width:100%;aspect-ratio:1;background:url(ORIGINAL) 33.333% 0/400% 200%}#reference[aria-expanded=false] span{display:none}</style>
+<main><canvas></canvas><header><div><small>BREZEL · ЖЕРЕБЁНОК</small><h1>Хафлингер</h1></div><button id="pause" aria-label="Пауза">Ⅱ</button></header>
+<button id="reference" aria-expanded="false"><span></span>Оригинал 2D</button><aside>↔ &nbsp; Проведите, чтобы повернуть</aside>
+<footer><button aria-pressed="true">Покой</button><button>Шаг</button><button>Рысь</button><button>Прыжок</button></footer></main>
+<script>/*BUNDLE*/</script></html>

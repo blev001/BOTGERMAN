@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -68,6 +69,25 @@ class TelegramInitDataTests(unittest.TestCase):
 
 
 class TelegramLaunchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_worlds_launch_once_to_registered_users(self):
+        from types import SimpleNamespace
+        from app.db import Database
+        from app.miniapp_game import init_game_tables
+        from app.miniapp_patch import announce_patch
+        with tempfile.TemporaryDirectory() as directory:
+            db = Database(Path(directory) / "test.db")
+            await db.connect()
+            try:
+                await init_game_tables(db)
+                for uid in (201,202,203):
+                    await db.create_user(uid, "Demo")
+                bot = SimpleNamespace(send_message=AsyncMock())
+                for _ in range(2):
+                    await announce_patch(bot,db,frozenset({201,202}),"https://brezel.example",all_users=True)
+                self.assertEqual([x.args[0] for x in bot.send_message.await_args_list],[201,202])
+            finally:
+                await db.close()
+
     async def test_patch_notifies_subscribers_once_and_retries_rate_limits(self):
         from types import SimpleNamespace
 
@@ -461,6 +481,393 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, expected, data)
         return data
 
+    async def test_worlds_separate_progress_and_shop_replay(self):
+        from app.worlds import COURSE
+        path = "/api/game"
+        initial = (await self.api(path))["game"]
+        await self.api(path, {"op":"world","world":"ocean"})
+        async def sea(cmd, expected=200):
+            return await self.api(path, {"op":"ocean","action":cmd}, expected=expected)
+        await sea({"op":"hatch","pet":0})
+        await sea({"op":"selectLocation","location":28},409)
+        await sea({"op":"learn","lesson":50,"mode":"lesson","answers":[]},409)
+        for i in range(4):
+            card = COURSE[i]
+            cmd = {"op":"learn","lesson":i,"mode":"lesson","answers":[card["word"],card["line"].replace("___",card["word"])]}
+            await sea(cmd)
+            result = (await sea(cmd))["game"]
+            self.assertEqual(result["wallet"]["coins"],(i+1)*20)
+            self.assertEqual(result["ocean"]["growth"]["0"],i+1)
+        self.assertIn(1,result["ocean"]["eggs"])
+        self.assertIn("0",result["ocean"]["blankets"])
+        self.assertEqual(result["ocean"]["done"],list(range(4)))
+        await sea({"op":"selectLocation","location":1})
+        purchase = {"op":"buy","sku":"food:apple","world":"ocean","seq":0,"price":14}
+        await self.api(path,dict(purchase,price=0),expected=409)
+        await self.api(path,purchase)
+        await self.api(path,purchase,expected=409)
+        land = (await self.api(path,{"op":"world","world":"land"}))["game"]
+        self.assertEqual(land["wallet"]["coins"],66)
+        for key in ["eggs","active","growth","inventory","location"]:
+            self.assertEqual(land[key],initial[key])
+        self.assertEqual(land["ocean"]["inventory"]["apple"],1)
+        await sea({"op":"care","action":"pet"},409)
+
+    async def test_ocean_can_start_at_c1_and_exam_requires_its_eight_lessons(self):
+        from app.worlds import COURSE
+        path = "/api/game"
+        await self.api(path, {"op":"world","world":"ocean"})
+
+        async def submit(action, status=200):
+            result = await self.api(path, {"op":"ocean","action":action}, expected=status)
+            return result.get("game")
+
+        await submit({"op":"hatch","pet":0})
+        bookmark = {"op":"bookmark","lesson":95,"saved":True}
+        await submit(bookmark)
+        saved = await submit(bookmark)
+        self.assertEqual(saved["ocean"]["bookmarks"], [95])
+        self.assertEqual(saved["wallet"]["coins"], 0)
+        await submit(dict(bookmark,lesson=96),409)
+        exam = {"op":"learn","lesson":95,"mode":"exam","answers":[c["word"] for c in COURSE[88:]]}
+        for n,i in enumerate([95,89,92,88,93,91,90,94]):
+            await submit(exam,409)
+            c = COURSE[i]
+            action = {"op":"learn","lesson":i,"mode":"lesson","answers":[c["word"], c["line"].replace("___",c["word"])]}
+            await submit(action)
+            game = await submit(action)
+            self.assertEqual(game["wallet"]["coins"], 20*(n+1))
+            self.assertEqual(len(game["ocean"]["done"]), n+1)
+        self.assertEqual((await submit(exam))["ocean"]["exams"], [95])
+        self.assertEqual((await submit(dict(bookmark,saved=False)))["ocean"]["bookmarks"], [])
+
+    def test_lesson_income_is_independent_of_growth_and_daily_practice(self):
+        from app.worlds import COURSE, wallet, pay, learn
+        from app.miniapp_game import new_game
+        game = new_game()
+        day = "2026-12-13"
+        sea = dict(new_game(), done=[], practice={}, exams=[])
+        for i in range(7):
+            self.assertEqual(pay(game, day, f"de:{i}"), 10 if i < 6 else 0)
+        card = COURSE[0]
+        body = dict(lesson=0, mode="lesson", answers=[card["word"], card["line"].replace("___",card["word"])])
+        learn(game, sea, body, day)
+        learn(game, sea, body, day)
+        self.assertEqual(wallet(game, day)["coins"], 80)
+        learn(game, sea, body, "2026-12-14")
+        learn(game, sea, body, "2026-12-14")
+        self.assertEqual(game["wallet"]["coins"], 90)
+        self.assertEqual(pay(game, "2026-12-14", "en:1"), 10)
+        self.assertEqual(pay(game, "2026-12-14", "en:1", first=True), 20)
+        self.assertEqual(pay(game, "2026-12-14", "en:1", first=True), 0)
+
+    def test_worlds_entire_catalog_and_wheel(self):
+        from app.worlds import CAT, COURSE, price, purchase, wallet, pay, learn
+        from app.miniapp_game import GameError, new_game, refresh_rewards, spin_wheel
+        from uuid import uuid4
+        game = new_game()
+        day = "2026-12-13"
+        game.update(active=0,eggs=[],owned=[0])
+        progress = dict(levels={"A1":0,"A2":0,"B1":0},streak=0,completed=0,exams=0,perfectExams=0)
+        w = wallet(game,day)
+        w["coins"] = 100000
+        sea = game["ocean"] = dict(new_game(),owned=[0],active=0,eggs=[],done=[],practice={},exams=[])
+        self.assertEqual((len(CAT["land"]),len(CAT["fish"]),len(CAT["sea"]),len(CAT["earth"]),len(CAT["gems"])),(10,54,38,11,20))
+        self.assertEqual(len(COURSE),96)
+        for i,c in enumerate(COURSE):
+            self.assertIn("___",c["line"])
+            learn(game,sea,dict(lesson=i,mode="lesson",answers=[c["word"],c["line"].replace("___",c["word"])]),day)
+        self.assertEqual(len(sea["eggs"]),43)
+        self.assertEqual(len(sea["blankets"]),20)
+        for world,target in [("land",game),("ocean",sea)]:
+            game["world"] = world
+            for kind in ("pet","skin","place"):
+                for i in range(10):
+                    amount = price(kind,str(i),world=="ocean",day)
+                    body = dict(seq=w["seq"],sku=kind+":"+str(i),price=amount,world=world)
+                    purchase(game,body,day)
+                    with self.assertRaises(GameError):
+                        purchase(game,dict(body,seq=w["seq"]),day)
+            self.assertEqual(len(target["purchases"]),10)
+            self.assertIn("solid9",target["blankets"])
+        refresh_rewards(game,progress)
+        self.assertIn("solid9",game["blankets"])
+        self.assertIn(76,game["eggs"])
+        game["tickets"] = 2
+        for i in range(3):
+            spin_wheel(game,progress,str(uuid4()))
+        self.assertIn(69,game["wheelLocations"])
+        self.assertEqual(len(game["wheelSpins"]),3)
+        self.assertEqual(pay(game, "2026-12-14","a",10),10)
+        self.assertEqual(pay(game, "2026-12-14","a",10),0)
+
+    async def test_wheel_keeps_secret_egg_and_charges_a_spin_once(self):
+        from uuid import uuid4
+
+        path = "/api/game"
+        initial = await self.api(path)
+        starter, = initial["game"]["eggs"]
+        self.assertEqual(initial["wheel"]["tokens"], 1)
+        action = {"op": "spinWheel", "spin": str(uuid4())}
+        with patch("app.miniapp_game.secrets.choice", side_effect=["secretHorse", 65]):
+            first, retry = await asyncio.gather(self.api(path, action), self.api(path, action))
+        for result in (first, retry):
+            self.assertEqual(result["wheel"]["tokens"], 0)
+            self.assertEqual(result["game"]["eggs"], [starter, 65])
+            self.assertEqual(result["game"]["wheelSpins"], {action["spin"]: {"kind": "secretHorse", "item": 65}})
+        await self.api(path, {"op": "spinWheel", "spin": str(uuid4())}, expected=409)
+        await self.api(path, {"op": "selectLocation", "location": 58}, expected=409)
+        self.assertEqual((await self.api(path))["game"]["eggs"], [starter, 65])
+        self.assertEqual((await self.api(path, {"op": "hatch", "pet": 65}))["game"]["active"], 65)
+
+    def test_wheel_counts_distinct_local_days_across_gaps(self):
+        from app.miniapp_game import credit_wheel_visit, wheel_visit_days
+
+        zone = ZoneInfo("Europe/Moscow")
+        game = {"wheelVisitDay": "2026-11-01", "wheelVisitRun": 3, "wheelBestVisitRun": 94}
+        self.assertEqual(wheel_visit_days(game), 97)
+        for day, hour, count in [(2, 20, 98), (2, 20, 98), (2, 21, 99), (7, 12, 100), (7, 15, 100)]:
+            at = int(datetime(2026, 11, day, hour, tzinfo=ZoneInfo("UTC")).timestamp())
+            credit_wheel_visit(game, at, zone)
+            self.assertEqual(wheel_visit_days(game), count)
+
+    async def test_wheel_grants_tokens_for_persisted_goals_and_potion_advances_to_adult(self):
+        from uuid import uuid4
+
+        from app.course import LEVELS
+        from app.db import Database
+        from app.miniapp_game import credit_practice, read_game, save_game
+
+        path = "/api/game"
+        initial = await self.api(path)
+        pet, = initial["game"]["eggs"]
+        await self.api(path, {"op": "hatch", "pet": pet})
+        database = Database(self.settings.db_path)
+        await database.connect(initialize=False)
+        self.addAsyncCleanup(database.close)
+        game, notifications = await read_game(database, 101)
+        game.pop("wheelVisitDays", None)
+        game.update(wheelVisitDay="2026-11-10", wheelVisitRun=99, wheelBestVisitRun=99)
+        for mode in ("reviews", "pictures"):
+            for index in range(100):
+                await credit_practice(database, 101, mode, str(index))
+        await save_game(database, 101, game, notifications)
+        self.assertEqual((await self.api(path))["wheel"]["tokens"], 4)
+        self.assertEqual((await self.api(path))["game"]["wheelVisitDays"], 100)
+        for expected, lessons in enumerate(LEVELS.values(), start=5):
+            for lesson in lessons:
+                await database.save_lesson_result(101, lesson["id"], 3, 3, passed=True)
+            self.assertEqual((await self.api(path))["wheel"]["tokens"], expected)
+        with patch("app.miniapp_game.secrets.choice", side_effect=["potion", None, "secretLocation", 58]):
+            await self.api(path, {"op": "spinWheel", "spin": str(uuid4())})
+            await self.api(path, {"op": "spinWheel", "spin": str(uuid4())})
+        grown = await self.api(path, {"op": "useGrowthPotion", "pet": pet})
+        self.assertEqual(grown["game"]["growth"][str(pet)], 126)
+        self.assertEqual(grown["game"]["growthPotions"], 0)
+        await self.api(path, {"op": "useGrowthPotion", "pet": pet}, expected=409)
+        selected = await self.api(path, {"op": "selectLocation", "location": 58})
+        self.assertEqual(selected["game"]["location"], 58)
+        self.assertEqual(selected["wheel"]["tokens"], 5)
+
+    async def test_care_recovery_waits_for_two_actions_and_credits_the_return_once(self):
+        from app.db import Database
+        from app.miniapp_game import read_game, save_game
+
+        game = (await self.api("/api/game"))["game"]
+        hatched = await self.api("/api/game", {"op": "hatch", "pet": game["eggs"][0]})
+        pet = hatched["game"]["active"]
+        database = Database(self.settings.db_path)
+        await database.connect(initialize=False)
+        self.addAsyncCleanup(database.close)
+        game, notifications = await read_game(database, 101)
+        game["careDay"] = "2026-11-25"
+        game["growth"][str(pet)] = 18
+        game["dirtyCleanups"] = 2
+        await save_game(database, 101, game, notifications)
+
+        snapshot = await self.api("/api/game")
+        self.assertEqual(snapshot["careVisit"], {"done": False, "remaining": 2, "ballPaused": True})
+        await self.api("/api/game", {"op": "selectLocation", "location": 56}, expected=409)
+        await self.api("/api/game", {"op": "care", "action": "play"}, expected=409)
+        first = await self.api("/api/game", {"op": "care", "action": "drink"})
+        self.assertEqual(first["careVisit"], {"done": False, "remaining": 1, "ballPaused": True})
+        second = await self.api("/api/game", {"op": "care", "action": "pet"})
+        self.assertEqual(second["careVisit"], {"done": True, "remaining": 0, "ballPaused": False})
+        self.assertIn("night-velvet", second["game"]["blankets"])
+        self.assertEqual(second["game"]["growth"][str(pet)], 18)
+        again = await self.api("/api/game", {"op": "care", "action": "pet"})
+        self.assertEqual(again["game"]["careRecoveries"], 1)
+        await self.api("/api/game", {"op": "care", "action": "play"})
+
+        game, notifications = await read_game(database, 101)
+        now = int(time.time())
+        game["mess"][f"{pet}:0"] = [{"id": now - offset, "x": 40 + offset, "y": 92}
+                                    for offset in range(3)]
+        await save_game(database, 101, game, notifications)
+        cleaned = await self.api("/api/game", {"op": "care", "action": "clean"})
+        self.assertEqual(cleaned["game"]["dirtyCleanups"], 3)
+        visible = await self.api("/api/game", {"op": "selectLocation", "location": 56})
+        self.assertEqual(visible["game"]["location"], 56)
+
+    async def test_my_words_are_private_idempotent_and_practice_grades_the_article(self):
+        path = "/api/study/words"
+        response = await self.client.get(path)
+        self.assertEqual(response.status, 401)
+        source = await self.api(path + "?source=l09a")
+        word = next(word for word in source["words"] if word["plural"] and word["de"].startswith("der "))
+        selection = {key: word[key] for key in ("source", "entry")}
+        for _ in range(2):
+            await self.api(path, {**selection, "saved": True})
+        self.assertEqual(len((await self.api(path))["words"]), 1)
+        self.assertEqual((await self.api(path, user=102))["words"], [])
+        quiz = (await self.api("/api/study", {"op": "start", "mode": "words"}))["study"]
+        self.assertEqual(quiz["kind"], "words")
+        result = await self.api("/api/study", {"op": "answer", "id": quiz["id"], "position": 0,
+                                               "answer": word["de"].removeprefix("der ")})
+        self.assertFalse(result["study"]["passed"])
+        self.assertEqual(result["study"]["feedback"]["sample"], word["de"])
+        await self.api(path, {**selection, "saved": False})
+        self.assertEqual((await self.api(path))["words"], [])
+
+    async def test_error_drill_prioritizes_repeat_misses_and_adds_fresh_exercises(self):
+        from app import cards
+        from app.db import Database
+        from app.miniapp_game import credit_practice
+        from app.miniapp_personal import TRANSFER
+
+        initial = await self.api("/api/game")
+        await self.api("/api/game", {"op": "hatch", "pet": initial["game"]["eggs"][0]})
+        database = Database(self.settings.db_path)
+        await database.connect(initialize=False)
+        self.addAsyncCleanup(database.close)
+        for index in range(49):
+            await credit_practice(database, 101, "errors", f"completed-drill-{index}")
+        await database.db.commit()
+        self.assertNotIn(64, (await self.api("/api/game"))["game"]["eggs"])
+        await self.api("/api/game", {"op": "selectLocation", "location": 57}, expected=409)
+        first = "m.l17a.1"
+        for uid in ("m.l01a.1", first, first):
+            await database.record_answer(101, uid, False, "2026-11-29")
+        quiz = (await self.api("/api/study", {"op": "start", "mode": "errors"}))["study"]
+        self.assertEqual(quiz["card"]["prompt"], cards.card(first)["prompt"])
+        self.assertEqual(quiz["total"], 4)
+        answers = [cards.card(first)["answer"], *(de for _, de in TRANSFER["l17"][1])]
+        for position, answer in enumerate(answers):
+            answer_request = {"op": "answer", "id": quiz["id"], "position": position, "answer": answer}
+            quiz = (await self.api("/api/study", answer_request))["study"]
+        self.assertTrue(quiz["passed"])
+        self.assertNotIn("reward", quiz)
+        await self.api("/api/study", answer_request, expected=409)
+        game = await self.api("/api/game")
+        self.assertEqual(game["study"]["practice"]["errors"], 50)
+        self.assertEqual(game["study"]["completed"], 0)
+        self.assertEqual(game["game"]["eggs"].count(64), 1)
+        selected = await self.api("/api/game", {"op": "selectLocation", "location": 57})
+        self.assertEqual(selected["game"]["location"], 57)
+        hatched = await self.api("/api/game", {"op": "hatch", "pet": 64})
+        self.assertIn(64, hatched["game"]["owned"])
+        self.assertNotIn(64, hatched["game"]["eggs"])
+        following = (await self.api("/api/study", {"op": "start", "mode": "errors"}))["study"]
+        self.assertEqual(following["card"]["prompt"], cards.card("m.l01a.1")["prompt"])
+
+    async def test_lesson_repair_typo_followup_and_weekly_skill(self):
+        from app import cards
+        from app.course import BY_ID
+        from app.db import Database
+
+        database = Database(self.settings.db_path)
+        await database.connect(initialize=False)
+        self.addAsyncCleanup(database.close)
+        path = "/api/study"
+
+        async def submit(quiz, answer):
+            return (await self.api(path, {"op": "answer", "id": quiz["id"],
+                                         "position": quiz["position"], "answer": answer}))["study"]
+
+        with patch("app.db.utc_now", return_value="2026-11-29T09:00:00+00:00"):
+            quiz = (await self.api(path, {"op": "start", "mode": "lesson", "lesson": "l17a"}))["study"]
+            answer, *other = lesson_answers("l17a")
+            for value in [(answer + 1) % len(quiz["card"]["options"]), *other]:
+                quiz = await submit(quiz, value)
+            self.assertTrue(quiz["lessonRepair"])
+            await self.api(path, {"op": "start", "mode": "errors", "source": "other-lesson"}, expected=409)
+            drill = (await self.api(path, {"op": "start", "mode": "errors", "source": quiz["id"]}))["study"]
+            self.assertEqual(drill["total"], 3)
+            drill = await submit(drill, answer)
+            self.assertTrue(drill["feedback"]["repaired"])
+            self.assertEqual(drill["repairedCount"], 1)
+            self.assertEqual(drill["answerStreak"], 1)
+            drill = await submit(drill, "Ich sehe den Hnud.")
+            self.assertTrue(drill["feedback"]["correct"])
+            self.assertNotIn("repaired", drill["feedback"])
+            self.assertTrue(drill["feedback"]["typo"])
+            self.assertEqual((await self.api(path))["study"]["answerStreak"], 2)
+            self.assertEqual(drill["feedback"]["sample"], "Ich sehe den Hund.")
+            drill = await submit(drill, "Wir kaufen dem Stuhl.")
+            self.assertFalse(drill["feedback"]["correct"])
+            self.assertEqual(drill["answerStreak"], 0)
+            self.assertEqual(drill["repairedCount"], 1)
+            self.assertTrue(drill["followupDue"])
+        self.assertNotIn("transfer.l17.2", await database.review_ids(101, 100, "2026-12-01"))
+        self.assertIn("transfer.l17.2", await database.review_ids(101, 100, "2026-12-02"))
+        with patch("app.db.utc_now", return_value="2026-11-22T09:00:00+00:00"):
+            await database.record_answer(101, "m.l17a.1", False, "2026-11-22")
+        overview = (await self.api(path + "?skills=1"))["skills"]
+        row, = [item for item in overview if item["id"] == "l17"]
+        self.assertEqual(row["title"], BY_ID["l17"]["title_ru"])
+        self.assertEqual(row["previous"], {"correct": 0, "total": 1})
+        self.assertEqual(row["current"], {"correct": len(other) + 2, "total": len(other) + 4})
+        trained = (await self.api(path, {"op": "start", "mode": "errors", "topic": "l17"}))["study"]
+        self.assertIn(BY_ID["l17"]["title_ru"], trained["title"])
+        self.assertFalse(cards.has_typo("Ich sehe Hund den.", "Ich sehe den Hund."))
+        self.assertFalse(cards.has_typo("Ich komm nach Hause.", "Ich komme nach Hause."))
+
+    async def test_yard_tricks_requests_and_favorite_persist_per_pet(self):
+        from app.db import Database
+        from app.miniapp_game import favorite_treat, read_game, save_game
+
+        path = "/api/game"
+        initial = await self.api(path)
+        pet = initial["game"]["eggs"][0]
+        snapshot = await self.api(path, {"op": "hatch", "pet": pet})
+        self.assertEqual(snapshot["yard"]["tricks"]["nod"]["sessions"], 0)
+        self.assertIsNone(snapshot["yard"]["favorite"])
+        self.assertFalse(snapshot["yard"]["requestDone"])
+        action = snapshot["yard"]["request"]
+        care = {"op": "care", "action": action, "food": "hay"}
+        self.assertTrue((await self.api(path, care))["yard"]["requestDone"])
+        self.assertTrue((await self.api(path))["yard"]["requestDone"])
+
+        database = Database(self.settings.db_path)
+        await database.connect(initialize=False)
+        self.addAsyncCleanup(database.close)
+        game, notifications = await read_game(database, 101)
+        treat = favorite_treat(pet)
+        game["inventory"][treat] = 1
+        game["care"][str(pet)]["mood"] = 20
+        await save_game(database, 101, game, notifications)
+        fed = await self.api(path, {"op": "care", "action": "feed", "food": treat})
+        self.assertEqual(fed["yard"]["favorite"], treat)
+        self.assertGreaterEqual(fed["game"]["care"][str(pet)]["mood"], 34)
+
+        train = {"op": "trainTrick", "pet": pet, "trick": "nod"}
+        show = {**train, "op": "showTrick"}
+        await self.api(path, show, expected=409)
+        await self.api(path, {**train, "pet": pet + 1}, expected=409)
+        for day, count in [(29, 1), (30, 2), (1, 3)]:
+            now = datetime(2026, 12 if day == 1 else 11, day, 12, tzinfo=ZoneInfo("Europe/Moscow"))
+            with patch("app.miniapp.time.time", return_value=now.timestamp()):
+                sequence = ["call", "signal", "praise", "signal"][:count + 1]
+                await self.api(path, {**train, "sequence": sequence[::-1]}, expected=409)
+                self.assertEqual((await self.api(path))["yard"]["tricks"]["nod"]["sessions"], count - 1)
+                yard = (await self.api(path, {**train, "sequence": sequence}))["yard"]
+                self.assertEqual(yard["tricks"]["nod"], {"sessions": count, "trainedToday": True})
+                self.assertEqual(yard["tricks"]["prance"]["sessions"], 0)
+                self.assertEqual(yard["requestDone"], count == 1)
+                await self.api(path, {**train, "sequence": sequence}, expected=409)
+                if count == 3:
+                    self.assertEqual((await self.api(path, show))["yard"]["tricks"]["nod"]["sessions"], 3)
+
     async def test_night_schedule_and_offline_care_from_a_clean_yard(self):
         path = "/api/game"
         zone = ZoneInfo("Europe/Moscow")
@@ -673,6 +1080,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
                 result = await self.api(path, {"op": "answer", "id": quiz["id"], "position": position, "answer": answer})
             state = (await self.api("/api/game"))["game"]
             self.assertEqual(state["hayLessons"], expected_count)
+            self.assertEqual(state["wallet"]["coins"], (ids.index(lesson_id)+1)*20)
             self.assertEqual(state["inventory"]["hay"], 4 if expected_count == 0 else 3)
         self.assertEqual(result["study"]["reward"]["foods"], ["hay"])
 
@@ -791,7 +1199,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await pending_notifications(database, midday), [])
         await self.api("/api/game", {"op": "notify", "enabled": True})
         game, notifications = await read_game(database, 101)
-        game["care"][str(game["active"])].update(at=midday, mood=25)
+        game["care"][str(game["active"])].update(at=midday, mood=39)
         await save_game(database, 101, game, notifications)
         self.assertEqual(await pending_notifications(database, midday + 12 * 3600), [])
         reminders = await pending_notifications(database, midday)
@@ -803,7 +1211,10 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         tomorrow = midday + 24 * 3600
         game, notifications = await read_game(database, 101)
         needs = game["care"][str(game["active"])]
-        needs.update(at=tomorrow, energy=30, mood=70)
+        needs.update(at=tomorrow, energy=40, mood=70)
+        await save_game(database, 101, game, notifications)
+        self.assertFalse(any("устал" in item.message for item in await pending_notifications(database, tomorrow)))
+        needs["energy"] = 39
         await save_game(database, 101, game, notifications)
         self.assertIn("устал", (await pending_notifications(database, tomorrow))[0][1])
         needs["sleepUntil"] = tomorrow + 1800
@@ -935,6 +1346,55 @@ class AdultPetTests(unittest.TestCase):
         for location in (54, 55):
             apply_game(game, progress, {"op": "selectLocation", "location": location}, 100)
             self.assertEqual(game["location"], location)
+
+    def test_three_trainings_per_pet_day(self):
+        from app.miniapp_game import YARD_ACTIVITIES, apply_game, new_game, GameError
+        game = new_game()
+        game.update(active=0, owned=[0], eggs=[])
+        for i, trick in enumerate(list(YARD_ACTIVITIES["tricks"])[:4]):
+            sequence = YARD_ACTIVITIES["trickSequences"][trick][:1 + YARD_ACTIVITIES["levels"][trick]]
+            body = {"op": "trainTrick", "pet": 0, "trick": trick, "sequence": sequence}
+            if i < 3:
+                apply_game(game, {}, body, 43200)
+            else:
+                with self.assertRaisesRegex(GameError, "устал"):
+                    apply_game(game, {}, body, 43200)
+                apply_game(game, {}, body, 43200+86400)
+
+    def test_circus_requires_all_distinct_tricks_and_awards_once(self):
+        from app.miniapp_game import YARD_ACTIVITIES, apply_game, new_game, refresh_rewards
+
+        game = new_game()
+        progress = {"completed": 0, "streak": 0, "exams": 0, "perfectExams": 0, "levels": {"A1": 0, "A2": 0}}
+        game.update(active=0, owned=[0, 1], eggs=[])
+        self.assertEqual(len(YARD_ACTIVITIES["tricks"]), 15)
+        for day in range(3):
+            for i, trick in enumerate(YARD_ACTIVITIES["tricks"]):
+                if day == 2 and trick == "finale":
+                    game["petYard"]["1"]["tricks"]["nod"] = {"sessions": 3}
+                    refresh_rewards(game, progress)
+                    self.assertNotIn(66, game["eggs"])
+                    self.assertNotIn("circus", game["blankets"])
+                game["active"] = i % 2
+                sequence = YARD_ACTIVITIES["trickSequences"][trick][:2 + i // 3 + day]
+                apply_game(game, progress, {"op": "trainTrick", "pet": i % 2, "trick": trick,
+                                            "sequence": sequence}, 43200 + (day * 5 + i // 3) * 86400)
+        for _ in range(2):
+            refresh_rewards(game, progress)
+        self.assertEqual(game["eggs"].count(66), 1)
+        self.assertEqual(game["blankets"].count("circus"), 1)
+
+    def test_care_bonuses_start_at_seventy(self):
+        from app.miniapp_game import apply_game, initial_needs, new_game
+
+        for value, energy, mood in [(69, 74, 56), (70, 78, 60)]:
+            game = new_game()
+            game.update(active=0, owned=[0], eggs=[])
+            game["care"]["0"] = dict(initial_needs(43200), mood=40, energy=80, satiety=value,
+                                     hydration=value, hygiene=value)
+            apply_game(game, {}, {"op": "care", "action": "walk"}, 43200)
+            self.assertEqual(game["care"]["0"]["energy"], energy)
+            self.assertEqual(game["care"]["0"]["mood"], mood)
 
     def test_secret_blanket_requires_full_course_and_perfect_exams(self):
         from app.miniapp_game import award_blankets, new_game

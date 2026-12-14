@@ -1,5 +1,6 @@
+import {Badge,rarity,TierFilter} from "./rarity";
 import {useEffect,useRef,useState} from "react";
-import {collection,petEggRequirement,petUnlockDescription,practiceStatus} from "./catalog";
+import {collection,ordinaryPetCount,petEggRequirement,practiceStatus} from "./catalog";
 import {AtlasImage,EggVisual} from "./egg-visual";
 import type {Snapshot,useGame} from "./game-client";
 import {lifeIndex,stageName} from "./growth";
@@ -9,6 +10,7 @@ import {destinations,locationGoal,LocationArt,placeUnlocked} from "./places";
 import collectionPlaces from "../art/collection-places.webp";
 
 import {blanketProgress,paintBlanket} from "./blankets";
+import {collectionPetOrigin,wheelEggOrigin,wheelLocationOrigin,wheelUnlockHint,wonWheelPet} from "./wheel";
 
 export type CollectionTab="places"|"pets"|"blankets";
 type Props={
@@ -19,7 +21,7 @@ const places=[...destinations.map((place,index)=>({place,index}))].sort((a,b)=>a
 const placeAtlas={url:collectionPlaces,width:1152,height:756,
   cells:Array.from({length:53},(_,i)=>[i%8*144,Math.floor(i/8)*108,144,108] as const)};
 
-function BlanketPreview({id}:{id:string}) {
+export function BlanketPreview({id}:{id:string}) {
   const canvas=useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
     const ctx=canvas.current?.getContext("2d");
@@ -31,11 +33,15 @@ function BlanketPreview({id}:{id:string}) {
 }
 
 export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Props) {
+  const [tier,setTier]=useState(-1);
+  const match=(id:string|number)=>tier<0||rarity(tab,id)===tier;
   const [pending,setPending]=useState<string|null>(null);
   const {game,study}=data;
   const {active,owned,eggs}=game;
-  const visiblePlaces=places.filter(({index})=>placeUnlocked(index,data));
-  const lockedPlaces=places.filter(({index})=>!placeUnlocked(index,data));
+  const placeAvailable=(index:number)=>placeUnlocked(index,data)||game.wheelLocations?.includes(index);
+  const visiblePlaces=places.filter(({index})=>placeAvailable(index));
+  const lockedPlaces=places.filter(({index})=>!placeAvailable(index));
+  const prizes=Object.values(game.wheelSpins??{});
   const lockedPets=collection.map((entry,id)=>({entry,id})).filter(({id})=>!owned.includes(id)&&!eggs.includes(id));
   const outfits=blanketProgress(game,study);
   const unlocked=outfits.filter(outfit=>outfit.unlocked);
@@ -47,52 +53,41 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
     try{await apply(operation);}
     finally{setPending(null);}
   }
+
   function placeCards(entries:typeof places,locked:boolean) {
-    return <div className="collection-grid">{entries.map(({place,index})=>{
+    return <div className="collection-grid">{entries.filter(({index})=>match(index)).map(({place,index})=>{
       const [name,need,region]=place;
       const goal=locationGoal(index);
       const selected=game.location===index;
-      const caption=selected?"Текущий фон":locked?(goal?.label??(study.completed>=need?"После вылупления":`${need} уроков`)):region;
-      return <article className="collection-tile" key={name} aria-disabled={locked||undefined} data-selected={selected}>
-        <span className="collection-image location-thumb">{placeAtlas.cells[index]
+      const won=game.wheelLocations?.includes(index);
+      const caption=selected?"Текущий фон":locked?(goal?.wheel?wheelUnlockHint:
+        goal?.label??(study.completed>=need?"После вылупления":`${need} уроков`)):region;
+      return <article className="collection-tile" key={index} aria-disabled={locked||undefined} data-selected={selected}>
+        <span className="collection-image location-thumb">{locked?<span className="secret-location-mark" aria-hidden="true">?</span>:placeAtlas.cells[index]
           ?<AtlasImage atlas={placeAtlas} index={index} eager/>:<LocationArt place={place} thumbnail/>}</span>
-        <span className="tile-copy"><strong>{name}</strong><small>{caption}</small>
-          {locked&&goal&&<small>{practiceStatus(study.practice,goal.practice).join(" · ")}</small>}
+        <span className="tile-copy"><strong>{locked&&goal?.secret?"Секретная локация":name}</strong><Badge level={rarity(tab,index)}/><small>{caption}</small>
+          {!locked&&goal?.wheel&&<small>Секретная локация</small>}
+          {locked&&index<59&&index>0&&!goal?.secret&&<small>{wheelUnlockHint}</small>}
+          {locked&&goal?.practice&&<small>{practiceStatus(study.practice,goal.practice).join(" · ")}</small>}
+          {locked&&goal?.metric&&<small>{game[goal.metric]??0}/{goal.target}</small>}
           {!locked&&<small className="collection-origin"><b>Как получено</b>
-            <span>{goal?.label??(need===0?"Стартовая локация":`За прохождение ${need} уроков`)}</span>
+            <span>{index===69?goal?.label:won?wheelLocationOrigin:goal?.label??(need===0?"Стартовая локация":`За прохождение ${need} уроков`)}</span>
           </small>}
         </span>
-        {!locked&&!selected&&<button className="soft-action collection-action" aria-label={`Выбрать фон: ${name}`} disabled={pending!==null}
+        {!locked&&!selected&&active!==null&&<button className="soft-action collection-action" aria-label={`Выбрать фон: ${name}`} disabled={pending!==null}
           onClick={()=>void select("place:"+index,{op:"selectLocation",location:index})}>{pending==="place:"+index?"Выбираем…":"Выбрать фон"}</button>}
       </article>;
     })}</div>;
   }
-  return <section className="page-panel collection-pane">
-    <div className="collection-toolbar">
-      <div className="segmented" aria-label="Раздел коллекции">
-        <button aria-pressed={tab==="places"} onClick={()=>setTab("places")}>Локации <small>{visiblePlaces.length}/{places.length}</small></button>
-        <button aria-pressed={tab==="pets"} onClick={()=>setTab("pets")}>Питомцы <small>{owned.length}/{collection.length}</small></button>
-        <button aria-pressed={tab==="blankets"} onClick={()=>setTab("blankets")}>Попоны <small>{unlocked.length}/{outfits.length}</small></button>
-      </div>
-    </div>
-    {tab==="places"?<>
-      <section className="egg-shelf"><h3>Открытые локации</h3>{placeCards(visiblePlaces,false)}</section>
-      {lockedPlaces.length>0&&<details className="collection-locked"><summary>Закрытые локации <small>{lockedPlaces.length}</small></summary>{placeCards(lockedPlaces,true)}</details>}
-    </>:tab==="blankets"?<section className="egg-shelf blanket-shelf">
-      <h3>Попоны</h3>
-      {active===null?<p>Вылупи питомца, чтобы примерить попону.</p>:<>
-        <p>Примеряет {collection[active].name.split(" · ")[0]}</p>
-        {worn!=="classic"&&<button className="soft-action" disabled={pending!==null}
-          onClick={()=>void select("skin:classic",{op:"selectSkin",skin:"classic"})}>Снять попону</button>}
-      </>}
-      <div className="collection-grid">{[...unlocked,...locked].map(item=><article key={item.id}
+  function outfitCards(items:typeof outfits){
+    return <div className="collection-grid">{items.filter(item=>match(item.id)).map(item=><article key={item.id}
         className="collection-tile blanket-tile" aria-disabled={!item.unlocked||undefined} data-selected={worn===item.id}>
-        <span className="collection-image blanket-image">{item.secret&&!item.unlocked
+        <span className="collection-image blanket-image">{!item.unlocked
           ?<span className="secret-mark" aria-hidden="true">?</span>:<BlanketPreview id={item.id}/>}</span>
-        <div className="tile-copy"><strong>{item.secret&&!item.unlocked?"Секретная попона":item.name}</strong>
-          {item.inspiration&&<small>Вдохновение — {item.inspiration}</small>}
-          {item.unlocked?<small className="collection-origin"><b>Как получено</b><span>{item.label}</span></small>:<small>{item.label}</small>}
-          {!item.unlocked&&<div className="blanket-progress">
+        <div className="tile-copy"><strong>{item.secret&&!item.unlocked?"Секретная попона":item.name}</strong><Badge level={rarity(tab,item.id)}/>
+          {(!item.secret||item.unlocked)&&item.inspiration&&<small>Вдохновение — {item.inspiration}</small>}
+          {item.unlocked?<small className="collection-origin"><b>Как получено</b><span>{prizes.some(prize=>prize.kind==="blanket"&&prize.item===item.id)?"Приз колеса фортуны":item.label}</span></small>:<small>{item.label}</small>}
+          {!item.unlocked&&item.metric!=="shop"&&<div className="blanket-progress">
             <progress value={item.current} max={item.target} aria-label={item.minLessons?"Зачёты без ошибок":item.label}/>
             <small>{item.current}/{item.target}{item.minLessons?" зачётов":""}</small>
           </div>}
@@ -106,24 +101,56 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
             disabled={pending!==null} onClick={()=>void select("skin:"+item.id,{op:"selectSkin",skin:item.id})}>
             {pending==="skin:"+item.id?"Надеваем…":"Надеть"}</button>:
           <span className="blanket-status">{item.unlocked?"Открыта":"Закрыта"}</span>}
-      </article>)}</div>
+      </article>)}</div>;
+  }
+  return <section className="page-panel collection-pane">
+    <div className="collection-toolbar">
+      <div className="segmented" aria-label="Раздел коллекции">
+        <button aria-pressed={tab==="places"} onClick={()=>setTab("places")}>Локации <small>{visiblePlaces.length}/{places.length}</small></button>
+        <button aria-pressed={tab==="pets"} onClick={()=>setTab("pets")}>Питомцы <small>{owned.length}/{collection.length}</small></button>
+        <button aria-pressed={tab==="blankets"} onClick={()=>setTab("blankets")}>Попоны <small>{unlocked.length}/{outfits.length}</small></button>
+      </div>
+    </div>
+    <TierFilter value={tier} set={setTier}/>
+    {tab==="places"?<>
+      <section className="egg-shelf"><h3>Открытые локации</h3>{placeCards(visiblePlaces,false)}</section>
+      {lockedPlaces.length>0&&<details className="collection-locked"><summary>Закрытые локации <small>{lockedPlaces.length}</small></summary>{placeCards(lockedPlaces,true)}</details>}
+    </>:tab==="blankets"?<section className="egg-shelf blanket-shelf">
+      <h3>Попоны</h3>
+      {active===null?<p>Вылупи питомца, чтобы примерить попону.</p>:<>
+        <p>Примеряет {collection[active].name.split(" · ")[0]}</p>
+        {worn!=="classic"&&<button className="soft-action" disabled={pending!==null}
+          onClick={()=>void select("skin:classic",{op:"selectSkin",skin:"classic"})}>Снять попону</button>}
+      </>}
+      {unlocked.some(item=>match(item.id))&&outfitCards(unlocked)}
+      {locked.some(item=>match(item.id))&&<details className="collection-locked"><summary>Закрытые попоны <small>{locked.filter(item=>match(item.id)).length}</small></summary>{outfitCards(locked)}</details>}
     </section>:<>
       {eggs.length>0&&<section className="egg-shelf"><h3>Готовы к вылуплению <span className="egg-count">{eggs.length}</span></h3><div className="collection-grid">
-        {eggs.map(id=><button className="collection-tile" key={id} disabled={opening!==null} onClick={()=>hatch(id)}>
-          <span className="collection-image pet-image"><EggVisual index={id} opening={opening===id} eager/></span>
-          <span className="tile-copy"><strong>{opening===id?"Скорлупа трещит…":"Открыть яйцо"}</strong></span>
-        </button>)}
+        {eggs.filter(match).map(id=>{
+          const won=wonWheelPet(game,id);
+          const eggName=`Яйцо «${collection[id].name}»`;
+          return <button className="collection-tile" key={id} disabled={opening!==null} onClick={()=>hatch(id)}
+            aria-label={won?`Открыть яйцо: ${collection[id].name}`:undefined}>
+            <span className="collection-image pet-image"><EggVisual index={id} opening={opening===id} eager/></span>
+            <span className="tile-copy">
+              <strong>{opening===id?"Скорлупа трещит…":won?eggName:"Открыть яйцо"}</strong><Badge level={rarity(tab,id)}/>
+              {won&&<small className="collection-origin"><b>Как получено</b><span>{wheelEggOrigin}</span></small>}
+              {won&&opening!==id&&<small>Открыть яйцо ↗</small>}
+            </span>
+          </button>;
+        })}
       </div></section>}
       {owned.length>0&&<section className="egg-shelf"><h3>Открытые питомцы</h3><div className="collection-grid">
-        {[...owned].sort((a,b)=>Number(b===active)-Number(a===active)).map(id=>{
+        {owned.filter(match).sort((a,b)=>Number(b===active)-Number(a===active)).map(id=>{
           const selected=active===id;
           const stage=lifeIndex(game.growth?.[id]??0);
           const name=collection[id].name;
           return <article className="collection-tile" data-selected={selected} key={id}>
             <button className="collection-preview" aria-label={`Стадии роста: ${name}`} onClick={()=>preview(id)}>
               <span className="collection-image pet-image"><HorseArt index={id} stage={stage} thumbnail/></span>
-              <span className="tile-copy"><strong>{name}</strong><small>{stageName(id,stage)} · Стадии ↗</small>
-                <small className="collection-origin"><b>Как получено</b><span>{petUnlockDescription(id,owned[0])}</span></small>
+              <span className="tile-copy"><strong>{name}</strong><Badge level={rarity(tab,id)}/><small>{stageName(id,stage)} · Стадии ↗</small>
+                {collection[id].special==="voxel-horse"&&<small>Секретная лошадь</small>}
+                <small className="collection-origin"><b>Как получено</b><span>{collectionPetOrigin(game,id)}</span></small>
                 {adultGoals.filter(([key,target])=>(game.mastery?.[id]?.[key]??0)>=target).map(([key,,title])=><small key={key}>{title}</small>)}
               </span>
             </button>
@@ -135,11 +162,14 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
       </div></section>}
       {lockedPets.length>0&&<details className="collection-locked">
         <summary>Закрытые питомцы <small>{lockedPets.length}</small></summary>
-        <div className="collection-grid">{lockedPets.map(({entry,id})=>{
+        <div className="collection-grid">{lockedPets.filter(({id})=>match(id)).map(({entry,id})=>{
           const secret=entry.hidden||entry.special==="secret";
           return <article className="collection-tile" key={id} aria-disabled="true">
-            <span className="collection-image pet-image">{secret?<span className="secret-mark">?</span>:<HorseArt index={id} stage={6} thumbnail/>}</span>
-            <span className="tile-copy"><strong>{secret?"Секретный питомец":entry.name}</strong><small>{petEggRequirement(id)}</small></span>
+            <span className="collection-image pet-image"><span className="secret-mark">?</span></span>
+            <span className="tile-copy"><strong>{entry.special==="voxel-horse"?"Секретная лошадь":secret?"Секретный питомец":entry.name}</strong><Badge level={rarity(tab,id)}/>
+              <small>{entry.special==="voxel-horse"?wheelUnlockHint:petEggRequirement(id)}</small>
+              {id<ordinaryPetCount&&<small>{wheelUnlockHint}</small>}
+            </span>
           </article>;
         })}</div>
       </details>}

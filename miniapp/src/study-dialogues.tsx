@@ -3,6 +3,7 @@ import content from "../../app/study_dialogues.json";
 import {ApiError,request} from "./game-client";
 import {playCue} from "./retro-audio";
 import {levels,type Level} from "./study-data";
+import {SourceWords} from "./study-words";
 import {telegram} from "./telegram-host";
 
 type Scene=(typeof content)[number];
@@ -120,6 +121,7 @@ function DialogueChat({scene,live,guided,stored,onPreview,onComplete}:{scene:Sce
       <h2>{scene.title}</h2><p>{scene.goal}</p>
       {session&&<progress aria-label="Шаги переписки" value={session.step} max={scene.steps.length}/>}
     </div>
+    <SourceWords live={live} source={"dialogue:"+scene.id} label="Сохранить фразы из переписки"/>
     {error&&<p role="alert">{error}</p>}
     {!session&&(loading?<p role="status">Открываем переписку…</p>:<button className="soft-action" onClick={()=>setRetrieval(value=>value+1)}>Попробовать ещё раз</button>)}
     {session&&<>

@@ -1,0 +1,1346 @@
+[
+  {
+    "title": "Знакомство",
+    "line": "I ___ on the payments team.",
+    "word": "work",
+    "ru": "Я работаю в команде платежей.",
+    "wrong": [
+      "am work",
+      "working"
+    ],
+    "hint": "Present Simple описывает постоянную роль.",
+    "icon": "👋",
+    "question": "What do you do?",
+    "focus": "team"
+  },
+  {
+    "title": "Текущая задача",
+    "line": "We ___ a login issue right now.",
+    "word": "are fixing",
+    "ru": "Мы сейчас исправляем проблему со входом.",
+    "wrong": [
+      "fixes",
+      "have fix"
+    ],
+    "hint": "Для действия прямо сейчас нужен be и глагол с -ing.",
+    "icon": "🔐",
+    "question": "What are you working on?",
+    "focus": "now"
+  },
+  {
+    "title": "Вчерашний результат",
+    "line": "I ___ the report yesterday.",
+    "word": "sent",
+    "ru": "Я отправил отчёт вчера.",
+    "wrong": [
+      "send",
+      "have sent"
+    ],
+    "hint": "Yesterday задаёт законченное время, нужен Past Simple.",
+    "icon": "📩",
+    "question": "Where is the report?",
+    "focus": "yesterday"
+  },
+  {
+    "title": "Готовность",
+    "line": "We ___ the new build.",
+    "word": "have already tested",
+    "ru": "Мы уже протестировали новую сборку.",
+    "wrong": [
+      "has already tested",
+      "already test"
+    ],
+    "hint": "Важен результат сейчас. После have ставь третью форму.",
+    "icon": "✅",
+    "question": "Is the build ready for review?",
+    "focus": "build"
+  },
+  {
+    "title": "Уточнить время",
+    "line": "Does the call ___ at nine?",
+    "word": "start",
+    "ru": "Звонок начинается в девять?",
+    "wrong": [
+      "starts",
+      "started"
+    ],
+    "hint": "После does используется начальная форма.",
+    "icon": "🕘",
+    "question": "We should check the time.",
+    "focus": "nine"
+  },
+  {
+    "title": "Попросить помощь",
+    "line": "Could you ___ your screen?",
+    "word": "share",
+    "ru": "Можешь показать экран?",
+    "wrong": [
+      "to share",
+      "sharing"
+    ],
+    "hint": "После модального глагола инфинитив без to.",
+    "icon": "🖥️",
+    "question": "I can show you the problem.",
+    "focus": "screen"
+  },
+  {
+    "title": "Проверить звук",
+    "line": "Can everyone ___ me?",
+    "word": "hear",
+    "ru": "Всем меня слышно?",
+    "wrong": [
+      "hears",
+      "hearing"
+    ],
+    "hint": "После can следует основная форма глагола.",
+    "icon": "🎧",
+    "question": "You are live now.",
+    "focus": "me"
+  },
+  {
+    "title": "Назначить встречу",
+    "line": "Let’s meet ___ Tuesday.",
+    "word": "on",
+    "ru": "Давай встретимся во вторник.",
+    "wrong": [
+      "at",
+      "in"
+    ],
+    "hint": "Для дня недели используется on.",
+    "icon": "📅",
+    "question": "Which day works for you?",
+    "focus": "Tuesday"
+  },
+  {
+    "title": "Перенос",
+    "line": "I need ___ our call.",
+    "word": "to move",
+    "ru": "Мне нужно перенести созвон.",
+    "wrong": [
+      "move",
+      "moved"
+    ],
+    "hint": "Need требует to перед следующим действием.",
+    "icon": "⏰",
+    "question": "Is the time still good?",
+    "focus": "call"
+  },
+  {
+    "title": "План",
+    "line": "We are ___ release on Friday.",
+    "word": "going to",
+    "ru": "Мы планируем релиз на пятницу.",
+    "wrong": [
+      "go to",
+      "going for"
+    ],
+    "hint": "Be going to передаёт намерение.",
+    "icon": "🚀",
+    "question": "What is the release plan?",
+    "focus": "Friday"
+  },
+  {
+    "title": "Запасной план",
+    "line": "If it fails, we ___ it back.",
+    "word": "will roll",
+    "ru": "При сбое откатим изменение.",
+    "wrong": [
+      "would rolled",
+      "rolled"
+    ],
+    "hint": "В реальном условии после if настоящее, в результате will.",
+    "icon": "↩️",
+    "question": "What if it fails?",
+    "focus": "back"
+  },
+  {
+    "title": "Срок",
+    "line": "We need your input ___ noon.",
+    "word": "by",
+    "ru": "Нужен ваш ответ не позднее полудня.",
+    "wrong": [
+      "since",
+      "for"
+    ],
+    "hint": "By означает крайний срок.",
+    "icon": "⏳",
+    "question": "When do you need my input?",
+    "focus": "noon"
+  },
+  {
+    "title": "Длительность",
+    "line": "I have been here ___ two months.",
+    "word": "for",
+    "ru": "Я здесь два месяца.",
+    "wrong": [
+      "since",
+      "during"
+    ],
+    "hint": "For задаёт длительность, since — точку начала.",
+    "icon": "🗓️",
+    "question": "How long have you been here?",
+    "focus": "months"
+  },
+  {
+    "title": "Причина",
+    "line": "The test failed ___ the server was down.",
+    "word": "because",
+    "ru": "Тест упал, потому что сервер не работал.",
+    "wrong": [
+      "because of",
+      "despite"
+    ],
+    "hint": "Перед целым предложением подходит because.",
+    "icon": "🛑",
+    "question": "Why did the test fail?",
+    "focus": "down"
+  },
+  {
+    "title": "Блокер",
+    "line": "We are waiting ___ access.",
+    "word": "for",
+    "ru": "Мы ждём доступ.",
+    "wrong": [
+      "about",
+      "at"
+    ],
+    "hint": "Wait for обозначает ожидание чего-либо.",
+    "icon": "🔑",
+    "question": "What is blocking you?",
+    "focus": "access"
+  },
+  {
+    "title": "Доступ",
+    "line": "I ___ open the dashboard.",
+    "word": "cannot",
+    "ru": "Я не могу открыть панель.",
+    "wrong": [
+      "am not can",
+      "not can"
+    ],
+    "hint": "Отрицание can пишется cannot или can’t.",
+    "icon": "📊",
+    "question": "Can you see the numbers?",
+    "focus": "dashboard"
+  },
+  {
+    "title": "Количество",
+    "line": "How ___ tasks are left?",
+    "word": "many",
+    "ru": "Сколько задач осталось?",
+    "wrong": [
+      "much",
+      "little"
+    ],
+    "hint": "Tasks можно посчитать, поэтому many.",
+    "icon": "📋",
+    "question": "Let’s check the backlog.",
+    "focus": "left"
+  },
+  {
+    "title": "Оценка",
+    "line": "How ___ time do you need?",
+    "word": "much",
+    "ru": "Сколько времени тебе нужно?",
+    "wrong": [
+      "many",
+      "few"
+    ],
+    "hint": "Time в значении длительности неисчисляемо.",
+    "icon": "⏱️",
+    "question": "I need more time.",
+    "focus": "need"
+  },
+  {
+    "title": "Сравнение",
+    "line": "This option is ___ than the first one.",
+    "word": "safer",
+    "ru": "Этот вариант безопаснее первого.",
+    "wrong": [
+      "safest",
+      "more safer"
+    ],
+    "hint": "Для короткого safe добавляется -r.",
+    "icon": "🛡️",
+    "question": "Why choose this option?",
+    "focus": "one"
+  },
+  {
+    "title": "Приоритет",
+    "line": "This is ___ urgent bug.",
+    "word": "the most",
+    "ru": "Это самая срочная ошибка.",
+    "wrong": [
+      "more",
+      "most than"
+    ],
+    "hint": "Превосходная степень выделяет один объект в группе.",
+    "icon": "🐞",
+    "question": "What should we fix first?",
+    "focus": "bug"
+  },
+  {
+    "title": "Владелец",
+    "line": "Who ___ this task?",
+    "word": "owns",
+    "ru": "Кто отвечает за эту задачу?",
+    "wrong": [
+      "does owns",
+      "owning"
+    ],
+    "hint": "Когда who является подлежащим, does не нужен.",
+    "icon": "🙋",
+    "question": "Someone needs to take it.",
+    "focus": "task"
+  },
+  {
+    "title": "Обязательство",
+    "line": "We ___ follow the policy.",
+    "word": "have to",
+    "ru": "Мы обязаны соблюдать политику.",
+    "wrong": [
+      "has to",
+      "must to"
+    ],
+    "hint": "Have to передаёт внешнее требование.",
+    "icon": "📜",
+    "question": "Is the policy optional?",
+    "focus": "policy"
+  },
+  {
+    "title": "Совет",
+    "line": "You ___ check the logs.",
+    "word": "should",
+    "ru": "Тебе стоит проверить логи.",
+    "wrong": [
+      "should to",
+      "ought"
+    ],
+    "hint": "После should нет to.",
+    "icon": "🔍",
+    "question": "Where should I look?",
+    "focus": "logs"
+  },
+  {
+    "title": "Обед",
+    "line": "Would you like ___ coffee?",
+    "word": "some",
+    "ru": "Хочешь кофе?",
+    "wrong": [
+      "many",
+      "a few"
+    ],
+    "hint": "В предложении угощения употребляют some.",
+    "icon": "☕",
+    "question": "Let’s take a break.",
+    "focus": "coffee"
+  },
+  {
+    "title": "Дорога",
+    "line": "I am stuck ___ traffic.",
+    "word": "in",
+    "ru": "Я застрял в пробке.",
+    "wrong": [
+      "on",
+      "to"
+    ],
+    "hint": "Устойчивое сочетание stuck in traffic.",
+    "icon": "🚕",
+    "question": "Are you almost here?",
+    "focus": "traffic"
+  },
+  {
+    "title": "Командировка",
+    "line": "I ___ a room last night.",
+    "word": "booked",
+    "ru": "Я забронировал номер вчера вечером.",
+    "wrong": [
+      "have booked",
+      "book"
+    ],
+    "hint": "Last night относится к завершённому периоду.",
+    "icon": "🏨",
+    "question": "Do you have a hotel?",
+    "focus": "night"
+  },
+  {
+    "title": "Переспросить",
+    "line": "Could you say that ___?",
+    "word": "again",
+    "ru": "Можно повторить?",
+    "wrong": [
+      "more time",
+      "another"
+    ],
+    "hint": "Say that again — короткая просьба повторить.",
+    "icon": "🔁",
+    "question": "The connection is bad.",
+    "focus": "again"
+  },
+  {
+    "title": "Демо",
+    "line": "Let me ___ you the prototype.",
+    "word": "show",
+    "ru": "Давай покажу прототип.",
+    "wrong": [
+      "to show",
+      "showing"
+    ],
+    "hint": "После let и дополнения используется глагол без to.",
+    "icon": "📱",
+    "question": "How does it work?",
+    "focus": "prototype"
+  },
+  {
+    "title": "Результат",
+    "line": "The issue was ___ this morning.",
+    "word": "fixed",
+    "ru": "Проблему исправили сегодня утром.",
+    "wrong": [
+      "fixing",
+      "fix"
+    ],
+    "hint": "Пассив строится с be и третьей формой.",
+    "icon": "🛠️",
+    "question": "Is the issue still open?",
+    "focus": "morning"
+  },
+  {
+    "title": "Обещание",
+    "line": "I ___ the notes after the call.",
+    "word": "will send",
+    "ru": "Я отправлю заметки после звонка.",
+    "wrong": [
+      "will sent",
+      "am send"
+    ],
+    "hint": "Will подходит для обещания в момент речи.",
+    "icon": "📝",
+    "question": "Can you share the notes?",
+    "focus": "call"
+  },
+  {
+    "title": "Итоги",
+    "line": "We agreed ___ tomorrow.",
+    "word": "to start",
+    "ru": "Мы договорились начать завтра.",
+    "wrong": [
+      "starting",
+      "start"
+    ],
+    "hint": "После agree ставится инфинитив с to.",
+    "icon": "🤝",
+    "question": "What did we agree on?",
+    "focus": "tomorrow"
+  },
+  {
+    "title": "Завершить встречу",
+    "line": "Are there ___ questions before we finish?",
+    "word": "any",
+    "ru": "Есть ли вопросы перед завершением?",
+    "wrong": [
+      "much",
+      "a"
+    ],
+    "hint": "Any подходит для нейтрального вопроса во множественном числе.",
+    "icon": "❓",
+    "question": "Can we wrap up?",
+    "focus": "finish"
+  },
+  {
+    "title": "Открыть встречу",
+    "line": "The aim today is ___ on scope.",
+    "word": "to agree",
+    "ru": "Сегодня наша цель — согласовать объём работ.",
+    "wrong": [
+      "agree",
+      "agreed"
+    ],
+    "hint": "The aim is to задаёт цель действия.",
+    "icon": "🎯",
+    "question": "What do we need to achieve?",
+    "focus": "scope"
+  },
+  {
+    "title": "Повестка",
+    "line": "I suggest ___ with risks.",
+    "word": "starting",
+    "ru": "Предлагаю начать с рисков.",
+    "wrong": [
+      "to start",
+      "start to"
+    ],
+    "hint": "После suggest в этой конструкции нужен герундий.",
+    "icon": "📋",
+    "question": "Where shall we start?",
+    "focus": "risks"
+  },
+  {
+    "title": "Распределить время",
+    "line": "We have ten minutes ___ for questions.",
+    "word": "left",
+    "ru": "У нас осталось десять минут на вопросы.",
+    "wrong": [
+      "leaving",
+      "leave"
+    ],
+    "hint": "Left после количества означает остаток.",
+    "icon": "⏱️",
+    "question": "Do we have time for questions?",
+    "focus": "questions"
+  },
+  {
+    "title": "Вернуть фокус",
+    "line": "Let’s get back ___ the main issue.",
+    "word": "to",
+    "ru": "Вернёмся к главной проблеме.",
+    "wrong": [
+      "at",
+      "for"
+    ],
+    "hint": "Get back to возвращает обсуждение к теме.",
+    "icon": "🧭",
+    "question": "Should we discuss the logo too?",
+    "focus": "issue"
+  },
+  {
+    "title": "Дать слово",
+    "line": "Would you mind ___ your view?",
+    "word": "sharing",
+    "ru": "Вы не против поделиться своим мнением?",
+    "wrong": [
+      "to share",
+      "share"
+    ],
+    "hint": "После mind нужен герундий.",
+    "icon": "🎤",
+    "question": "I have a different perspective.",
+    "focus": "view"
+  },
+  {
+    "title": "Вовлечь тихих участников",
+    "line": "We haven’t heard ___ QA yet.",
+    "word": "from",
+    "ru": "Мы ещё не слышали мнение тестировщиков.",
+    "wrong": [
+      "of",
+      "to"
+    ],
+    "hint": "Hear from означает получить сообщение от кого-то.",
+    "icon": "🎧",
+    "question": "Whose input is missing?",
+    "focus": "yet"
+  },
+  {
+    "title": "Проверить понимание",
+    "line": "If I ___ you correctly, we need more data.",
+    "word": "understand",
+    "ru": "Если я правильно вас понимаю, нам нужно больше данных.",
+    "wrong": [
+      "am understand",
+      "understands"
+    ],
+    "hint": "Глагол состояния understand обычно ставят в Simple.",
+    "icon": "📊",
+    "question": "Our sample is too small.",
+    "focus": "data"
+  },
+  {
+    "title": "Отложить тему",
+    "line": "Could we put this ___ until Friday?",
+    "word": "on hold",
+    "ru": "Можем отложить это до пятницы?",
+    "wrong": [
+      "in hold",
+      "at holding"
+    ],
+    "hint": "Put on hold временно приостанавливает действие.",
+    "icon": "⏸️",
+    "question": "We need more context first.",
+    "focus": "Friday"
+  },
+  {
+    "title": "Мягко возразить",
+    "line": "I see your point, ___ the deadline is fixed.",
+    "word": "but",
+    "ru": "Понимаю твою позицию, но срок фиксированный.",
+    "wrong": [
+      "despite",
+      "because of"
+    ],
+    "hint": "But соединяет две контрастные части.",
+    "icon": "⚖️",
+    "question": "Why don’t we wait a month?",
+    "focus": "fixed"
+  },
+  {
+    "title": "Альтернатива",
+    "line": "If we had another week, we ___ more devices.",
+    "word": "could test",
+    "ru": "Была бы ещё неделя, мы могли бы проверить больше устройств.",
+    "wrong": [
+      "can tested",
+      "could tested"
+    ],
+    "hint": "Для гипотезы о настоящем подходит if с прошедшим и could.",
+    "icon": "📲",
+    "question": "What would more time buy us?",
+    "focus": "devices"
+  },
+  {
+    "title": "Планирование спринта",
+    "line": "We should avoid ___ on too much work.",
+    "word": "taking",
+    "ru": "Нам стоит избегать избыточной нагрузки.",
+    "wrong": [
+      "take",
+      "to take"
+    ],
+    "hint": "После avoid нужен герундий.",
+    "icon": "🏃",
+    "question": "Can we add five more tasks?",
+    "focus": "work"
+  },
+  {
+    "title": "Ресурсы",
+    "line": "By Friday we ___ the migration.",
+    "word": "will have finished",
+    "ru": "К пятнице мы завершим миграцию.",
+    "wrong": [
+      "will have finish",
+      "would finishing"
+    ],
+    "hint": "Future Perfect показывает результат к моменту в будущем.",
+    "icon": "📦",
+    "question": "How far along will we be by Friday?",
+    "focus": "migration"
+  },
+  {
+    "title": "Зависимости",
+    "line": "The task depends ___ the API update.",
+    "word": "on",
+    "ru": "Задача зависит от обновления API.",
+    "wrong": [
+      "from",
+      "of"
+    ],
+    "hint": "Depend сочетается с on.",
+    "icon": "🔗",
+    "question": "What has to happen first?",
+    "focus": "update"
+  },
+  {
+    "title": "Поиск причины",
+    "line": "We ___ the patch before the outage began.",
+    "word": "had deployed",
+    "ru": "До начала сбоя мы уже установили исправление.",
+    "wrong": [
+      "have deployed",
+      "had deploy"
+    ],
+    "hint": "Past Perfect отмечает более раннее из двух прошлых событий.",
+    "icon": "🔧",
+    "question": "What happened before the outage?",
+    "focus": "began"
+  },
+  {
+    "title": "Длительный процесс",
+    "line": "We ___ this since Monday.",
+    "word": "have been investigating",
+    "ru": "Мы исследуем это с понедельника.",
+    "wrong": [
+      "are investigating",
+      "has investigated"
+    ],
+    "hint": "Present Perfect Continuous связывает начало и текущий процесс.",
+    "icon": "🔎",
+    "question": "How long has the investigation been running?",
+    "focus": "Monday"
+  },
+  {
+    "title": "Объяснить риск",
+    "line": "There is a risk ___ the build may fail.",
+    "word": "that",
+    "ru": "Есть риск, что сборка завершится ошибкой.",
+    "wrong": [
+      "of",
+      "to"
+    ],
+    "hint": "После risk перед предложением подходит that.",
+    "icon": "⚠️",
+    "question": "What could go wrong?",
+    "focus": "fail"
+  },
+  {
+    "title": "Статус для заказчика",
+    "line": "The fix is ___ as we speak.",
+    "word": "being tested",
+    "ru": "Исправление тестируют прямо сейчас.",
+    "wrong": [
+      "been testing",
+      "testing it"
+    ],
+    "hint": "Действие над объектом прямо сейчас выражает is being плюс причастие.",
+    "icon": "🧪",
+    "question": "What is happening to the fix now?",
+    "focus": "speak"
+  },
+  {
+    "title": "Уточнить запрос",
+    "line": "Could you explain what you ___ by urgent?",
+    "word": "mean",
+    "ru": "Поясните, что вы имеете в виду под срочностью?",
+    "wrong": [
+      "do mean you",
+      "meaning"
+    ],
+    "hint": "В косвенном вопросе прямой порядок слов.",
+    "icon": "💬",
+    "question": "This is urgent.",
+    "focus": "urgent"
+  },
+  {
+    "title": "Управлять ожиданиями",
+    "line": "It is unlikely ___ we will finish today.",
+    "word": "that",
+    "ru": "Маловероятно, что мы закончим сегодня.",
+    "wrong": [
+      "of",
+      "to"
+    ],
+    "hint": "После It is unlikely перед предложением ставится that.",
+    "icon": "🌙",
+    "question": "Can I promise delivery today?",
+    "focus": "today"
+  },
+  {
+    "title": "Эскалация",
+    "line": "Unless we ___ approval, we cannot proceed.",
+    "word": "get",
+    "ru": "Без согласования мы не сможем продолжить.",
+    "wrong": [
+      "will get",
+      "gotten"
+    ],
+    "hint": "Unless вводит отрицательное условие с настоящим временем.",
+    "icon": "🛑",
+    "question": "Can we proceed without approval?",
+    "focus": "proceed"
+  },
+  {
+    "title": "Работа с бюджетом",
+    "line": "We spent less ___ we expected.",
+    "word": "than",
+    "ru": "Мы потратили меньше, чем ожидали.",
+    "wrong": [
+      "then",
+      "as"
+    ],
+    "hint": "Сравнение с less требует than.",
+    "icon": "💰",
+    "question": "Did we exceed the budget?",
+    "focus": "expected"
+  },
+  {
+    "title": "Компромисс",
+    "line": "I would rather ___ scope than delay the launch.",
+    "word": "reduce",
+    "ru": "Я бы лучше сократил объём работ, чем отложил запуск.",
+    "wrong": [
+      "to reduce",
+      "reducing"
+    ],
+    "hint": "Would rather требует глагол без to.",
+    "icon": "📉",
+    "question": "Which trade-off do you prefer?",
+    "focus": "launch"
+  },
+  {
+    "title": "Ретроспектива",
+    "line": "What could we ___ differently?",
+    "word": "have done",
+    "ru": "Что мы могли сделать иначе?",
+    "wrong": [
+      "have did",
+      "did"
+    ],
+    "hint": "Could have с причастием обсуждает упущенную возможность.",
+    "icon": "🔄",
+    "question": "Let’s reflect on yesterday.",
+    "focus": "differently"
+  },
+  {
+    "title": "Уроки инцидента",
+    "line": "We should ___ support sooner.",
+    "word": "have alerted",
+    "ru": "Нам следовало предупредить поддержку раньше.",
+    "wrong": [
+      "had alerted",
+      "have alert"
+    ],
+    "hint": "Should have описывает сожаление о прошлом.",
+    "icon": "🔔",
+    "question": "What did we miss?",
+    "focus": "sooner"
+  },
+  {
+    "title": "Действие по итогам",
+    "line": "Please make sure the ticket ___ by noon.",
+    "word": "is updated",
+    "ru": "Убедись, что тикет обновят к полудню.",
+    "wrong": [
+      "updates it",
+      "is updating it"
+    ],
+    "hint": "Тикет получает действие, нужен пассив.",
+    "icon": "🎫",
+    "question": "What is my action item?",
+    "focus": "noon"
+  },
+  {
+    "title": "Сообщить решение",
+    "line": "She said she ___ contact the vendor.",
+    "word": "would",
+    "ru": "Она сказала, что свяжется с поставщиком.",
+    "wrong": [
+      "would to",
+      "will to"
+    ],
+    "hint": "При передаче обещания в прошлом will переходит в would.",
+    "icon": "☎️",
+    "question": "What did she promise?",
+    "focus": "vendor"
+  },
+  {
+    "title": "Попросить отзыв",
+    "line": "I would appreciate ___ if you could review this.",
+    "word": "it",
+    "ru": "Буду признателен, если вы это проверите.",
+    "wrong": [
+      "that it",
+      "to"
+    ],
+    "hint": "В вежливой конструкции appreciate it if нужно дополнение it.",
+    "icon": "🙏",
+    "question": "How can I help?",
+    "focus": "this"
+  },
+  {
+    "title": "Разговор тет-а-тет",
+    "line": "How are you ___ with the new team?",
+    "word": "getting on",
+    "ru": "Как у тебя складываются отношения с новой командой?",
+    "wrong": [
+      "get on",
+      "got on"
+    ],
+    "hint": "Get on with описывает отношения и адаптацию.",
+    "icon": "👥",
+    "question": "What would you like to ask me?",
+    "focus": "team"
+  },
+  {
+    "title": "Обсудить отпуск",
+    "line": "I need someone ___ can cover for me.",
+    "word": "who",
+    "ru": "Мне нужен человек, который меня подменит.",
+    "wrong": [
+      "which",
+      "whose"
+    ],
+    "hint": "Who относится к человеку в роли подлежащего.",
+    "icon": "🌴",
+    "question": "What do you need before going away?",
+    "focus": "me"
+  },
+  {
+    "title": "Согласие",
+    "line": "We are all ___ on the next step.",
+    "word": "in agreement",
+    "ru": "Мы все согласны со следующим шагом.",
+    "wrong": [
+      "on agree",
+      "in agreed"
+    ],
+    "hint": "Be in agreement означает разделять мнение.",
+    "icon": "🤝",
+    "question": "Do we have consensus?",
+    "focus": "step"
+  },
+  {
+    "title": "Зафиксировать срок",
+    "line": "When can we expect this ___?",
+    "word": "to be delivered",
+    "ru": "Когда можно ожидать поставки?",
+    "wrong": [
+      "being deliver",
+      "to delivering"
+    ],
+    "hint": "Expect объект to be done — ожидание действия над объектом.",
+    "icon": "📅",
+    "question": "What should we ask the supplier?",
+    "focus": "delivered"
+  },
+  {
+    "title": "Закрыть обсуждение",
+    "line": "To sum ___, we will ship in two phases.",
+    "word": "up",
+    "ru": "Подведём итог, поставка пройдёт в два этапа.",
+    "wrong": [
+      "down",
+      "away"
+    ],
+    "hint": "Sum up означает подвести итог.",
+    "icon": "📑",
+    "question": "What is the decision?",
+    "focus": "phases"
+  },
+  {
+    "title": "Условие релиза",
+    "line": "___ we to delay the release, what would it cost?",
+    "word": "Were",
+    "ru": "Во что обошёлся бы перенос релиза?",
+    "wrong": [
+      "Have",
+      "Would"
+    ],
+    "hint": "Were с подлежащим и to заменяет гипотетическое if.",
+    "icon": "🚀",
+    "question": "What scenario should we model?",
+    "focus": "cost"
+  },
+  {
+    "title": "Упущенная возможность",
+    "line": "___ we known earlier, we could have intervened.",
+    "word": "Had",
+    "ru": "Знай мы раньше, мы могли бы вмешаться.",
+    "wrong": [
+      "Have",
+      "Would"
+    ],
+    "hint": "Had перед подлежащим заменяет if в условии о прошлом.",
+    "icon": "⏳",
+    "question": "Could we have prevented it?",
+    "focus": "intervened"
+  },
+  {
+    "title": "Смешанное условие",
+    "line": "If we had invested earlier, we ___ ready now.",
+    "word": "would be",
+    "ru": "Если бы мы вложились раньше, сейчас мы были бы готовы.",
+    "wrong": [
+      "would have been being",
+      "will been"
+    ],
+    "hint": "Прошлое условие влияет на настоящее, поэтому would be.",
+    "icon": "💵",
+    "question": "Why aren’t we ready now?",
+    "focus": "now"
+  },
+  {
+    "title": "Снять напряжение",
+    "line": "I appreciate how ___ this must be for you.",
+    "word": "frustrating",
+    "ru": "Понимаю, как это должно вас расстраивать.",
+    "wrong": [
+      "frustrated",
+      "frustrate"
+    ],
+    "hint": "Причина эмоции описывается формой на -ing.",
+    "icon": "🌡️",
+    "question": "I have been waiting for weeks!",
+    "focus": "you"
+  },
+  {
+    "title": "Дипломатичное сомнение",
+    "line": "I am not entirely ___ that this will scale.",
+    "word": "convinced",
+    "ru": "Я не вполне уверен, что это решение масштабируется.",
+    "wrong": [
+      "convincing",
+      "convince"
+    ],
+    "hint": "Convinced выражает степень уверенности говорящего.",
+    "icon": "📈",
+    "question": "Can we roll this out globally?",
+    "focus": "scale"
+  },
+  {
+    "title": "Выделить главное",
+    "line": "What we need ___ a clear decision.",
+    "word": "is",
+    "ru": "Нам нужно чёткое решение.",
+    "wrong": [
+      "it is",
+      "being"
+    ],
+    "hint": "What вводит подлежащее, is связывает его с фокусом.",
+    "icon": "🎯",
+    "question": "What is missing?",
+    "focus": "decision"
+  },
+  {
+    "title": "Равный вклад",
+    "line": "Only after hearing both sides ___ decide.",
+    "word": "can we",
+    "ru": "Только выслушав обе стороны, мы можем решить.",
+    "wrong": [
+      "we can",
+      "we could to"
+    ],
+    "hint": "После начального Only after в главной части нужна инверсия.",
+    "icon": "⚖️",
+    "question": "Can we vote now?",
+    "focus": "decide"
+  },
+  {
+    "title": "Очертить полномочия",
+    "line": "It is essential that every lead ___ present.",
+    "word": "be",
+    "ru": "Крайне важно присутствие каждого руководителя.",
+    "wrong": [
+      "being",
+      "to be"
+    ],
+    "hint": "В формальном американском английском после essential that возможна базовая форма.",
+    "icon": "👥",
+    "question": "Who must attend?",
+    "focus": "present"
+  },
+  {
+    "title": "Скрытое допущение",
+    "line": "We seem ___ a key assumption.",
+    "word": "to have overlooked",
+    "ru": "Мы, похоже, упустили ключевое допущение.",
+    "wrong": [
+      "having overlooked",
+      "to overlooked"
+    ],
+    "hint": "Perfect infinitive обозначает предшествующее действие.",
+    "icon": "🔍",
+    "question": "What did we miss?",
+    "focus": "assumption"
+  },
+  {
+    "title": "Оспорить прогноз",
+    "line": "On what basis ___ this estimate revised?",
+    "word": "was",
+    "ru": "На каком основании пересмотрели оценку?",
+    "wrong": [
+      "did",
+      "has"
+    ],
+    "hint": "Вопрос к пассиву начинается с формы be после вопросительной группы.",
+    "icon": "📊",
+    "question": "What should we ask the analyst?",
+    "focus": "revised"
+  },
+  {
+    "title": "Защитить решение",
+    "line": "The benefits outweigh the costs, ___ adoption stays high.",
+    "word": "provided that",
+    "ru": "Польза перевешивает затраты при условии высокого внедрения.",
+    "wrong": [
+      "despite",
+      "regardless"
+    ],
+    "hint": "Provided that ограничивает вывод условием.",
+    "icon": "💹",
+    "question": "Is this investment worthwhile?",
+    "focus": "high"
+  },
+  {
+    "title": "Приоритизация",
+    "line": "Much as I ___ speed, reliability comes first.",
+    "word": "value",
+    "ru": "Как бы я ни ценил скорость, надёжность важнее.",
+    "wrong": [
+      "valuing",
+      "to value"
+    ],
+    "hint": "Much as вводит уступку и требует личной формы глагола.",
+    "icon": "⏱️",
+    "question": "Can we skip the checks?",
+    "focus": "first"
+  },
+  {
+    "title": "Отказать без конфликта",
+    "line": "I would prefer it if we ___ the original scope.",
+    "word": "kept",
+    "ru": "Я бы предпочёл сохранить исходный объём работ.",
+    "wrong": [
+      "keeping",
+      "have keep"
+    ],
+    "hint": "После would prefer it if прошедшая форма смягчает просьбу.",
+    "icon": "📦",
+    "question": "Can we add another feature?",
+    "focus": "scope"
+  },
+  {
+    "title": "Декомпозиция",
+    "line": "The proposal, ___ we reviewed yesterday, needs work.",
+    "word": "which",
+    "ru": "Предложение, которое мы вчера изучили, требует доработки.",
+    "wrong": [
+      "that",
+      "what"
+    ],
+    "hint": "В пояснительном придаточном с запятыми используется which.",
+    "icon": "🗂️",
+    "question": "Is the proposal final?",
+    "focus": "work"
+  },
+  {
+    "title": "Синхронизация",
+    "line": "___ the data, we recommend a pilot.",
+    "word": "Having reviewed",
+    "ru": "Изучив данные, мы рекомендуем пилот.",
+    "wrong": [
+      "Have reviewed",
+      "Having review"
+    ],
+    "hint": "Having done вводит завершённое действие того же субъекта.",
+    "icon": "🧪",
+    "question": "What is your recommendation?",
+    "focus": "pilot"
+  },
+  {
+    "title": "Оценка влияния",
+    "line": "The outage is thought ___ ten clients.",
+    "word": "to have affected",
+    "ru": "Считается, что сбой затронул десять клиентов.",
+    "wrong": [
+      "having affected",
+      "to affecting"
+    ],
+    "hint": "После is thought используется инфинитив, для прошлого — перфектный.",
+    "icon": "📉",
+    "question": "What is the likely impact?",
+    "focus": "clients"
+  },
+  {
+    "title": "Осторожный прогноз",
+    "line": "We may ___ need to renegotiate the terms.",
+    "word": "well",
+    "ru": "Вполне возможно, нам придётся пересмотреть условия.",
+    "wrong": [
+      "good",
+      "better to"
+    ],
+    "hint": "May well усиливает вероятность без обещания.",
+    "icon": "🤝",
+    "question": "Are the terms still viable?",
+    "focus": "terms"
+  },
+  {
+    "title": "Комитет проекта",
+    "line": "No sooner had we agreed ___ the budget changed.",
+    "word": "than",
+    "ru": "Не успели договориться, как изменился бюджет.",
+    "wrong": [
+      "when",
+      "then"
+    ],
+    "hint": "No sooner сочетается с than.",
+    "icon": "💰",
+    "question": "How quickly did things change?",
+    "focus": "changed"
+  },
+  {
+    "title": "Сбой в процессе",
+    "line": "Not only ___ miss the deadline, we also overspent.",
+    "word": "did we",
+    "ru": "Мы и срок сорвали, и бюджет превысили.",
+    "wrong": [
+      "we did",
+      "had we did"
+    ],
+    "hint": "После начального Not only требуется инверсия.",
+    "icon": "📅",
+    "question": "What went wrong?",
+    "focus": "overspent"
+  },
+  {
+    "title": "Спор о метриках",
+    "line": "The extent ___ this metric matters is unclear.",
+    "word": "to which",
+    "ru": "Неясно, насколько важна эта метрика.",
+    "wrong": [
+      "that to",
+      "for what"
+    ],
+    "hint": "The extent to which означает степень проявления.",
+    "icon": "📐",
+    "question": "Should we rely on this metric?",
+    "focus": "unclear"
+  },
+  {
+    "title": "План перехода",
+    "line": "We need a fallback ___ the migration stalls.",
+    "word": "in case",
+    "ru": "Нужен запасной план на случай остановки миграции.",
+    "wrong": [
+      "in spite of",
+      "unless of"
+    ],
+    "hint": "In case обозначает подготовку к возможной ситуации.",
+    "icon": "🔀",
+    "question": "Why do we need a fallback?",
+    "focus": "stalls"
+  },
+  {
+    "title": "Разобрать разногласие",
+    "line": "The issue lies ___ how we define success.",
+    "word": "in",
+    "ru": "Проблема в том, как мы определяем успех.",
+    "wrong": [
+      "on",
+      "to"
+    ],
+    "hint": "Lie in указывает, в чём состоит причина.",
+    "icon": "🧩",
+    "question": "Why are we talking past each other?",
+    "focus": "success"
+  },
+  {
+    "title": "Вывести из тупика",
+    "line": "What would it ___ to reach a compromise?",
+    "word": "take",
+    "ru": "Что потребуется для компромисса?",
+    "wrong": [
+      "costing",
+      "takes"
+    ],
+    "hint": "What would it take to спрашивает об условиях достижения цели.",
+    "icon": "🪢",
+    "question": "How can we break the deadlock?",
+    "focus": "compromise"
+  },
+  {
+    "title": "Задать границы",
+    "line": "Under no circumstances ___ bypass approval.",
+    "word": "should we",
+    "ru": "Ни при каких условиях нельзя обходить согласование.",
+    "wrong": [
+      "we should",
+      "should to"
+    ],
+    "hint": "Отрицательное обстоятельство в начале требует инверсии.",
+    "icon": "🚧",
+    "question": "Could we skip approval just once?",
+    "focus": "approval"
+  },
+  {
+    "title": "Повторная оценка",
+    "line": "___ the situation change, I will let you know.",
+    "word": "Should",
+    "ru": "Если ситуация изменится, я сообщу.",
+    "wrong": [
+      "Would",
+      "Had"
+    ],
+    "hint": "Should в начале формально выражает возможное условие.",
+    "icon": "📣",
+    "question": "Will you keep me posted?",
+    "focus": "know"
+  },
+  {
+    "title": "Поддержать решение",
+    "line": "I am prepared to back this ___ legal review.",
+    "word": "subject to",
+    "ru": "Я готов поддержать это при условии юридической проверки.",
+    "wrong": [
+      "as long",
+      "despite of"
+    ],
+    "hint": "Subject to с существительным задаёт оговорку.",
+    "icon": "📜",
+    "question": "Do we have your support?",
+    "focus": "review"
+  },
+  {
+    "title": "Общие интересы",
+    "line": "Where we differ ___ on timing.",
+    "word": "is",
+    "ru": "Наши разногласия касаются сроков.",
+    "wrong": [
+      "it is",
+      "which is"
+    ],
+    "hint": "Where we differ выносит тему в начало предложения.",
+    "icon": "🕐",
+    "question": "What exactly do we disagree on?",
+    "focus": "timing"
+  },
+  {
+    "title": "Делегировать",
+    "line": "I will have the team ___ those figures.",
+    "word": "verify",
+    "ru": "Я поручу команде проверить эти цифры.",
+    "wrong": [
+      "to verify",
+      "verified"
+    ],
+    "hint": "Have somebody do something выражает поручение.",
+    "icon": "🧮",
+    "question": "Can we trust the figures?",
+    "focus": "figures"
+  },
+  {
+    "title": "Выбор поставщика",
+    "line": "The vendor failed ___ the agreed service levels.",
+    "word": "to meet",
+    "ru": "Поставщик не выполнил согласованные показатели сервиса.",
+    "wrong": [
+      "meeting",
+      "meet"
+    ],
+    "hint": "Fail to do означает невыполнение обязательства.",
+    "icon": "📄",
+    "question": "Why are we reviewing the contract?",
+    "focus": "levels"
+  },
+  {
+    "title": "Риск бездействия",
+    "line": "The longer we wait, ___ it gets.",
+    "word": "the harder",
+    "ru": "Чем дольше ждём, тем сложнее становится.",
+    "wrong": [
+      "hardest",
+      "harder than"
+    ],
+    "hint": "Парные сравнительные формы с the показывают зависимость.",
+    "icon": "⌛",
+    "question": "Why act now?",
+    "focus": "gets"
+  },
+  {
+    "title": "Финальная проверка",
+    "line": "Is there anything ___ we need to address?",
+    "word": "else",
+    "ru": "Есть ещё что-то, что нужно обсудить?",
+    "wrong": [
+      "another",
+      "other"
+    ],
+    "hint": "Else ставится после неопределённого местоимения.",
+    "icon": "📝",
+    "question": "Are we ready to close?",
+    "focus": "address"
+  },
+  {
+    "title": "Выводы для руководства",
+    "line": "The key takeaway is ___ ownership must be explicit.",
+    "word": "that",
+    "ru": "Главный вывод — ответственность должна быть закреплена явно.",
+    "wrong": [
+      "what that",
+      "to"
+    ],
+    "hint": "That вводит содержание вывода в форме предложения.",
+    "icon": "🏁",
+    "question": "What should the board remember?",
+    "focus": "explicit"
+  }
+]

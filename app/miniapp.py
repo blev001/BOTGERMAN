@@ -18,6 +18,7 @@ from urllib.parse import parse_qsl
 import aiosqlite
 from aiohttp import web
 
+from app.worlds import worlds, wallet, pay, COURSE
 from app.config import Settings, load_settings
 from app.db import Database
 from app.gemini import Gemini, GeminiError
@@ -25,10 +26,11 @@ from app.miniapp_dialogues import (
     DIALOGUES, advance, dialogue_overview, init_dialogues, matches, new_state, read_dialogue_state, save_dialogue_state,
 )
 from app.miniapp_game import (
-    FOOD_REWARDS, GameError, advance_care, apply_game, credit_activity, credit_food, credit_hay_lesson, credit_practice,
+    FOOD_REWARDS, GameError, advance_care, apply_game, care_visit, credit_activity, credit_food, credit_hay_lesson, credit_practice,
     init_game_tables, local_now, night_schedule, profile_zone, read_game, refresh_rewards, restock_hay,
-    save_game, study_progress,
+    credit_wheel_visit, save_game, study_progress, wheel_view, yard_view,
 )
+from app.miniapp_personal import personal_words, save_word, weekly_skills, word_source
 from app.miniapp_pictures import picture_feedback, unlocked_pictures
 from app.miniapp_study import (
     StudyError, assess_recording, init_study_table, read_study, save_study, start_study, study_catalog,
@@ -308,7 +310,12 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             game, notifications = await read_game(database, telegram_id)
             zone = profile_zone(profile)
             day = datetime.fromtimestamp(now, tz=zone).date().isoformat()
-            advance_care(game, now, zone)
+            credit_wheel_visit(game, now, zone)
+            wallet(game, day)
+            active_world = game["ocean"] if game.get("world") == "ocean" else game
+            advance_care(active_world, now, zone)
+            if active_world is not game:
+                restock_hay(active_world, now)
             previous_yard = (game["active"], game["location"])
             progress["dailyComplete"] = game["foodStudyDay"] == day
             progress["dailyReviewDone"] = game["dailyReviewDay"] == day
@@ -321,17 +328,24 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                     notifications = body["enabled"]
                 else:
                     try:
-                        apply_game(game, progress, body, now, zone)
+                        worlds(game, progress, body, now, zone)
                     except GameError as error:
                         return reply_error(409, str(error))
                     refresh_rewards(game, progress)
             if game["active"] is not None and previous_yard != (game["active"], game["location"]):
                 game["yardAt"][f"{game['active']}:{game['location']}"] = now
+            yard = yard_view(game, now, zone) if game.get("world") != "ocean" else None
+            if game.get("world") == "ocean":
+                sea = game["ocean"]
+                sea["yard"] = yard_view(sea, now, zone)
             await save_game(database, telegram_id, game, notifications)
             night_start, night_end = night_schedule(now, zone)
+            visit_world = game["ocean"] if game.get("world") == "ocean" else game
+            visited, remaining = care_visit(visit_world, now, zone)
             return web.json_response(
-                {"game": game, "study": progress, "notifications": notifications, "serverTime": now,
-                 "nightStartsAt": night_start, "nightEndsAt": night_end},
+                {"careVisit": {"done": visited, "remaining": remaining,
+                               "ballPaused": remaining + visit_world.get("careSteps", 0) >= 2}, "game": game, "yard": yard, "study": progress, "notifications": notifications, "serverTime": now,
+                 "nightStartsAt": night_start, "nightEndsAt": night_end, "wheel": wheel_view(game, progress)},
                 headers={"Cache-Control": "no-store"},
             )
 
@@ -362,6 +376,10 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             if request.method == "GET":
                 if request.query.get("catalog") == "1":
                     return web.json_response(await study_catalog(database, telegram_id), headers={"Cache-Control": "no-store"})
+                if request.query.get("skills") == "1":
+                    profile = await get_profile(user)
+                    skills = await weekly_skills(database, telegram_id, local_now(profile, int(time.time())))
+                    return web.json_response({"skills": skills}, headers={"Cache-Control": "no-store"})
                 return web.json_response({"study": study_view(quiz, voice=settings.has_gemini)}, headers={"Cache-Control": "no-store"})
             profile = await get_profile(user)
             today = user_day(profile)
@@ -371,12 +389,21 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                     requested_lesson, requested_level = body.get("lesson"), body.get("level")
                     requested_week = body.get("week")
                     difficulty = body.get("difficulty", "guided")
-                    if (mode not in ("daily", "course", "review", "lesson", "exam") or not isinstance(difficulty, str)
+                    source, topic = body.get("source"), body.get("topic")
+                    if (mode not in ("daily", "course", "review", "lesson", "exam", "errors", "words") or not isinstance(difficulty, str)
                         or requested_lesson is not None and not isinstance(requested_lesson, str)
                         or requested_level is not None and not isinstance(requested_level, str)
+                        or source is not None and (mode != "errors" or not isinstance(source, str) or topic is not None)
+                        or topic is not None and (mode != "errors" or not isinstance(topic, str))
                         or requested_week is not None and type(requested_week) is not int):
                         raise StudyError("Выбери занятие.")
                     options = {}
+                    if source is not None:
+                        if not quiz or quiz["id"] != source or quiz["kind"] != "lesson" or quiz["position"] != len(quiz["cards"]):
+                            raise StudyError("Открой итоги нужного урока, чтобы разобрать ошибки.")
+                        options["source_quiz"] = quiz
+                    if topic is not None:
+                        options["requested_topic"] = topic
                     if mode == "daily":
                         game, _ = await read_game(database, telegram_id)
                         if game["foodStudyDay"] == today:
@@ -402,7 +429,9 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                                       and quiz["lesson"] not in await answers.done_lesson_ids(telegram_id))
                         await submit_study(answers, settings, provider, profile, quiz, body.get("answer"), today, audio=audio)
                         result = study_view(quiz)
-                        if result and result["passed"]:
+                        if result and result["passed"] and quiz["kind"] == "errors" and not quiz.get("skillPractice"):
+                            await credit_practice(answers, telegram_id, "errors", quiz["id"])
+                        elif result and result["passed"] and quiz["kind"] != "words":
                             if quiz["kind"] == "review":
                                 await credit_practice(answers, telegram_id, "reviews", quiz["id"])
                             game, notifications = await read_game(answers, telegram_id)
@@ -420,13 +449,14 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                             if new_lesson and credit_hay_lesson(game, int(time.time())):
                                 earned.append("hay")
                             credited = credit_activity(game, quiz["kind"], credit, today)
+                            coins = pay(game, today, "de:"+credit, first=new_lesson)
                             grown = game["growth"].get(key, 0) - before
-                            if earned or grown:
+                            if earned or grown or coins:
                                 quiz["reward"] = {
-                                    "foods": earned, "growth": grown, "pet": pet,
+                                    "foods": earned, "coins": coins, "growth": grown, "pet": pet,
                                     "multiplier": FOOD_REWARDS[boost["food"]][1] if boost and grown else 1,
                                 }
-                            if earned or credited or reviewed or new_lesson:
+                            if earned or credited or reviewed or new_lesson or coins:
                                 await save_game(answers, telegram_id, game, notifications, commit=False)
                         await save_study(answers, telegram_id, quiz, commit=False)
                         await answers.db.commit()
@@ -440,6 +470,29 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                 log.exception("Could not save a Mini App study attempt")
                 return reply_error(503, "Ответ пока не сохранился. Попробуй отправить ещё раз.")
             return web.json_response({"study": study_view(quiz, voice=settings.has_gemini)}, headers={"Cache-Control": "no-store"})
+
+    async def study_words(request: web.Request) -> web.Response:
+        user, rejection = authorized(request)
+        if rejection is not None:
+            return rejection
+        assert user is not None
+        telegram_id = user["id"]
+        async with locks[telegram_id % len(locks)]:
+            if request.method == "POST":
+                try:
+                    body = await request.json()
+                    source, entry, saved = body["source"], body["entry"], body["saved"]
+                    if (not isinstance(source, str) or type(entry) is not int or type(saved) is not bool
+                            or not 0 <= entry < len(word_source(source))):
+                        raise ValueError
+                except (TypeError, KeyError, ValueError):
+                    return reply_error(400, "Выбери слово или фразу из Учебника.")
+                await get_profile(user)
+                await save_word(database, telegram_id, source, entry, saved)
+            else:
+                source = request.query.get("source")
+            return web.json_response({"words": await personal_words(database, telegram_id, source)},
+                                     headers={"Cache-Control": "no-store"})
 
     async def study_dialogue(request: web.Request) -> web.Response:
         user, rejection = authorized(request)
@@ -503,6 +556,64 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                 latest = await read_dialogue_state(database, telegram_id, scene_id)
                 return web.json_response(latest, status=409, headers=headers)
             return web.json_response(updated, headers=headers)
+
+    async def ocean_talk(request: web.Request) -> web.Response:
+        user, rejection = authorized(request)
+        if rejection is not None:
+            return rejection
+        assert user is not None
+        audio, mime = None, "audio/ogg"
+        try:
+            if request.content_type == "multipart/form-data":
+                body, audio, mime = await read_voice_parts(request, ("lesson", "mode"))
+                body["lesson"] = int(body["lesson"])
+            else:
+                body = await request.json()
+            if not isinstance(body, dict):
+                raise ValueError
+            i, mode, text = body.get("lesson"), body.get("mode"), body.get("text", "")
+            if type(i) is not int or not 0 <= i < len(COURSE) or mode not in ("meeting","repeat","phrase","chat"):
+                raise ValueError
+            if not isinstance(text, str) or len(text)>800 or not (audio or text.strip()):
+                raise ValueError
+        except (ValueError, AssertionError, UnicodeError):
+            return reply_error(400, "Проверь реплику или голосовую запись.")
+        if not settings.has_gemini:
+            return reply_error(503, "Разговор временно недоступен. Можно пройти тренажёр без микрофона.")
+        uid = user["id"]
+        async with locks[uid % len(locks)]:
+            profile = await get_profile(user)
+            game, notifications = await read_game(database, uid)
+            if game.get("world") != "ocean":
+                return reply_error(409, "Сначала открой Ocean.")
+            sea = game["ocean"]
+            day = user_day(profile)
+            if not await database.reserve_ai(uid, day, settings.gemini_daily_limit):
+                return reply_error(429, "Дневной лимит разговоров исчерпан.")
+            card = COURSE[i]
+            scenario = f"{mode}:{i}"
+            history = sea.get("talk", {}).get(scenario, [])
+            task = {"meeting":"Simulate a difficult IT meeting", "repeat":"Evaluate repetition",
+                    "phrase":"Translate the requested phrase", "chat":"Chat as the student's friendly pet fish"}[mode]
+            challenges = ["Negotiate a release date when QA needs another day", "Find the cause of a delay and agree an owner",
+                          "Compare two rollout plans and secure a decision", "Bring the meeting back to scope and agree next steps"]
+            challenge = challenges[i % 4] if mode=="meeting" else ""
+            context = json.dumps([task, challenge, ("B1","B2","C1")[i//32], card["question"],
+                                  card["line"].replace("___",card["word"]), history[-4:]], ensure_ascii=False)
+            try:
+                reply = await provider.english_coach(context, text, audio, mime)
+            except GeminiError:
+                return reply_error(503, "Не получилось разобрать ответ. Попробуй ещё раз.")
+            if not reply["reply"] or not (text or reply["transcript"]):
+                return reply_error(409, "Не расслышал. Попробуй ещё раз.")
+            if mode != "phrase":
+                sea.setdefault("talk", {})[scenario] = (history + [[text or reply["transcript"], reply["reply"]]])[-4:]
+            if audio:
+                sea["practice"]["voice"] = sea["practice"].get("voice", 0) + 1
+            if mode == "meeting" and len(history) >= 2 and i not in sea.setdefault("meetings", []):
+                sea["meetings"].append(i)
+            await save_game(database, uid, game, notifications)
+            return web.json_response(reply, headers={"Cache-Control":"no-store"})
 
     async def voice_practice(request: web.Request) -> web.Response:
         user, rejection = authorized(request)
@@ -588,7 +699,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             except (ValueError, UnicodeError):
                 return reply_error(400, "Не удалось прочитать ответ.")
             answer = answer.strip()
-        feedback = picture_feedback(word, answer)
+        feedback = picture_feedback(word, answer, allow_typo=request.content_type != "multipart/form-data")
         if feedback["correct"]:
             async with locks[telegram_id % len(locks)]:
                 await credit_practice(database, telegram_id, "pictures", key)
@@ -728,10 +839,13 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     app.router.add_post("/api/speech", speech)
     app.router.add_get("/api/horse-talk/{scene}", horse_talk, allow_head=False)
     app.router.add_post("/api/horse-talk/{scene}", horse_talk)
+    app.router.add_post("/api/ocean-talk", ocean_talk)
     app.router.add_get("/api/game", game_route, allow_head=False)
     app.router.add_post("/api/game", game_route)
     app.router.add_get("/api/study", study_route, allow_head=False)
     app.router.add_post("/api/study", study_route)
+    app.router.add_get("/api/study/words", study_words, allow_head=False)
+    app.router.add_post("/api/study/words", study_words)
     app.router.add_post("/api/study/voice-practice", voice_practice)
     app.router.add_get("/api/study/pictures", study_pictures, allow_head=False)
     app.router.add_post("/api/study/pictures/{card}", study_pictures)

@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState,type CSSProperties} from "react";
+import {usePet3D,fallbackToSprites} from "./pet-mode";
 import {clearMatte,loadSprite} from "./sprite-image";
 import { eggShellArt } from "./phone-art";
 import { eggCells, eggSize } from "./egg-layout";
@@ -42,12 +43,13 @@ export function AtlasImage({atlas,index,eager=false}:{atlas:Atlas;index:number;e
   </span>;
 }
 const eggStart:Atlas={url:eggShellArt,width:eggSize[0],height:eggSize[1],cells:eggCells};
-const rewardEggColors=["#b44073","#8c5741","#744733","#655235","#813b2d","#644d5b","#4b5e5e","#99713d","#525c8a"];
+const rewardEggColors=["#b44073","#8c5741","#744733","#655235","#813b2d","#644d5b","#4b5e5e","#99713d","#525c8a","#96552b","#277f82","#697f90"];
 export function EggVisual({index,opening,eager=false}:{index:number;opening:boolean;eager?:boolean}) {
   const age=ages[index];
   const [atlas,slot]=age?.egg?[{...age,cells:[age.egg]},0]:index<6?[eggStart,index]:index<18?[egg_a,index-6]:index<30?[egg_b,index-18]:index<39?[egg_c,index-30]:[egg_d,index-39];
-  if(rewardAges[index]&&age){
-    return <div className="egg-visual device-egg" data-opening={opening} style={{"--egg-button":rewardEggColors[index-52]} as CSSProperties}>
+  const buttonColor=index===66?"#d91437":rewardEggColors[index-52];
+  if(rewardAges[index]&&age&&buttonColor){
+    return <div className="egg-visual device-egg" data-opening={opening} style={{"--egg-button":buttonColor} as CSSProperties}>
       <span className="device-egg-loop" aria-hidden="true"/>
       <AtlasImage atlas={atlas} index={slot} eager={eager}/>
       <span className="device-egg-display" aria-hidden="true"><span className="device-egg-mascot"><AtlasImage atlas={age} index={0} eager={eager}/></span></span>
@@ -65,5 +67,15 @@ export function exoticSource(index:number):[Atlas,number]|undefined {
 const foodKeys=["hay","carrot","apple","oats","brezel","water"];
 const foodCutout={...food,matte:true};
 export function FoodArt({name}:{name:string}){
+  const depth=usePet3D();
+  const [icon,setIcon]=useState<{name:string;url:string}>();
+  useEffect(()=>{
+    if(!depth)return;
+    let live=true;
+    import("./pet-model").then(({propView})=>{if(live)setIcon({name,url:propView(name)});}).catch(()=>{if(live)fallbackToSprites();});
+    return ()=>{live=false;};
+  },[depth,name]);
+  if(depth&&icon?.name===name)return <span className="food-art"><img alt="" className="prop-model" src={icon.url}/></span>;
+  if(!foodKeys.includes(name))return null;
   return <span className="food-art"><AtlasImage atlas={foodCutout} index={foodKeys.indexOf(name)}/></span>;
 }

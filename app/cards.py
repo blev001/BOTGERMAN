@@ -3,6 +3,7 @@ from __future__ import annotations
 import random
 import re
 from difflib import SequenceMatcher
+from unicodedata import normalize as unicode_normalize
 
 from app.course import BY_ID, LESSONS, LEVELS
 from app.course.encounters import ALTERNATIVES
@@ -16,7 +17,7 @@ EXTRA_KINDS = ("a", "t", "o", "d")
 
 
 def normalize(text: str) -> str:
-    value = text.lower().strip()
+    value = unicode_normalize("NFC", text).lower().strip()
     for src, dst in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
         value = value.replace(src, dst)
     value = _PUNCT.sub(" ", value)
@@ -140,6 +141,7 @@ def _shuffle(seed: str, words: list[str]) -> list[str]:
 
 
 CARDS = _build()
+COURSE_WORDS = frozenset(word for card in CARDS.values() for word in normalize(card.get("de", "")).split())
 
 for _level, _weeks in SCENES.items():
     if len(_weeks) != 12 or len(FOLLOWUPS[_level]) != len(_weeks):
@@ -285,3 +287,27 @@ def grade_text(found: dict, given: str) -> str:
 def grade_order(found: dict, picked: list[int]) -> bool:
     built = " ".join(found["shuffled"][index] for index in picked)
     return normalize(built) == normalize(found["de"])
+
+
+def has_typo(given: str, expected: str) -> bool:
+    got, want = normalize(given).split(), normalize(expected).split()
+    if len(got) != len(want):
+        return False
+    changes = [(answer, model) for answer, model in zip(got, want) if answer != model]
+    if len(changes) != 1:
+        return False
+    answer, model = changes[0]
+    if len(model) < 4 or not answer.isalpha() or not model.isalpha() or answer in COURSE_WORDS:
+        return False
+    if len(answer) == len(model):
+        indexes = [index for index, pair in enumerate(zip(answer, model)) if pair[0] != pair[1]]
+        first = indexes[0]
+        if len(indexes) == 1:
+            return len(model) >= 5 and 0 < first < len(model) - 1
+        return indexes == [first, first + 1] and answer[first:first + 2] == model[first:first + 2][::-1]
+    if abs(len(answer) - len(model)) != 1:
+        return False
+    longer, shorter = (answer, model) if len(answer) > len(model) else (model, answer)
+    return any(longer[:index] + longer[index + 1:] == shorter and (
+        index < len(shorter) or longer[-1] == longer[-2] or longer[-1] not in "enst"
+    ) for index in range(len(longer)))

@@ -30,7 +30,7 @@ body>.concept{display:none}
 .phone-preview .app-content button{font-family:var(--ui)!important;min-height:43px;font-size:13px}
 .phone-preview .app-content button[type=submit]{min-height:46px}
 .phone-preview .app-content input:not([type=checkbox]){font:500 16px/1.45 var(--ui)!important;min-width:0}
-.phone-preview .app-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:0!important;padding:4px max(5px,var(--safe-right)) calc(4px + var(--safe-bottom)) max(5px,var(--safe-left))!important;background:#213f33;border:0!important;z-index:3}
+.phone-preview .app-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:0!important;padding:4px max(5px,var(--safe-right)) calc(4px + var(--safe-bottom)) max(5px,var(--safe-left))!important;background:#213f33;border:0!important;z-index:3}
 .phone-preview .app-nav button{display:grid;gap:1px;justify-items:center;align-content:center;min-width:0;min-height:54px;box-sizing:border-box;border:1px solid transparent!important;border-radius:10px;background:transparent!important;color:#ede3c3!important;font:550 10px/1.2 var(--ui);letter-spacing:.01em;white-space:nowrap;padding:4px 0!important}
 .phone-preview .app-nav button[aria-current=page]{color:#ffe8a5!important;background:#42604a!important}
 .tab-icon{font:500 18px/1 var(--ui);min-height:19px}

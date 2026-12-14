@@ -2,7 +2,33 @@ import {telegram} from "./telegram-host";
 
 type Cue="tap"|"happy"|"feed"|"sad"|"sleep"|"hatch"|"correct"|"retry"|"milestone";
 const notes:Record<Cue,readonly number[]>={tap:[620],happy:[698,880,1047],feed:[440,554,659],sad:[523,392,330],sleep:[523,440,349],hatch:[523,659,784,1047],correct:[660,880,1047,1320],retry:[466,392,330],milestone:[523,659,784,1047,1319]};
-const tune=[523,659,784,0,659,587,523,0,440,523,659,0,587,523,392,0,523,659,784,880,784,659,587,0,440,523,587,659,523,392,523,0];
+const phrases=[
+ [76,79,81,0,79,76,74,0],[72,76,79,83,81,0,79,76],[74,77,81,0,84,81,79,0],[76,0,74,72,71,0,67,0],
+ [72,74,76,79,0,84,83,79],[81,0,76,0,72,74,76,0],[77,81,79,74,0,71,74,0],[72,0,0,67,72,76,79,0]
+];
+const chords=[[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,59,65],[48,55,64,71],[45,52,60,67],[43,50,59,65],[48,55,60,64]];
+const hz=(m:number)=>440*2**((m-69)/12);
+let bus:GainNode|undefined;
+export function musicLevel(n?:number){
+  const v=Number(stored("brezel-accompaniment",n===undefined?undefined:String(n))??.6);
+  return Math.max(0,Math.min(1,v));
+}
+function beat(audio:AudioContext){
+  const ocean=document.body.dataset.world==="ocean";
+  const bar=Math.floor(note/8)%8,step=note%8,now=audio.currentTime;
+  const gain=musicLevel()*(voice||window.speechSynthesis?.speaking?.2:1);
+  const chord=chords[bar], melody=phrases[bar][step],shift=ocean?-5:0;
+  if(step%4===0)tone(audio,hz(chord[step===4?1:0]+shift-12),now,1.14,.083*gain,"sine");
+  tone(audio,hz(chord[[1,2,3,2,1,3,2,3][step]]+shift),now+.035,.6,.026*gain,"triangle");
+  if(melody){
+    const f=hz(melody+shift);
+    tone(audio,f,now,ocean?1.12:.52,.052*gain,"sine");
+    tone(audio,f*2.002,now,.17,.011*gain,"sine");
+    tone(audio,f,now+.37,.51,.011*gain,"sine");
+  }
+  if(step%4===2&&!ocean)tone(audio,1650,now,.043,.012*gain,"triangle");
+  note=(note+1)%64;
+}
 let context:AudioContext|undefined;
 let musicTimer:number|undefined;
 let note=0;
@@ -19,7 +45,9 @@ export function soundPreference(enabled?:boolean){
 }
 export function soundVolume(value?:number){
   const choice=stored("brezel-volume",value===undefined?undefined:String(value));
-  return choice===null?.65:Math.max(0,Math.min(1,Number(choice)||0));
+  const gain=choice===null?.65:Math.max(0,Math.min(1,Number(choice)||0));
+  if(bus&&context)bus.gain.setTargetAtTime(gain,context.currentTime,.018);
+  return gain;
 }
 export function musicPreference(enabled?:boolean){
   const active=stored("brezel-music",enabled===undefined?undefined:enabled?"on":"off")==="on";
@@ -31,7 +59,7 @@ function tone(audio:AudioContext,frequency:number,start:number,duration:number,l
   if(!frequency||loudness<=0)return;
   const wave=audio.createOscillator(),envelope=audio.createGain();
   wave.type=shape;wave.frequency.value=frequency;
-  wave.connect(envelope);envelope.connect(audio.destination);
+  wave.connect(envelope);envelope.connect(bus!);
   envelope.gain.setValueAtTime(.0001,start);
   envelope.gain.exponentialRampToValueAtTime(Math.max(.0001,loudness),start+.012);
   envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
@@ -43,16 +71,18 @@ export function primeAudio(force=false){
   const Audio=(window as Window&{webkitAudioContext?:typeof AudioContext}).webkitAudioContext??window.AudioContext;
   if(!Audio)return;
   try{
-    context??=new Audio();
+    if(!context){
+      context=new Audio();
+      bus=context.createGain();
+      bus.gain.value=soundVolume();
+      bus.connect(context.destination);
+    }
     if(context.state==="suspended")void context.resume().catch(()=>{});
     if(musicPreference()&&musicTimer===undefined){
       musicTimer=window.setInterval(()=>{
         const audio=context;
         if(!audio||document.hidden||audio.state!=="running")return;
-        const volume=soundVolume()*.018;
-        tone(audio,tune[note],audio.currentTime,.19,volume,"square");
-        if(note%4===0)tone(audio,tune[note]/2,audio.currentTime,.29,volume*.72,"triangle");
-        note=(note+1)%tune.length;
+        beat(audio);
       },265);
     }
   }catch{/* audio may be unavailable in the host */}
@@ -63,7 +93,14 @@ export function playCue(cue:Cue){
   const audio=context;
   if(!audio)return;
   const now=audio.currentTime;
-  notes[cue].forEach((frequency,index)=>tone(audio,frequency,now+index*.084,.081,soundVolume()*.05,cue==="sleep"?"triangle":"square"));
+  const length=cue==="tap"?.084:cue==="sleep"?.85:cue==="milestone"||cue==="hatch"?.55:.31;
+  notes[cue].forEach((f,i)=>{
+    const at=now+i*(cue==="sleep"?.26:cue==="milestone"?.147:.097);
+    tone(audio,f,at,length,.096,"sine");
+    tone(audio,f*2.01,at+.008,length*.34,.021,"triangle");
+    if(length>.4)tone(audio,f/2,at+.08,length,.04,"sine");
+    if(cue==="feed"||cue==="happy")tone(audio,f*1.5,at+.048,.19,.021,"sine");
+  });
 }
 function systemSpeech(text:string,slow:boolean,preferNativeVoice:boolean){
   if(!("speechSynthesis" in window))return false;

@@ -28,7 +28,7 @@ from app.handlers import router
 from app.keyboards import start_keyboard
 from app.miniapp import create_app
 from app.miniapp_game import claim_notification, finish_notification, init_game_tables, pending_notifications, read_game, save_game
-from app.miniapp_patch import announce_patch
+from app.miniapp_patch import PATCH_VERSION, announce_patch
 from app.plan import WEEKS, level_name, next_step
 from app.progress import missed_days, should_scold
 from app.render import MENU_ALL, reminder_body, scold_pack, streak_for_reminder, weekly_summary_text
@@ -199,7 +199,7 @@ async def remind_pet_care(bot: Bot, db: Database, settings: Settings, url: str) 
 def launch_router(url: str, locks: tuple[asyncio.Lock, ...] | None = None) -> Router:
     launch = Router(name="brezel-launch")
     locks = locks if locks is not None else tuple(asyncio.Lock() for _ in range(64))
-    open_button = InlineKeyboardButton(text="Открыть Brezel", web_app=WebAppInfo(url=url))
+    open_button = InlineKeyboardButton(text="Открыть Brezel Worlds", web_app=WebAppInfo(url=url))
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[open_button]])
 
     def settings_keyboard(enabled: bool) -> InlineKeyboardMarkup:
@@ -211,7 +211,7 @@ def launch_router(url: str, locks: tuple[asyncio.Lock, ...] | None = None) -> Ro
 
     @launch.message(CommandStart())
     async def start_brezel(message: Message) -> None:
-        await message.answer("Уроки немецкого и твой питомец теперь в Brezel.", reply_markup=ReplyKeyboardRemove())
+        await message.answer("В Brezel Worlds тебя ждут два мира. В Land учи немецкий с лошадьми, в Ocean практикуй разговорный английский с рыбками. Меняй мир в левом верхнем углу игры.", reply_markup=ReplyKeyboardRemove())
         await open_brezel(message)
 
     @launch.message(Command("settings"))
@@ -315,18 +315,18 @@ async def main() -> None:
             if app_first:
                 scheduler.add_job(
                     announce_patch, CronTrigger(minute="*", second=50),
-                    args=[bot, db, settings.allowed_ids, miniapp_url], max_instances=1,
+                    args=[bot, db, settings.allowed_ids, miniapp_url], kwargs={"all_users": PATCH_VERSION == "brezel-worlds-2.0"}, max_instances=1,
                 )
                 try:
                     current_menu = await bot.get_chat_menu_button()
-                    if not isinstance(current_menu, MenuButtonWebApp) or current_menu.web_app.url != miniapp_url:
+                    if not isinstance(current_menu, MenuButtonWebApp) or current_menu.web_app.url != miniapp_url or current_menu.text != "Brezel Worlds":
                         await bot.set_chat_menu_button(
-                            menu_button=MenuButtonWebApp(text="Brezel", web_app=WebAppInfo(url=miniapp_url)),
+                            menu_button=MenuButtonWebApp(text="Brezel Worlds", web_app=WebAppInfo(url=miniapp_url)),
                         )
                 except TelegramAPIError:
                     log.warning("Telegram did not accept the Brezel Mini App menu configuration")
                 try:
-                    commands = [BotCommand(command="start", description="Открыть Brezel"),
+                    commands = [BotCommand(command="start", description="Открыть Brezel Worlds"),
                                 BotCommand(command="settings", description="Настройки уведомлений")]
                     if await bot.get_my_commands() != commands:
                         await bot.set_my_commands(commands)

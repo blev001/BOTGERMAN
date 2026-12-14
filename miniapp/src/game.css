@@ -128,3 +128,48 @@ button:disabled{opacity:.48;cursor:default}
 @keyframes spectral-glow{from{filter:drop-shadow(0 1px 3px #9fc6ff56)}to{filter:drop-shadow(0 1px 7px #aeadff8a)}}
 @keyframes pet-reveal{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
 .illustration-crop canvas{display:block;width:100%;height:100%}
+
+.pet-speech {
+  position:absolute; z-index:6; bottom:79%; left:50%; translate:-50% 0;
+  width:max-content; max-width:9.75rem; box-sizing:border-box; cursor:pointer; touch-action:manipulation;
+  padding:.42rem .65rem; background:#fff8e9; border:2px solid #443249; border-radius:.9rem;
+  color:#342641; font-size:.82rem; font-weight:800; line-height:1.24; text-align:center;
+  box-shadow:2px 3px 0 #30204455;
+}
+.pet-speech::after {
+  content:""; position:absolute; inset:auto 24% -6px auto; width:8px; height:8px;
+  rotate:45deg; background:inherit; border:solid #443249; border-width:0 2px 2px 0;
+}
+.horse-actor[data-face="left"] .pet-speech::after {right:auto;left:24%}
+.pet-speech[data-mood="lonely"],.pet-speech[data-mood="recovering"] {background:#eee9ff}
+.pet-speech[data-mood="dirty"],.pet-speech[data-mood="thirsty"],.pet-speech[data-mood="hungry"] {background:#fff0d6}
+.pet-speech ~ .sleep-note,.horse-actor:has(.pet-speech) .pet-reaction {visibility:hidden}
+.care-visit {margin:.3rem 0;padding:.5rem .65rem;border-radius:.65rem;background:#f0e9fa;color:#4f355a;font-size:.81rem}
+.secret-yard img {object-position:center 73%}
+.secret-yard-graffiti {
+  position:absolute; inset:24% 4% auto; text-align:center; transform:rotate(-5deg);
+  font-size:clamp(2.2rem, 13cqw, 4.5rem); font-weight:1000; line-height:.97;
+  letter-spacing:-.06em; color:#d5ff78; -webkit-text-stroke:1px #44234e;
+  text-shadow:2px 3px 0 #4f3177,4px 5px 0 #321945;
+}
+.secret-yard {container-type:inline-size}
+.secret-location-mark {
+  display:grid;place-items:center;position:absolute;inset:0;
+  font-size:2rem;color:#f3ddff;background:radial-gradient(ellipse,#745399,#342547);
+}
+.yard-request{border:1px solid var(--line,#dfd4e8);border-radius:1rem;padding:.7rem .8rem;display:flex;align-items:center;justify-content:space-between;gap:.55rem}
+.yard-request small{display:block}
+.yard-request[data-done=true]>span{color:#bb487f;font-size:1.35rem}
+.yard-trick-dock{margin:.55rem 0;background:var(--tile);border:1px solid var(--stroke);border-radius:1rem;padding:.15rem .65rem .25rem}
+.yard-trick-dock summary{cursor:pointer;min-height:44px;align-content:center}
+.yard-trick-dock summary small{float:right;color:var(--muted);font-weight:750}
+.yard-trick-dock p{margin:.34rem 0;font-size:.83rem;line-height:1.3}
+.yard-trick-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}
+.yard-trick-picker .soft-action{min-height:44px;padding:.3rem .1rem;font-size:.83rem}
+.yard-trick-main{width:100%;min-height:44px;margin:.25rem 0 .1rem}
+.yard-trick-training{display:flex;align-items:center;gap:.6rem;margin-top:.35rem;font-size:.82rem}
+.yard-trick-training progress{flex:1;min-width:0;height:.55rem;accent-color:var(--accent)}
+.yard-trick-message{font-weight:850}
+.phone-preview .live-stable:has(>.yard-trick-dock[open])>.stable-scene{
+  min-height:180px;max-height:min(56dvh,calc(100dvh - 352px),467px);
+}

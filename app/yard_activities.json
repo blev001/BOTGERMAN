@@ -1,0 +1,167 @@
+{
+  "trickDays": 3,
+  "favoriteMood": 8,
+  "requestMood": 6,
+  "tricks": {
+    "nod": "Кивок",
+    "sidestep": "Шаг вбок",
+    "salute": "Салют",
+    "bow": "Поклон",
+    "prance": "Танец",
+    "hop": "Подскок",
+    "march": "Испанский шаг",
+    "pivot": "Пируэт",
+    "rock": "Качели",
+    "leap": "Каприоль",
+    "duet": "Двойной скок",
+    "waltz": "Вальс",
+    "storm": "Вихрь",
+    "comet": "Комета",
+    "finale": "Гранд-финал"
+  },
+  "trickSequences": {
+    "nod": [
+      "call",
+      "signal",
+      "praise",
+      "signal"
+    ],
+    "sidestep": [
+      "signal",
+      "call",
+      "signal",
+      "praise"
+    ],
+    "prance": [
+      "call",
+      "praise",
+      "signal",
+      "praise",
+      "call"
+    ],
+    "salute": [
+      "praise",
+      "call",
+      "signal",
+      "call"
+    ],
+    "bow": [
+      "signal",
+      "call",
+      "praise",
+      "call",
+      "signal"
+    ],
+    "hop": [
+      "praise",
+      "signal",
+      "call",
+      "call",
+      "signal"
+    ],
+    "march": [
+      "signal",
+      "praise",
+      "signal",
+      "call",
+      "call",
+      "praise"
+    ],
+    "pivot": [
+      "call",
+      "signal",
+      "call",
+      "praise",
+      "praise",
+      "signal"
+    ],
+    "rock": [
+      "praise",
+      "call",
+      "signal",
+      "praise",
+      "signal",
+      "call"
+    ],
+    "leap": [
+      "call",
+      "praise",
+      "signal",
+      "signal",
+      "call",
+      "praise",
+      "call"
+    ],
+    "duet": [
+      "praise",
+      "signal",
+      "praise",
+      "call",
+      "signal",
+      "call",
+      "praise"
+    ],
+    "waltz": [
+      "signal",
+      "signal",
+      "call",
+      "praise",
+      "signal",
+      "praise",
+      "call"
+    ],
+    "storm": [
+      "call",
+      "signal",
+      "praise",
+      "signal",
+      "call",
+      "signal",
+      "praise",
+      "praise"
+    ],
+    "comet": [
+      "signal",
+      "call",
+      "praise",
+      "call",
+      "praise",
+      "signal",
+      "call",
+      "signal"
+    ],
+    "finale": [
+      "praise",
+      "signal",
+      "call",
+      "signal",
+      "praise",
+      "signal",
+      "call",
+      "praise"
+    ]
+  },
+  "favorites": [
+    "carrot",
+    "apple",
+    "oats",
+    "brezel"
+  ],
+  "levels": {
+    "nod": 1,
+    "sidestep": 1,
+    "salute": 1,
+    "bow": 2,
+    "prance": 2,
+    "hop": 2,
+    "march": 3,
+    "pivot": 3,
+    "rock": 3,
+    "leap": 4,
+    "duet": 4,
+    "waltz": 4,
+    "storm": 5,
+    "comet": 5,
+    "finale": 5
+  }
+}

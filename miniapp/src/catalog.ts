@@ -1,3 +1,4 @@
+import worlds from "../../app/worlds.json";
 import rewardCatalog from "../../app/reward_catalog.json";
 
 type Color = "gray" | "purple" | "green" | "yellow" | "cyan" | "pink" | "blue" | "orange" | "red";
@@ -78,18 +79,30 @@ const specialEntries: Entry[] = [
   {special:"noriker",name:"Норикер · чубарая",coat:"yellow",mark:"patches",accent:"gray",description:"Крепкий альпийский тяжеловоз с тёмными пятнами на светлой шерсти и густыми щётками над копытами."},
   {special:"akhal",name:"Ахалтекинская · золотистая",coat:"yellow",mark:"blaze",accent:"orange",description:"Стройная лошадь с шелковистой золотистой шерстью, длинными ногами и тёмной гривой."},
   {special:"elephant",name:"Азиатский слон",coat:"blue",mark:"dapples",accent:"pink",description:"У слона розовые крапинки на морде и подвижный хобот. С возрастом появляются небольшие бивни и тяжёлая неторопливая поступь."},
+  {special:"dragon",name:"Дракон",coat:"green",mark:"patches",accent:"orange",description:"Зелёный дракон с медными пластинами, складными крыльями и огненным кончиком хвоста."},
+  {special:"dinosaur",name:"Динозавр",coat:"blue",mark:"dapples",accent:"orange",description:"Синий трицератопс с бирюзовым воротником, светлыми рогами и оранжевыми пятнышками."},
+  {special:"robot-horse",name:"Робот-лошадь",coat:"gray",mark:"waves",accent:"cyan",description:"Стальная лошадь с мятной подсветкой, янтарными пластинами и гривой из гибких кабелей."},
+  {special:"rhinoceros",name:"Носорог",coat:"gray",mark:"dapples",accent:"yellow",description:"Серо-сиреневый носорог со светлыми крапинками на морде. У малыша едва виден бугорок, а у взрослого вырастают крепкий рог и широкие складки на плечах."},
+  {special:"voxel-horse",hidden:true,name:"Кубический конь",coat:"orange",mark:"blaze",accent:"yellow",description:"Каштановый конь из маленьких кубиков. Его можно узнать по белому ромбику на лбу, светлым носочкам и тёмной ступенчатой гриве."},
+  {special:"circus-horse",name:"Лошадь-клоун",coat:"gray",mark:"waves",accent:"cyan",description:"Звезда манежа с бирюзовыми кудрями, золотыми копытами и блестящим красным носом."},
 ];
-export const collection = [...ordinary,...specialEntries];
+export const shopHorses:Entry[]=worlds.land.map((e,i)=>({name:e.name,coat:"orange",accent:"yellow",mark:e.shape as Mark,special:"market-"+i,
+  description:["Густая грива цвета серебра и мягкий четырёхтактный ход.","Пятнистый пони с россыпью тёмных пятен.","Завитки на шее и тёплая медная масть.","Полосы постепенно исчезают на спине.","Светлая лошадь из болот Камарга.","Тяжеловоз с золотистой гривой.","Стройная лошадь с атласным блеском шерсти.","Дымчатая шерсть и тёмная грива.","Мощный тяжеловоз с белыми чулками.","Мерцающая грива цвета полярного сияния."][i]}));
+export const collection = [...ordinary,...specialEntries,...shopHorses];
 export const isCat=(special?:string)=>special==="wendy"||special==="casper";
 type CareMetric="balls"|"drinks"|"cleans"|"grooms";
-export const practiceNames={pictures:"Слова по картинкам",reviews:"Повторения",dialogues:"Переписки",voice:"Голосовые задания"} as const;
+export const practiceNames={pictures:"Слова по картинкам",reviews:"Повторения",errors:"Разборы ошибок",dialogues:"Переписки",voice:"Голосовые задания"} as const;
 export type PracticeMode=keyof typeof practiceNames;
 export type PracticeCounts=Partial<Record<PracticeMode,number>>;
 export const practiceMet=(counts:PracticeCounts|undefined,required:PracticeCounts|undefined)=>
   Object.entries(required??{}).every(([mode,target])=>(counts?.[mode as PracticeMode]??0)>=target);
 export const practiceStatus=(counts:PracticeCounts|undefined,required:PracticeCounts)=>
   (Object.keys(required) as PracticeMode[]).map(mode=>`${practiceNames[mode]}: ${Math.min(counts?.[mode]??0,required[mode]??0)}/${required[mode]}`);
-type RareGoal={id:string;target:number;label:string;lessons?:number;practice?:PracticeCounts;metric:CareMetric|"lessons"|"foods"|"exams"|"perfectExams"|PracticeMode};
+export type RecoveryMetric="careRecoveries"|"dirtyCleanups";
+type RareGoal={id:string;label:string;lessons?:number;practice?:PracticeCounts} & (
+  {wheel:true;target?:never;metric?:never}
+  | {wheel?:false;target:number;metric:"tricks"|RecoveryMetric|CareMetric|"lessons"|"foods"|"exams"|"perfectExams"|PracticeMode}
+);
 export const rareGoals=rewardCatalog.rare as readonly RareGoal[];
 export const ordinaryPetCount=rewardCatalog.ordinary.count;
 export const lessonGate=(goal:RareGoal)=>goal.lessons??0;
@@ -102,6 +115,7 @@ export function ordinaryEggGoal(id:number) {
 }
 
 export function petEggRequirement(id:number) {
+  if(id>=67)return "Магазин · "+worlds.land[id-67].price+" BC";
   const rare=rareGoals[id-ordinaryPetCount];
   if(!rare)return ordinaryEggGoal(id).label;
   const lessons=lessonGate(rare);

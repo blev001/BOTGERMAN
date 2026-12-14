@@ -1,0 +1,209 @@
+import {useState,useEffect} from "react";
+import course from "../../app/english.json";
+import {request,type Sea} from "./game-client";
+import {VoiceMessage} from "./voice-message";
+import {ModeCard,StudyHome,TextbookWeeks,StudyDifficulty} from "./study-home";
+import {playCue} from "./retro-audio";
+import type {Apply} from "./market";
+
+const names={lesson:"Урок",review:"Повторение",errors:"Разбор ошибок",words:"Мои слова",pictures:"Слова по картинкам",dialogue:"Переписки",listening:"На слух",theory:"Теория",exam:"Зачёт",meeting:"Вести встречу",repeat:"Произношение",phrase:"Как сказать",chat:"Разговор с рыбкой"};
+type Mode=keyof typeof names;
+type Tutor={reply:string;transcript:string;model:string;tip:string};
+const sentence=(i:number)=>course[i].line.replace("___",course[i].word);
+const normalize=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+export const level=(i:number)=>["B1","B2","C1"][Math.min(Math.floor(i/32),2)];
+function hear(text:string,rate=.88){
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();const sound=new SpeechSynthesisUtterance(text);sound.lang="en-US";sound.rate=rate;speechSynthesis.speak(sound);
+}
+const visuals=[["📩","an email","письмо"],["📅","a calendar","календарь"],["🎧","a headset","гарнитура"],["🔐","a lock","замок"],["🛠️","tools","инструменты"],["🔑","a key","ключ"],["💻","a laptop","ноутбук"],["📊","a chart","диаграмма"],["🖥️","a monitor","монитор"],["🛡️","a shield","щит"],["🧾","a receipt","чек"],["📦","a package","посылка"],["🗂️","folders","папки"],["💾","a floppy disk","дискета"],["🔋","a battery","батарея"],["🖱️","a mouse","мышь"],["🎙️","a microphone","микрофон"],["⚙️","a gear","шестерёнка"],["📎","a paper clip","скрепка"],["🧩","a puzzle piece","деталь пазла"]];
+const scenarios=["Договорись о сроке, хотя QA просит ещё день.","Выясни причину задержки и назначь ответственного.","Сравни два плана релиза и добейся решения.","Верни обсуждение к цели и зафиксируй следующие шаги."];
+let unfinished:{i:number;step:number;difficulty:"guided"|"independent"}|undefined;
+export function English({today,balance,sea,apply,live,refresh,initial}:{today:string;balance:number;sea:Sea;apply:Apply;live:boolean;refresh:()=>void;initial?:Mode}){
+ const count=sea.done.length;
+ const completed=new Set(sea.done);
+ const last=sea.done.at(-1)??0;
+ function remaining(base:number,size:number){
+  const first=last>=base&&last<base+size?last:base;
+  for(let n=0;n<size;n++){
+   const k=base+(first-base+n)%size;
+   if(!completed.has(k))return k
+  }
+  return base
+ }
+ const next=count===96?last:remaining(0,96);
+ const doneAt=(n:number)=>sea.done.filter(k=>Math.floor(k/32)===n).length;
+ const due=Object.entries(sea.reviews??{}).filter(([,r])=>r.due<=today).map(([id])=>Number(id));
+ const [i,choose]=useState(next),[mode,open]=useState<Mode|undefined>(initial);
+ const [order,reorder]=useState<number[]>([]);
+ const [step,setStep]=useState(0),[mistakes,mark]=useState<number[]>(sea.errors??[]),[text,write]=useState(""),[busy,setBusy]=useState(false);
+ const [info,setInfo]=useState(""),[coach,reply]=useState<Tutor>(),[difficulty,setGuide]=useState<"guided"|"independent">(()=>{try{return localStorage.getItem("brezel-study-difficulty")==="independent"?"independent":"guided"}catch{return "guided"}});
+ const [turns,add]=useState(0),[variant,shuffle]=useState(0),[ok,pass]=useState(false);
+ const exam=mode==="exam",idx=exam?i-7+Math.min(7,step):i,card=course[idx],full=sentence(idx);
+ const pool=Array.from({length:course.length},(_,n)=>n);
+ const random=(ids:number[])=>ids[Math.floor(Math.random()*ids.length)]??0;
+ function start(m?:Mode,n=next){
+   reorder([]);setStep(0);setInfo("");write("");reply(undefined);add(0);choose(n);open(m);pass(false);shuffle(Math.floor(Math.random()*64));
+ }
+ useEffect(()=>()=>{if("speechSynthesis" in window)speechSynthesis.cancel()},[]);
+ async function talk(audio?:Blob){
+   if(busy||!mode)return false;
+   setBusy(true);setInfo("");
+   try{
+    if(!live){
+      reply({reply:scenarios.length&&turns%2?"What would you suggest as the next step?":"Who can own this action?",tip:"Демо · в Telegram доступен разбор ответа.",transcript:text,model:full});
+    }else{
+      const data=new FormData();data.append("lesson",String(idx));data.append("mode",mode);if(audio)data.append("audio",audio,"speech.webm");
+      const res=await request<Tutor>("/api/ocean-talk",audio?data:{mode,lesson:idx,text});reply(res);refresh();
+    }
+    write("");add(t=>t+1);return true;
+   }catch(e){setInfo((e as Error).message);return false}finally{setBusy(false)}
+ }
+ const [award,reward]=useState(0);
+ async function answer(value:string){
+   if(busy||!mode||ok)return;
+   if(normalize(value)!==normalize(step===0||exam?card.word:full)){
+     if(!mistakes.includes(idx)){
+       mark([...mistakes,idx]);void apply({op:"ocean",action:{op:"mistake",lesson:idx}});
+     }
+     setInfo(card.hint+" Попробуй ещё раз.");playCue("retry");return;
+   }
+   playCue("correct");write("");setInfo("");
+   if(step<(exam?7:difficulty==="guided"&&["lesson","review","errors"].includes(mode)?2:1)){setStep(s=>s+1);return}
+   setBusy(true);
+   const result=await apply({op:"ocean",action:{op:"learn",lesson:i,mode,answers:exam?course.slice(i-7,i+1).map(c=>c.word):[card.word,full]}});
+   setBusy(false);
+   if(result){reward(Math.max(0,(result.game.wallet?.coins??balance)-balance));pass(true);mark(result.game.ocean?.errors??[]);playCue("milestone")}
+   else setInfo("Занятие не сохранилось. Попробуй ещё раз.");
+ }
+ const tokens=full.split(" ");
+ const phrase=mode==="dialogue"?card.question:mode==="pictures"?card.icon:mode==="listening"?"Собери фразу на слух":card.ru;
+ const options=step===0||exam?[card.word,...card.wrong]:[full,sentence((idx+1+variant)%96),sentence((idx+9+variant)%96)];
+ const rotated=options.map((_,k)=>options[(k+idx+step+variant)%3]);
+ const visual=(idx+variant)%visuals.length;
+ const speak=["repeat","phrase","meeting","chat"].includes(mode??"");
+ const [panel,setPanel]=useState<"home"|"course"|"dialogues">("home");
+ const [section,select]=useState(Math.floor(next/32));
+ const [week,setWeek]=useState<number|null>(1+Math.floor(next%32/8));
+ const [query,search]=useState("");
+ const [returnTo,origin]=useState<Mode>();
+ const [daily,setDaily]=useState(false);
+ const [resume,remember]=useState(()=>unfinished);
+ const levels=["B1","B2","C1"],titles=["В команде","Планы и сроки","Приоритеты и оценки","Поездки и итоги встреч","Фасилитация встреч","Планирование спринта","Работа с заказчиком","Договорённости","Условия и дипломатия","Защита решений","Управление конфликтами","Стратегия и риски"];
+ const base=section*32,active=levels[section],weekBase=Math.floor(i/8)*8;
+ const weeks=Array.from({length:4},(_,j)=>{
+   const from=base+j*8,scene=titles[section*4+j];
+   return {number:j+1,passed:sea.exams.includes(from+7),lessons:course.slice(from,from+8).map((v,n)=>({
+    scene,id:String(from+n),title:v.title,questions:difficulty==="guided"?3:2
+   }))}
+ });
+ function guide(value:"guided"|"independent"){
+  setGuide(value);try{localStorage.setItem("brezel-study-difficulty",value)}catch{}
+ }
+ useEffect(()=>{
+   document.querySelector(".phone-scroll")?.scrollTo(0,0);
+   if("speechSynthesis" in window)speechSynthesis.cancel()
+ },[panel,mode,i,step,ok]);
+ useEffect(()=>{
+   if(mode==="lesson"){
+    unfinished=ok?undefined:{i,step,difficulty};
+    remember(unfinished)
+   }
+ },[mode,i,step,difficulty,ok]);
+ const progress={level:level(last),completed:count,total:96,levels:{},exams:sea.exams.length,perfectExams:0,due:due.length,streak:0,
+   dailyComplete:count===96||sea.dailyDay===today,dailyReviewDone:true,practice:{...sea.practice,reviews:sea.practice.review,dialogues:sea.practice.dialogue}};
+ const back=<button type="button" className="textbook-back soft-action" disabled={busy} onClick={()=>{
+  if(returnTo){start(returnTo);origin(undefined)}
+  else if(mode){start();setDaily(false)}else setPanel("home")
+ }}>{returnTo==="words"?"‹ К моим словам":returnTo?"‹ К теории":mode&&panel==="course"?"‹ К курсу":mode&&panel==="dialogues"?"‹ К перепискам":"‹ К режимам"}</button>;
+ if(!mode&&panel==="course")return <section className="page-panel study-page study-course">
+  {back}
+  <div className="study-course-intro"><h2>Курс B1–C1</h2>
+   <p>В каждой неделе восемь уроков и зачёт. За новый урок получишь 20 BC, за первый зачёт каждой недели — жетон.</p>
+   <p>От знакомства с командой до переговоров и управления проектами. Можно начать с любого урока.</p></div>
+  <div className="study-levels" role="group" aria-label="Уровень английского">{levels.map((name,n)=>
+    <button className="soft-action" key={name} aria-pressed={section===n} onClick={()=>{select(n);setWeek(1+Math.floor(remaining(n*32,32)%32/8))}}>
+     <strong>{name}</strong><small>{["Общение","Встречи","Переговоры"][n]}</small><small>{doneAt(n)}/32</small>
+    </button>)}</div>
+  <StudyDifficulty value={difficulty} onChange={guide}/>
+  <button className="primary-action" onClick={()=>start("lesson",remaining(base,32))}>
+   {doneAt(section)===32?"Повторить "+active:"Продолжить "+active}</button>
+  <TextbookWeeks weeks={weeks} completed={new Set(sea.done.map(String))} loading={busy} currentWeek={week} setWeek={setWeek}
+    onLesson={id=>start("lesson",+id)} onExam={w=>start("exam",base+w*8-1)}/>
+ </section>;
+ if(!mode&&panel==="dialogues")return <section className="page-panel study-page english">{back}<h2>Переписки</h2>
+  {pool.map(n=><button key={n} className="soft-action" onClick={()=>start("dialogue",n)}>{course[n].title} · {course[n].question}</button>)}
+ </section>;
+ if(!mode)return <section className="page-panel study-page study-home">
+  <StudyHome ocean progress={progress} studyDays={sea.foodStudyDays??0} live={live} loading={busy} difficulty={difficulty} chooseDifficulty={guide}
+    resume={resume?{title:course[resume.i].title,total:resume.difficulty==="guided"?3:2,position:resume.step+1}:null}
+    resumeLesson={()=>{if(resume){guide(resume.difficulty);start("lesson",resume.i);setStep(resume.step)}}}
+    daily={()=>{setDaily(true);start("lesson")}} openCourse={()=>setPanel("course")} review={()=>start("review",random(due))}
+    errors={()=>start("errors",mistakes[0])} words={()=>{search("");start("words")}} pictures={()=>start("pictures",random(pool))}
+    dialogues={()=>setPanel("dialogues")} theory={()=>{search("");start("theory")}}/>
+  <section className="study-modes"><h3>Разговорная практика</h3><div className="study-practice-grid">
+  {(["meeting","listening","repeat","phrase","chat"] as const).map((m,n)=><ModeCard key={m} name={names[m]}
+   icon={["🎙","♫","◉","?","🐠"][n]} tone={ (["violet","mint","rose","amber","blue"] as const)[n]}
+   action="Начать" onOpen={()=>start(m,m==="meeting"?random(pool.filter(j=>!sea.meetings?.includes(j))):random(pool))}>
+   {["Проведи рабочую встречу на английском.","Собери фразу по записи.","Повтори образец вслух.","Подбери рабочую формулировку.","Поговори с питомцем на английском."][n]}</ModeCard>)}</div></section>
+ </section>;
+ function bookmark(k:number){
+  const saved=sea.bookmarks?.includes(k)??false;
+  return <button className="soft-action" disabled={busy} aria-pressed={saved} onClick={async()=>{
+   setBusy(true);try{if(!await apply({op:"ocean",action:{op:"bookmark",lesson:k,saved:!saved}}))setInfo("Не удалось обновить словарь.")}finally{setBusy(false)}
+  }}>{saved?"★ В моих словах":"☆ В мои слова"}</button>
+ }
+ const list=(mode==="words"?sea.bookmarks??[]:course.map((_,k)=>k)).filter(k=>[level(k),course[k].title,course[k].ru,course[k].hint,sentence(k)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ if(mode==="errors"&&!mistakes.length&&!ok)return <section className="page-panel study-page">{back}<h2>Разбор ошибок</h2><p>Пока нет ошибок. Здесь появятся задания, которые стоит повторить.</p></section>;
+ const total=exam?8:difficulty==="guided"&&["lesson","review","errors"].includes(mode)?3:2;
+ return <section className="page-panel study-page english">
+ {back}
+ {mode==="theory"||mode==="words"?<>
+ <h2>{names[mode]}</h2>
+ <input type="search" aria-label="Поиск по фразам" placeholder="Тема, слово или перевод" value={query} onChange={e=>search(e.target.value)}/>
+ {!list.length&&<p>{query?"Ничего не найдено.":"Нажми «☆ В мои слова» в уроке или справочнике. Здесь появятся сохранённые фразы."}</p>}
+ {list.map(k=><details key={k}><summary>{level(k)} · {mode==="words"?sentence(k):course[k].title}</summary>{mode!=="words"&&<p>{sentence(k)}</p>}<p>{course[k].ru}</p><p>{course[k].hint}</p><button onClick={()=>hear(sentence(k))}>▶ Слушать</button>{bookmark(k)}<button onClick={()=>{origin(mode);start("review",k)}}>Повторить</button></details>)}
+ </>:ok?<><h2>{exam?"Зачёт сдан":"Готово!"}</h2>{award>0&&<p className="growth-bonus">🥨 +{award} BC</p>}<p>{full}</p><p>{card.ru}</p><p>{card.hint}</p>
+ <button onClick={()=>hear(full)}>▶ Слушать</button><button onClick={()=>start("repeat",idx)}>Произнести фразу</button>
+ {bookmark(idx)}
+ <button className="primary-action" onClick={()=>{
+   if(returnTo){start(returnTo);origin(undefined);return}
+   if(mode==="lesson"&&!daily&&sea.done.filter(n=>n>=weekBase&&n<weekBase+8).length<8)start("lesson",remaining(weekBase,8));
+   else if(mode==="pictures"||mode==="listening")start(mode,random(pool));
+   else if(mode==="errors"&&mistakes.length)start(mode,mistakes[0]);
+   else if(mode==="review"&&due.length)start(mode,random(due));
+   else {start();setDaily(false);if(mode==="lesson"&&!daily){setPanel("course");select(Math.floor(i/32));setWeek(Math.floor(i%32/8)+1)}}
+ }}>{mode==="lesson"&&!daily&&sea.done.filter(n=>n>=weekBase&&n<weekBase+8).length===8?"К зачёту недели":"Дальше"}</button></>:<>
+ <div className="section-kicker">{level(i)} · {names[mode]} {!speak&&" · "+(step+1)+"/"+total}</div>
+ <h2>{mode==="pictures"&&!step?"Что на картинке?":mode==="pictures"?"Закрепи рабочую фразу":card.title}</h2>
+ {!speak&&<progress value={step+1} max={total}/>}
+ {mode==="pictures"&&step===0?<><div style={{fontSize:88,textAlign:"center"}}>{visuals[visual][0]}</div>
+ {[0,1,2].map(j=>(visual+(j+variant)%3)%visuals.length).map(n=><button key={n} onClick={()=>{
+  hear(visuals[n][1]); if(n===visual){setInfo("");setStep(1);playCue("correct")}else setInfo("Это "+visuals[n][2]+". Попробуй ещё раз.")
+ }}>{visuals[n][1]}</button>)}</>:speak?<>
+ {mode==="meeting"&&<><b>Встреча · {Math.min(turns,3)}/3 реплики</b><p>{scenarios[idx%4]}</p><progress value={turns} max={3}/></>}
+ <h3>{coach?.reply??(mode==="repeat"?full:mode==="phrase"?"Что хочешь сказать по-английски?":mode==="chat"?"Hi! How was your day?":card.question)}</h3>
+ {mode!=="phrase"&&<button onClick={()=>hear(coach?.reply??(mode==="repeat"?full:mode==="chat"?"Hi! How was your day?":card.question))}>▶ Слушать</button>}
+ {coach&&<section><p>{coach.transcript}</p><strong>{coach.model}</strong><p>{coach.tip}</p></section>}
+ <form onSubmit={e=>{e.preventDefault();void talk()}}><input maxLength={800} value={text} placeholder="Твоя реплика" onChange={e=>write(e.target.value)}/><button className="primary-action" disabled={busy||!text.trim()}>Отправить</button></form>
+ <VoiceMessage live={live} disabled={busy} send={talk}/>
+ {mode==="meeting"&&turns>=3&&<button onClick={()=>start("meeting",random(pool))}>Ещё одна встреча</button>}
+ </>:<>
+ <p>{mode==="pictures"?card.ru:phrase}</p>
+ {(step===0||exam)&&<h3>{card.line}</h3>}
+ {difficulty==="guided"&&step===0&&!exam&&<p>{card.hint}</p>}
+ <button onClick={()=>hear(mode==="dialogue"?card.question:full)}>▶ Слушать</button>
+ <button onClick={()=>hear(full,.62)}>Медленно</button>
+ {step===2&&!exam&&difficulty==="guided"?<>
+ <strong>Собери реплику по памяти</strong>
+ <p className="assembly">{order.map(n=>tokens[n]).join(" ")||"…"}</p>
+ <div className="word-pool">{tokens.map((_,j)=>(variant+tokens.length-j)%tokens.length).map(n=><button key={n} disabled={order.includes(n)} onClick={()=>reorder([...order,n])}>{tokens[n]}</button>)}</div>
+ <button onClick={()=>reorder(order.slice(0,-1))}>Убрать слово</button>
+ <button className="primary-action" disabled={busy||order.length!==tokens.length} onClick={()=>answer(order.map(n=>tokens[n]).join(" "))}>Проверить</button>
+ </>:difficulty==="independent"||exam?<form onSubmit={e=>{e.preventDefault();void answer(text)}}><input placeholder={step===0||exam?"Заполни пропуск":"Введи полную фразу из записи"} value={text} onChange={e=>write(e.target.value)}/><button disabled={busy||!text.trim()} className="primary-action">Проверить</button></form>:
+ rotated.map(opt=><button className="choice-answer soft-action" key={opt} disabled={busy} onClick={()=>void answer(opt)}>{opt}</button>)}
+ </>}
+ </>}
+ {info&&<p role="status">{info}</p>}
+ </section>
+}

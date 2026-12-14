@@ -458,8 +458,8 @@ class Database:
         if commit:
             await self.db.commit()
 
-    async def enqueue(self, telegram_id: int, card_id: str, today: str, *, commit: bool = True) -> None:
-        due = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
+    async def enqueue(self, telegram_id: int, card_id: str, today: str, *, days: int = 1, commit: bool = True) -> None:
+        due = (date.fromisoformat(today) + timedelta(days=days)).isoformat()
         await self.db.execute(
             """
             INSERT OR IGNORE INTO review_queue (telegram_id, question_id, wrong_count, due_on, step)

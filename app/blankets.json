@@ -45,5 +45,8 @@
   {"id": "picture-book", "name": "Книжка с картинками", "metric": "pictures", "target": 10, "label": "Узнать 10 разных слов по картинкам", "base": "#ead4a0", "trim": "#344d67", "accent": "#e57b63", "pattern": "mosaic"},
   {"id": "reminder-ribbon", "name": "Лента на память", "metric": "reviews", "target": 15, "label": "Пройти 15 повторений", "base": "#52658f", "trim": "#e9d7f6", "accent": "#a876b4", "pattern": "ribbon"},
   {"id": "lettercloth", "name": "Письмо другу", "metric": "dialogues", "target": 3, "label": "Завершить 3 разные переписки", "base": "#4a7568", "trim": "#f1d1a0", "accent": "#94c6ad", "pattern": "cargo"},
-  {"id": "voice-wave", "name": "Звуковая волна", "metric": "voice", "target": 3, "label": "Успешно ответить голосом в 3 дополнительных заданиях", "base": "#472e57", "trim": "#ffd1bb", "accent": "#de7e9a", "pattern": "silk"}
+  {"id": "voice-wave", "name": "Звуковая волна", "metric": "voice", "target": 3, "label": "Успешно ответить голосом в 3 дополнительных заданиях", "base": "#472e57", "trim": "#ffd1bb", "accent": "#de7e9a", "pattern": "silk"},
+  {"id":"yard-punk","name":"Дворовый панк","metric":"dirtyCleanups","target":2,"label":"Дважды убрать по три кучки или больше за раз","base":"#25232d","accent":"#bd376f","trim":"#e7d2ca","pattern":"punk"},
+  {"id":"night-velvet","name":"Ночной бархат","metric":"careRecoveries","target":1,"label":"Вернуть питомца к игре после пропуска ухода","base":"#21162f","accent":"#715180","trim":"#d4b8db","pattern":"gothic"},
+  {"id":"circus","name":"Цирковая попона","metric":"tricks","target":15,"label":"Выучить все 15 разных трюков с любыми питомцами","base":"#bc143c","accent":"#ffdf89","trim":"#ffaf1a","pattern":"circus"}
 ]

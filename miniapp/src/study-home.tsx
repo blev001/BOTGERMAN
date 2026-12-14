@@ -21,7 +21,7 @@ export function StudyDifficulty({value,onChange,compact=false}:{value:Difficulty
 
 type CardProps={name:string;icon:string;tone:"violet"|"rose"|"blue"|"amber"|"mint";children:ReactNode;
   status?:string;reward?:string;action:string;onOpen:()=>void;disabled?:boolean};
-function ModeCard({name,icon,tone,children,status,reward,action,onOpen,disabled}:CardProps){
+export function ModeCard({name,icon,tone,children,status,reward,action,onOpen,disabled}:CardProps){
   return <article className="study-mode-card" data-tone={tone}>
     <span className="study-mode-icon" aria-hidden="true">{icon}</span>
     <div className="study-mode-copy">
@@ -39,13 +39,13 @@ function outfit(id:string){
   return item&&`Попона «${item.name}». ${item.label}.`;
 }
 
-type HomeProps={progress:StudyProgress;studyDays:number;resume:Lesson|null;live:boolean;loading:boolean;
+type HomeProps={ocean?:boolean;progress:StudyProgress;studyDays:number;resume:Pick<Lesson,"title"|"position"|"total">|null;live:boolean;loading:boolean;
   difficulty:Difficulty;chooseDifficulty:(value:Difficulty)=>void;
-  daily:()=>void;resumeLesson:()=>void;openCourse:()=>void;review:()=>void;pictures:()=>void;dialogues:()=>void;theory:()=>void};
-export function StudyHome({progress,studyDays,resume,live,loading,difficulty,chooseDifficulty,daily,resumeLesson,openCourse,review,pictures,dialogues,theory}:HomeProps){
+  daily:()=>void;resumeLesson:()=>void;openCourse:()=>void;review:()=>void;errors:()=>void;words:()=>void;pictures:()=>void;dialogues:()=>void;theory:()=>void};
+export function StudyHome({ocean,progress,studyDays,resume,live,loading,difficulty,chooseDifficulty,daily,resumeLesson,openCourse,review,errors,words,pictures,dialogues,theory}:HomeProps){
   const nextTreats=Object.values(foodRewards).filter(food=>(studyDays+1)%food.days===0)
     .map(food=>food.name.toLocaleLowerCase("ru")).join(", ");
-  const reviewEmpty=live&&progress.due===0;
+  const reviewEmpty=(live||ocean)&&progress.due===0;
   return <>
     <header className="study-home-header">
       <div><h2>Учебник</h2><p>{progress.level} · {progress.completed} из {progress.total} уроков</p></div>
@@ -60,11 +60,11 @@ export function StudyHome({progress,studyDays,resume,live,loading,difficulty,cho
     <section className="study-today" aria-labelledby="study-today-title">
       <div>
         <h3 id="study-today-title">Занятие на сегодня</h3>
-        <p>{progress.dailyComplete?"Выполнено. Новое занятие появится завтра.":
+        <p>{progress.completed===progress.total&&ocean?"Курс завершён. Можно повторять темы и сдавать зачёты.":progress.dailyComplete?"Выполнено. Новое занятие появится завтра.":
           progress.due>0&&!progress.dailyReviewDone?"Сначала короткое повторение, затем урок дня.":"Короткий урок из твоего курса."}</p>
       </div>
       {!progress.dailyComplete&&<>
-        <p className="study-today-reward"><span aria-hidden="true">✦</span>За выполнение {nextTreats}</p>
+        <p className="study-today-reward"><span aria-hidden="true">✦</span>За новый урок +20 BC{!ocean&&nextTreats?" · "+nextTreats:""}</p>
         <details className="study-today-format">
           <summary>Формат · {difficulty==="guided"?"С подсказками":"Самостоятельно"}</summary>
           <StudyDifficulty value={difficulty} onChange={chooseDifficulty} compact/>
@@ -75,28 +75,63 @@ export function StudyHome({progress,studyDays,resume,live,loading,difficulty,cho
 
     <section className="study-modes" aria-labelledby="study-modes-title">
       <h3 id="study-modes-title">Выбери режим</h3>
-      <ModeCard name="Курс A1–B1" icon="Aa" tone="violet" action="Открыть курс" onOpen={openCourse} disabled={loading}
-        reward="Уроки дают очки роста и открывают награды. За три новых урока — порция сена.">
+      <ModeCard name={ocean?"Курс B1–C1":"Курс A1–B1"} icon="Aa" tone="violet" action="Открыть курс" onOpen={openCourse} disabled={loading}
+        reward={ocean?"Уроки дают очки роста и открывают награды. За каждый новый зачёт — жетон для колеса.":"Уроки дают очки роста и открывают награды. За три новых урока — порция сена."}>
         Выбери уровень, тему и формат подсказок. В конце каждой недели есть зачёт.
       </ModeCard>
       <div className="study-practice-grid">
+        <ModeCard name="Разобрать мои ошибки" icon="↻" tone="amber" action="Разобрать ошибки" onOpen={errors} disabled={loading}
+          status={`Успешных разборов ${progress.practice?.errors??0}`}>
+          Короткая тренировка по тому, в чём ты недавно ошибался.
+        </ModeCard>
+        <ModeCard name="Мои слова" icon="☆" tone="violet" action="Открыть словарь" onOpen={words}>
+          Сохраняй слова и фразы из уроков{!ocean&&" и переписок"}. Повторяй их, когда удобно.
+        </ModeCard>
         <ModeCard name="Повторение" icon="↻" tone="blue" action={reviewEmpty?"На сегодня всё":"Начать повторение"} onOpen={review} disabled={loading||reviewEmpty}
           status={`${reviewEmpty?"Нет заданий на сегодня":!live&&progress.due===0?"Пробный раунд":`В очереди ${progress.due}`} · Пройдено ${progress.practice?.reviews??0}`}
-          reward={outfit("reminder-ribbon")}>
-          Ответь на задания, которые пора вспомнить. В одном раунде до 5 заданий.
+          reward={ocean?undefined:outfit("reminder-ribbon")}>
+          Ответь на задания, которые пора вспомнить. {!ocean&&"В одном раунде до 5 заданий."}
         </ModeCard>
         <ModeCard name="Слова по картинкам" icon="▧" tone="rose" action="Открыть карточки" onOpen={pictures} disabled={loading}
-          status={`Узнано слов ${progress.practice?.pictures??0}`} reward={outfit("picture-book")}>
-          Назови по-немецки то, что видишь, голосом или текстом. Слова берутся из пройденных уроков.
+          status={`Узнано слов ${progress.practice?.pictures??0}`} reward={ocean?undefined:outfit("picture-book")}>
+          {ocean?"Узнай предмет и закрепи рабочую фразу на английском.":"Назови по-немецки то, что видишь, голосом или текстом. Слова берутся из пройденных уроков."}
         </ModeCard>
         <ModeCard name="Переписки" icon="•••" tone="mint" action="Выбрать переписку" onOpen={dialogues} disabled={loading}
-          status={`Завершено ${progress.practice?.dialogues??0}`} reward={outfit("lettercloth")}>
-          Напиши собеседнику и добейся цели: например, договорись о встрече или сделай заказ.
+          status={`Завершено ${progress.practice?.dialogues??0}`} reward={ocean?undefined:outfit("lettercloth")}>
+          {ocean?"Подбери ответ коллеге и собери реплику на английском.":"Договорись о встрече или сделай заказ в переписке."}
         </ModeCard>
         <ModeCard name="Теория" icon="§" tone="amber" action="Открыть справочник" onOpen={theory}>
-          Грамматика A1–B1 с поиском, примерами и озвучкой. Можно читать в любом порядке.
+          Грамматика {ocean?"B1–C1":"A1–B1"} с поиском, примерами и озвучкой. Можно читать в любом порядке.
         </ModeCard>
       </div>
     </section>
   </>;
+}
+
+type Week={number:number;passed?:boolean;lessons:{scene:string;questions:number;id:string;title:string;locked?:boolean}[]};
+export function TextbookWeeks({weeks,completed,loading,currentWeek,setWeek,onLesson,onExam}:{
+  weeks:Week[];completed:Set<string>;loading:boolean;currentWeek?:number|null;setWeek:(value:number|null)=>void;
+  onLesson:(id:string)=>void;onExam:(week:number)=>void;
+}){
+ return <>
+    <h3>Темы и зачёты</h3>
+    <div className="textbook-weeks">
+      {weeks.map(unit=>{
+        const done=unit.lessons.filter(item=>completed.has(item.id)).length;
+        const examDone=unit.passed;
+        return <section className="textbook-week" key={unit.number}>
+          <button className="week-title" aria-expanded={currentWeek===unit.number} onClick={()=>setWeek(currentWeek===unit.number?null:unit.number)}>
+            <span><small>Неделя {unit.number}</small><strong>{unit.lessons[0].scene}</strong></span><b>{done}/{unit.lessons.length} {currentWeek===unit.number?"↑":"↓"}</b>
+          </button>
+          {currentWeek===unit.number&&<ol>{unit.lessons.map((item,index)=><li key={item.id}>
+            <button type="button" className="lesson-entry" disabled={loading||item.locked} onClick={()=>onLesson(item.id)}>
+              <span className="lesson-number">{completed.has(item.id)?"✓":index+1}</span><span><strong>{item.title}</strong><small>{item.scene} · {item.questions} заданий</small></span><span aria-hidden="true">›</span>
+            </button>
+          </li>)}<li><button className="lesson-entry" disabled={loading||done<unit.lessons.length} onClick={()=>onExam(unit.number)}>
+            <span className="lesson-number">✦</span><span><strong>{examDone?"Зачёт сдан":"Зачёт недели"}</strong><small>{done<unit.lessons.length?"Откроется после всех уроков недели":"Ситуации и самостоятельные ответы"}</small></span>
+          </button></li></ol>}
+        </section>;
+      })}
+    </div>
+ </>
 }

@@ -1,3 +1,5 @@
+import {PetCanvas,PetThumbnail} from "./pet-canvas";
+import {usePet3D} from "./pet-mode";
 import {ages} from "./age-art";
 import {horseAtlasA,horseAtlasB,rareArt,mangoDonkeyArt} from "./art-data";
 import {atlasA,atlasB,atlasMangoDonkey,atlasRare} from "./atlas-layout";
@@ -35,6 +37,10 @@ export function horseArt(index:number,stage?:number) {
   return {atlas:rare,slot:index-30};
 }
 export function HorseArt({index,stage,thumbnail=false}:{index:number;stage?:number;thumbnail?:boolean}) {
+  const enabled=usePet3D();
+  if(enabled)return <span className="horse-portrait custom-portrait portrait-3d">
+    {thumbnail?<PetThumbnail index={index} growth={stage??6}/>:<PetCanvas index={index} action="look" growth={stage??1}/>}
+  </span>;
   const compact=thumbnail?collectionAtlases[stage??6]:undefined;
   const {atlas,slot}=compact?.cells[index]?{atlas:compact,slot:index}:horseArt(index,stage);
   return <span className="horse-portrait custom-portrait"><AtlasImage atlas={atlas} index={slot} eager={thumbnail}/></span>;

@@ -10,19 +10,19 @@ await mkdir(dist, { recursive: true });
 const result = await build({
   absWorkingDir: root,
   entryPoints: ["src/entry.tsx"],
-  ...(offline ? { outfile: "dist/app.js" } : { outdir: "dist", entryNames: "app-[hash]", metafile: true }),
+  ...(offline ? { outfile: "dist/app.js" } : { format: "esm", splitting:true, outdir: "dist", entryNames: "app-[hash]", metafile: true }),
   assetNames: "art/[name]-[hash]",
   publicPath: offline ? "" : "/assets",
   bundle: true,
   jsx: "automatic",
   minify: true,
   legalComments: "inline",
-  loader: { ".webp": offline ? "dataurl" : "file", ".ttf": offline ? "dataurl" : "file" },
+  loader: { ".jpg": offline ? "dataurl" : "file", ".webp": offline ? "dataurl" : "file", ".ttf": offline ? "dataurl" : "file" },
   define: { __BREZEL_PREVIEW__: String(offline), "process.env.NODE_ENV": '"production"' },
   write: !offline,
   logLevel: "warning",
 });
-const head = '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Brezel</title>';
+const head = '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Brezel Worlds</title>';
 if (offline) {
   const script = result.outputFiles.find(file => file.path.endsWith(".js")).text;
   const styles = result.outputFiles.find(file => file.path.endsWith(".css")).text;
@@ -32,7 +32,7 @@ if (offline) {
   await writeFile(join(dist, "brezel-rewards-preview.html"), preview.replace('<html lang="ru">', '<html lang="ru" data-review="new-rewards">'));
 } else {
   const outputs = Object.keys(result.metafile.outputs);
-  const script = basename(outputs.find(file => file.endsWith(".js")));
+  const script = basename(outputs.find(file => result.metafile.outputs[file].entryPoint==="src/entry.tsx"));
   const styles = basename(outputs.find(file => file.endsWith(".css")));
-  await writeFile(join(dist, "index.html"), head + `<link rel="stylesheet" href="/assets/${styles}"></head><body><div id="root"></div><script src="/assets/${script}" defer></script></body></html>`);
+  await writeFile(join(dist, "index.html"), head + `<link rel="stylesheet" href="/assets/${styles}"></head><body><div id="root"></div><script type="module" src="/assets/${script}" defer></script></body></html>`);
 }
