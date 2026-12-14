@@ -1,3 +1,4 @@
+import {LevelExam} from "./learning-progress";
 import {useEffect,useRef,useState} from "react";
 import {ApiError,foodRewards,request,type FoodBoost,type StudyProgress} from "./game-client";
 import {HorseMotion} from "./motion";
@@ -213,6 +214,7 @@ export function StudyPane({live,progress,studyDays,pet,growth,skin,foodBoost,top
     <StudyDifficulty value={difficulty} onChange={chooseDifficulty}/>
     {boostLabel&&<p className="growth-bonus">{boostLabel}</p>}
     <button type="button" className="primary-action" disabled={loading} onClick={()=>void start("course")}>Продолжить {level}</button>
+    <LevelExam key={level} level={level}/>
     <TextbookWeeks weeks={group?.weeks.map(unit=>({...unit,passed:catalog.exams[level]?.includes(unit.number)}))??[]} completed={completed}
       loading={loading} currentWeek={currentWeek} setWeek={setWeek} onLesson={id=>void start("lesson",id)} onExam={week=>void start("exam",undefined,week)}/>
   </section>;

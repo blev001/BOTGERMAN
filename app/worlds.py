@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
+from app.level_exam import claim_daily, level_exam, log_study, yard_task
 from app.miniapp_game import GameError, apply_game, credit_activity, credit_food, new_game
 
 CAT = json.loads(Path(__file__).with_name("worlds.json").read_text())
@@ -133,6 +134,7 @@ def learn(game, sea, body, day):
             record.update(due=(date.fromisoformat(day)+timedelta(days=gap)).isoformat(), level=record["level"]+1)
     if mode in ("lesson","review","errors") and index in sea.get("errors", []):
         sea["errors"].remove(index)
+    log_study(sea, day, "weekly" if mode == "exam" else "lesson" if mode == "lesson" else "practice")
     stats = sea["practice"]
     key = f"en:{index}"
     if mode == "exam":
@@ -195,6 +197,14 @@ def worlds(game, progress, body, now, zone):
                 active["yardAt"][key] += delta
             game["world"] = world
         return
+    if op in ("startFinal", "answerFinal", "claimDaily"):
+        if body.get("world") != game.get("world", "land"):
+            raise GameError("Открой нужный мир.")
+        if op == "claimDaily":
+            claim_daily(game["ocean"] if body["world"] == "ocean" else game, game["wallet"], day, CAT["finals"]["daily"])
+        else:
+            level_exam(game, progress, body, day, CAT["finals"], COURSE)
+        return
     if op == "buy":
         purchase(game, body, day)
         return
@@ -202,6 +212,7 @@ def worlds(game, progress, body, now, zone):
         if game.get("world") == "ocean":
             raise GameError("Вернись в Land.")
         apply_game(game, progress, body, now, zone)
+        yard_task(game, day, body)
         return
     sea = game.get("ocean")
     if game.get("world") != "ocean" or not sea:
@@ -239,6 +250,7 @@ def worlds(game, progress, body, now, zone):
     elif kind in ("hatch","selectPet","care","showTrick","trainTrick","selectSkin","useGrowthPotion","mentor","drop"):
         previous = sea["active"], sea["location"]
         apply_game(sea, progress, action, now, zone)
+        yard_task(sea, day, action)
         if previous != (sea["active"], sea["location"]):
             sea["yardAt"][f"{sea['active']}:{sea['location']}"] = now
     else:

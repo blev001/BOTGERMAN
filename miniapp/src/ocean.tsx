@@ -1,3 +1,4 @@
+import {LearningProgress} from "./learning-progress";
 import {useEffect,useRef,useState,type ReactNode,type CSSProperties} from "react";
 import {PetCollectionPreview} from "./pet-collection";
 import type {CollectionTab} from "./collection-pane";
@@ -155,6 +156,7 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
    <progress value={sea.done.length} max={96} aria-label="Прогресс курса"/>
    <div className="level-strip">{["B1","B2","C1"].map((n,i)=><div key={n}><strong>{n}</strong><small>{sea.done.filter(k=>Math.floor(k/32)===i).length}/32</small></div>)}</div>
    <div className="level-strip"><div><strong>{sea.exams.length}/12</strong><small>зачёты</small></div><div><strong>{sea.foodStudyDays??0}</strong><small>учебные дни</small></div><div><strong>{sea.meetings?.length??0}</strong><small>встречи</small></div></div>
+   <LearningProgress/>
    <p>Голосовые ответы · {sea.practice.voice??0}</p>
    {id!==null&&<><h3>Взросление · {cat.fish[id].name}</h3>
    <ol className="achievement-list">{thresholds.map(([n],i)=><li key={n} data-done={n<=points}><span>{age===i?"◆":n<points?"✓":"◇"}</span><div><strong>{stages[i]}</strong><small>{n?Math.min(n,points)+" / "+n+" очков роста":"С рождения"}</small></div></li>)}</ol></>}

@@ -1,3 +1,4 @@
+import {LevelExam} from "./learning-progress";
 import {useState,useEffect} from "react";
 import course from "../../app/english.json";
 import {request,type Sea} from "./game-client";
@@ -128,7 +129,8 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
   <StudyDifficulty value={difficulty} onChange={guide}/>
   <button className="primary-action" onClick={()=>start("lesson",remaining(base,32))}>
    {doneAt(section)===32?"Повторить "+active:"Продолжить "+active}</button>
-  <TextbookWeeks weeks={weeks} completed={new Set(sea.done.map(String))} loading={busy} currentWeek={week} setWeek={setWeek}
+  <LevelExam key={active} level={active}/>
+    <TextbookWeeks weeks={weeks} completed={new Set(sea.done.map(String))} loading={busy} currentWeek={week} setWeek={setWeek}
     onLesson={id=>start("lesson",+id)} onExam={w=>start("exam",base+w*8-1)}/>
  </section>;
  if(!mode&&panel==="dialogues")return <section className="page-panel study-page english">{back}<h2>Переписки</h2>

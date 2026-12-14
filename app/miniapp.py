@@ -18,6 +18,7 @@ from urllib.parse import parse_qsl
 import aiosqlite
 from aiohttp import web
 
+from app.level_exam import log_study, restore_history
 from app.worlds import worlds, wallet, pay, COURSE
 from app.config import Settings, load_settings
 from app.db import Database
@@ -310,6 +311,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             game, notifications = await read_game(database, telegram_id)
             zone = profile_zone(profile)
             day = datetime.fromtimestamp(now, tz=zone).date().isoformat()
+            await restore_history(database, telegram_id, game, zone, day)
             credit_wheel_visit(game, now, zone)
             wallet(game, day)
             active_world = game["ocean"] if game.get("world") == "ocean" else game
@@ -348,6 +350,11 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                  "nightStartsAt": night_start, "nightEndsAt": night_end, "wheel": wheel_view(game, progress)},
                 headers={"Cache-Control": "no-store"},
             )
+
+    async def record_practice(db, uid, day, *, commit=True):
+        game, notifications = await read_game(db, uid)
+        log_study(game, day, "practice")
+        await save_game(db, uid, game, notifications, commit=commit)
 
     async def study_route(request: web.Request) -> web.Response:
         user, rejection = authorized(request)
@@ -429,9 +436,12 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                                       and quiz["lesson"] not in await answers.done_lesson_ids(telegram_id))
                         await submit_study(answers, settings, provider, profile, quiz, body.get("answer"), today, audio=audio)
                         result = study_view(quiz)
-                        if result and result["passed"] and quiz["kind"] == "errors" and not quiz.get("skillPractice"):
-                            await credit_practice(answers, telegram_id, "errors", quiz["id"])
-                        elif result and result["passed"] and quiz["kind"] != "words":
+                        if result and result["passed"] and (quiz["kind"] == "words" or
+                                                            quiz["kind"] == "errors" and not quiz.get("skillPractice")):
+                            if quiz["kind"] == "errors":
+                                await credit_practice(answers, telegram_id, "errors", quiz["id"])
+                            await record_practice(answers, telegram_id, today, commit=False)
+                        elif result and result["passed"]:
                             if quiz["kind"] == "review":
                                 await credit_practice(answers, telegram_id, "reviews", quiz["id"])
                             game, notifications = await read_game(answers, telegram_id)
@@ -448,7 +458,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                             earned = credit_food(game, quiz["kind"], today) if daily and quiz["dailyLast"] else []
                             if new_lesson and credit_hay_lesson(game, int(time.time())):
                                 earned.append("hay")
-                            credited = credit_activity(game, quiz["kind"], credit, today)
+                            credit_activity(game, quiz["kind"], credit, today)
                             coins = pay(game, today, "de:"+credit, first=new_lesson)
                             grown = game["growth"].get(key, 0) - before
                             if earned or grown or coins:
@@ -456,8 +466,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                                     "foods": earned, "coins": coins, "growth": grown, "pet": pet,
                                     "multiplier": FOOD_REWARDS[boost["food"]][1] if boost and grown else 1,
                                 }
-                            if earned or credited or reviewed or new_lesson or coins:
-                                await save_game(answers, telegram_id, game, notifications, commit=False)
+                            log_study(game, today, {"lesson":"lesson", "exam":"weekly"}.get(quiz["kind"], "practice"))
+                            await save_game(answers, telegram_id, game, notifications, commit=False)
                         await save_study(answers, telegram_id, quiz, commit=False)
                         await answers.db.commit()
                     finally:
@@ -555,6 +565,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             if not await save_dialogue_state(database, telegram_id, scene_id, updated):
                 latest = await read_dialogue_state(database, telegram_id, scene_id)
                 return web.json_response(latest, status=409, headers=headers)
+            if not reset and updated["completed"] and not state["completed"]:
+                await record_practice(database, telegram_id, user_day(profile))
             return web.json_response(updated, headers=headers)
 
     async def ocean_talk(request: web.Request) -> web.Response:
@@ -612,6 +624,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                 sea["practice"]["voice"] = sea["practice"].get("voice", 0) + 1
             if mode == "meeting" and len(history) >= 2 and i not in sea.setdefault("meetings", []):
                 sea["meetings"].append(i)
+            log_study(sea, day, "practice")
             await save_game(database, uid, game, notifications)
             return web.json_response(reply, headers={"Cache-Control":"no-store"})
 
@@ -644,6 +657,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                 await save_study(database, telegram_id, quiz, commit=False)
                 if verdict["accepted"]:
                     await credit_practice(database, telegram_id, "voice", quiz["lesson"])
+                    await record_practice(database, telegram_id, user_day(profile), commit=False)
                 await database.db.commit()
             return web.json_response({"study": study_view(quiz, voice=True)}, headers={"Cache-Control": "no-store"})
 
@@ -702,7 +716,9 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
         feedback = picture_feedback(word, answer, allow_typo=request.content_type != "multipart/form-data")
         if feedback["correct"]:
             async with locks[telegram_id % len(locks)]:
+                profile = await get_profile(user)
                 await credit_practice(database, telegram_id, "pictures", key)
+                await record_practice(database, telegram_id, user_day(profile), commit=False)
                 await database.db.commit()
         return web.json_response(feedback, headers=headers)
 
@@ -790,6 +806,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             updated = [*turns, turn]
             if not await write_dialogue(telegram_id, scene_id, revision, updated):
                 return reply_error(409, "Диалог обновился. Открой его ещё раз.")
+            await record_practice(database, telegram_id, user_day(profile))
             return respond(scene, {"revision": revision + 1, "turns": updated})
 
     async def home(_: web.Request) -> web.Response:

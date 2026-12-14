@@ -1,3 +1,4 @@
+import {demoLearning,logDemo,type Learning,type LearningOp} from "./learning";
 import worlds from "../../app/worlds.json";
 import {useCallback, useEffect, useRef, useState} from "react";
 import yardActivities from "../../app/yard_activities.json";
@@ -28,7 +29,7 @@ export type StudyProgress = {completed:number;total:number;levels:Record<string,
 export type World="land"|"ocean";
 export type Wallet={coins:number;earned:number;day:string;seq:number;credits:string[]};
 export type Sea=Game&{dailyDay?:string;bookmarks?:number[];reviews?:Record<number,{level:number;due:string}>;errors?:number[];meetings?:number[];done:number[];exams:number[];practice:Record<string,number>;yard?:Yard|null;tickets:number};
-export type Game = {
+export type Game = Learning & {
   world?:World;wallet?:Wallet;tickets?:number;purchases?:number[];ocean?:Sea;
   owned:number[];eggs:number[];active:number|null;location:number;skins:Record<number,string>;blankets?:string[];
   care:Record<number,Needs>;mastery?:Record<number,Record<string,number>>;mentor?:number|null;mentorDay?:string;creditDay?:string;credits?:string[];growth:Record<number,number>;mess:Record<string,Dropping[]>;readyForMess:Record<number,number>;foods:Food[];cleans:number;balls:number;drinks:number;grooms:number;sleeps:number;inventory:Record<Food,number>;
@@ -51,7 +52,7 @@ export type YardRequest="drink"|"groom"|"pet"|"feed";
 export type Yard={request:YardRequest;requestDone:boolean;favorite:Treat|null;tricks:Record<Trick,{sessions:number;trainedToday:boolean}>};
 type DemoYard={day:string;request:YardRequest;requestDone:boolean;favorite?:Treat;tricks:Partial<Record<Trick,{sessions:number;day:string}>>};
 export type Snapshot = {game:Game;careVisit?:CareVisit;yard?:Yard|null;study:StudyProgress;notifications:boolean;serverTime:number;nightStartsAt?:number;nightEndsAt?:number;wheel?:Wheel};
-export type Operation =
+export type Operation = LearningOp
   | {op:"world";world:World}
   | {op:"buy";world:World;sku:string;price:number;seq:number}
   | {op:"ocean";action:Operation|{op:"bookmark";lesson:number;saved:boolean}|{op:"mistake";lesson:number}|{op:"learn";lesson:number;mode:string;answers:string[]}}
@@ -200,6 +201,7 @@ function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
   state.serverTime=time();
   const {game,study}=state;
   if(!water)demoRewards(state);
+  if(op.op==="startFinal"||op.op==="answerFinal"||op.op==="claimDaily")return demoLearning(state,op);
   if(op.op==="world"){
     game.world=op.world;
     if(op.world==="ocean"&&!game.ocean){
@@ -239,6 +241,7 @@ function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
         fish.growth[fish.active]=Math.min(126,(fish.growth[fish.active]??0)+1);
         fish.practice[cmd.mode]=(fish.practice[cmd.mode]??0)+1;
       }
+      logDemo(fish,todayKey(),cmd.mode==="lesson"?"lesson":cmd.mode==="exam"?"weekly":"practice");
       earn(game,(cmd.mode==="exam"?"test:":"en:")+i,first);
       worlds.fish.forEach(({need},id)=>{if(need!==undefined&&need<=fish.done.length&&![...fish.owned,...fish.eggs].includes(id))fish.eggs.push(id)});
       worlds.gems.forEach((_,id)=>{if(2+id*4<=fish.done.length&&!fish.blankets!.includes(String(id)))fish.blankets!.push(String(id))});
@@ -333,6 +336,8 @@ function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
       for(const key of ["mood","satiety","hygiene","energy","hydration"] as const)needs[key]=Math.min(100,Math.max(0,needs[key]));
     }
   }
+  if(op.op==="trainTrick"||op.op==="showTrick")game.trickDate=todayKey();
+  if(op.op==="care"&&["pet","drink","feed","wash","groom","clean"].includes(op.action))game.careDate=todayKey();
   if(!water)demoRewards(state);
   return state;
 }
@@ -391,6 +396,7 @@ export function useGame() {
       progress.reviews=(progress.reviews??0)+1;
     }
     demoRewards(next);
+    logDemo(game,todayKey(),lesson.kind==="lesson"?"lesson":lesson.kind==="exam"?"weekly":"practice");
     const lessonId=lesson.lessonId;
     const completed=study.completedIds??=[...catalogIds];
     const coins=["words","errors"].includes(lesson.kind)?0:earn(game,"de:"+(lessonId??lesson.kind),lesson.kind==="lesson"&&!!lessonId&&!completed.includes(lessonId));

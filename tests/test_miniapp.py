@@ -513,6 +513,31 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(land["ocean"]["inventory"]["apple"],1)
         await sea({"op":"care","action":"pet"},409)
 
+    async def test_daily_chest_and_history_are_world_specific(self):
+        from app.worlds import COURSE
+        path = "/api/game"
+        claim = {"op":"claimDaily","world":"ocean"}
+        await self.api(path, {"op":"world","world":"ocean"})
+        async def ocean(**action):
+            return (await self.api(path, {"op":"ocean","action":action}))["game"]
+        await ocean(op="hatch", pet=0)
+        card = COURSE[0]
+        await ocean(op="learn", lesson=0, mode="lesson", answers=[card["word"],card["line"].replace("___",card["word"])])
+        await ocean(op="care", action="pet")
+        await self.api(path, claim, expected=409)
+        from app.miniapp_game import YARD_ACTIVITIES as yard
+        seq = yard["trickSequences"]["nod"][:1+yard["levels"]["nod"]]
+        await ocean(op="trainTrick", pet=0, trick="nod", sequence=seq)
+        game = (await self.api(path, claim))["game"]
+        day = game["wallet"]["day"]
+        self.assertEqual(game["ocean"]["history"][day]["lesson"], 1)
+        self.assertEqual(game["wallet"]["coins"], 50)
+        await self.api(path, claim, expected=409)
+        await self.api(path, {"op":"world","world":"land"})
+        await self.api(path, dict(claim, world="land"), expected=409)
+        await self.api(path, claim, expected=409)
+        self.assertEqual((await self.api(path))["game"]["wallet"]["coins"], 50)
+
     async def test_ocean_can_start_at_c1_and_exam_requires_its_eight_lessons(self):
         from app.worlds import COURSE
         path = "/api/game"

@@ -1,3 +1,4 @@
+import {LearningContext,LearningProgress} from "./learning-progress";
 import {Market} from "./market";
 import {Ocean,NewOcean} from "./ocean";
 import type {Sea} from "./game-client";
@@ -61,7 +62,7 @@ export default function Brezel() {
     const sea=data?.game.ocean,old=lastSea.current;
     lastSea.current=sea;
     const coins=data?.game.wallet?.coins;
-    if(coins!==undefined&&previousBalance.current!==undefined&&coins>previousBalance.current)setToast("🥨 +"+(coins-previousBalance.current)+" BC за занятие");
+    if(coins!==undefined&&previousBalance.current!==undefined&&coins>previousBalance.current)setToast("🥨 +"+(coins-previousBalance.current)+" BC");
     previousBalance.current=coins;
     if(!ocean||!sea||!old)return;
     const opened=sea.eggs.length>old.eggs.length||sea.owned.length>old.owned.length||
@@ -188,6 +189,7 @@ export default function Brezel() {
         <div className="app-content" data-screen={view} data-brezel-transition key={String(ocean)+view}>
           {session.error&&<div className="app-error" role="alert">{session.error}{!data&&<button className="soft-action" onClick={()=>void session.refresh()}>Повторить</button>}</div>}
           {!data&&!session.error&&<p className="connection-status" role="status">Открываем конюшню…</p>}
+          <LearningContext.Provider value={{data,apply:session.apply,go:change}}>
           {data&&ocean?<Ocean tab={tab} setTab={setTab} data={data} view={view} go={change} refresh={()=>void session.refresh()} live={session.live} apply={session.apply} settings={settings}/>:<>
           {data&&view==="Домик"&&(current!==null?<>
             <StableScene key={current} breed={current} horse={collection[current].name} location={location[0]} memory={memory.current}
@@ -233,6 +235,7 @@ export default function Brezel() {
             <progress value={data.study.completed} max={data.study.total} aria-label="Прогресс курса"/>
             <div className="level-strip">{Object.entries(lessonTotals).map(([level,total])=><div key={level}><strong>{level}</strong><small>{data.study.levels[level]}/{total}</small></div>)}</div>
             <div className="level-strip"><div><strong>{data.study.exams}</strong><small>зачёты</small></div><div><strong>{data.study.streak}</strong><small>дни подряд</small>{data.study.bestStreak!==undefined&&<small>Рекорд: {data.study.bestStreak}</small>}</div><div><strong>{data.study.due}</strong><small>на повторение</small></div></div>
+            <LearningProgress/>
             <StudySkills live={session.live} onPractice={skill=>{change("Учебник");setStudyTopic(skill);}}/>
             <h3>Взросление{current!==null?" · "+collection[current].name.split(" · ")[0]:""}</h3>
             <ol className="achievement-list">
@@ -253,6 +256,7 @@ export default function Brezel() {
             {settings}
           </section>}
           </>}
+          </LearningContext.Provider>
         </div>
       </div>
       {shop&&data&&<Market game={data.game} apply={session.apply} close={()=>store(false)}/>}
