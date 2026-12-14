@@ -8,10 +8,14 @@
       "am work",
       "working"
     ],
-    "hint": "Present Simple описывает постоянную роль.",
+    "hint": "Для постоянной работы или привычки используем Present Simple. После I, we и they ставим глагол без окончания. После he или she добавляем -s.",
     "icon": "👋",
     "question": "What do you do?",
-    "focus": "team"
+    "focus": "team",
+    "example": {
+      "en": "I work with designers.",
+      "ru": "Я работаю с дизайнерами."
+    }
   },
   {
     "title": "Текущая задача",
@@ -22,10 +26,14 @@
       "fixes",
       "have fix"
     ],
-    "hint": "Для действия прямо сейчас нужен be и глагол с -ing.",
+    "hint": "Когда говорим о процессе прямо сейчас, используем Present Continuous. С we берём are и добавляем к глаголу -ing. Сравни «We fix bugs» (обычно исправляем ошибки) и «We are fixing a bug» (исправляем ошибку сейчас).",
     "icon": "🔐",
     "question": "What are you working on?",
-    "focus": "now"
+    "focus": "now",
+    "example": {
+      "en": "We are testing the app right now.",
+      "ru": "Мы прямо сейчас тестируем приложение."
+    }
   },
   {
     "title": "Вчерашний результат",
@@ -39,7 +47,11 @@
     "hint": "Yesterday задаёт законченное время, нужен Past Simple.",
     "icon": "📩",
     "question": "Where is the report?",
-    "focus": "yesterday"
+    "focus": "yesterday",
+    "example": {
+      "en": "She called me yesterday.",
+      "ru": "Она позвонила мне вчера."
+    }
   },
   {
     "title": "Готовность",
@@ -53,7 +65,11 @@
     "hint": "Важен результат сейчас. После have ставь третью форму.",
     "icon": "✅",
     "question": "Is the build ready for review?",
-    "focus": "build"
+    "focus": "build",
+    "example": {
+      "en": "We have already checked the logs.",
+      "ru": "Мы уже проверили журналы."
+    }
   },
   {
     "title": "Уточнить время",
@@ -67,7 +83,11 @@
     "hint": "После does используется начальная форма.",
     "icon": "🕘",
     "question": "We should check the time.",
-    "focus": "nine"
+    "focus": "nine",
+    "example": {
+      "en": "Does the meeting end at ten?",
+      "ru": "Встреча заканчивается в десять?"
+    }
   },
   {
     "title": "Попросить помощь",
@@ -81,7 +101,11 @@
     "hint": "После модального глагола инфинитив без to.",
     "icon": "🖥️",
     "question": "I can show you the problem.",
-    "focus": "screen"
+    "focus": "screen",
+    "example": {
+      "en": "Could you send me the link?",
+      "ru": "Не могли бы вы отправить мне ссылку?"
+    }
   },
   {
     "title": "Проверить звук",
@@ -95,7 +119,11 @@
     "hint": "После can следует основная форма глагола.",
     "icon": "🎧",
     "question": "You are live now.",
-    "focus": "me"
+    "focus": "me",
+    "example": {
+      "en": "Can you see my screen?",
+      "ru": "Видно ли вам мой экран?"
+    }
   },
   {
     "title": "Назначить встречу",
@@ -109,7 +137,11 @@
     "hint": "Для дня недели используется on.",
     "icon": "📅",
     "question": "Which day works for you?",
-    "focus": "Tuesday"
+    "focus": "Tuesday",
+    "example": {
+      "en": "The demo is on Thursday.",
+      "ru": "Демонстрация в четверг."
+    }
   },
   {
     "title": "Перенос",
@@ -123,7 +155,11 @@
     "hint": "Need требует to перед следующим действием.",
     "icon": "⏰",
     "question": "Is the time still good?",
-    "focus": "call"
+    "focus": "call",
+    "example": {
+      "en": "We need to change the date.",
+      "ru": "Нам нужно изменить дату."
+    }
   },
   {
     "title": "План",
@@ -137,7 +173,11 @@
     "hint": "Be going to передаёт намерение.",
     "icon": "🚀",
     "question": "What is the release plan?",
-    "focus": "Friday"
+    "focus": "Friday",
+    "example": {
+      "en": "I’m going to update the guide.",
+      "ru": "Я собираюсь обновить инструкцию."
+    }
   },
   {
     "title": "Запасной план",
@@ -151,7 +191,11 @@
     "hint": "В реальном условии после if настоящее, в результате will.",
     "icon": "↩️",
     "question": "What if it fails?",
-    "focus": "back"
+    "focus": "back",
+    "example": {
+      "en": "If the test fails, I will call you.",
+      "ru": "Если тест не пройдёт, я тебе позвоню."
+    }
   },
   {
     "title": "Срок",
@@ -165,7 +209,11 @@
     "hint": "By означает крайний срок.",
     "icon": "⏳",
     "question": "When do you need my input?",
-    "focus": "noon"
+    "focus": "noon",
+    "example": {
+      "en": "Please reply by Friday.",
+      "ru": "Ответь, пожалуйста, не позднее пятницы."
+    }
   },
   {
     "title": "Длительность",
@@ -179,7 +227,11 @@
     "hint": "For задаёт длительность, since — точку начала.",
     "icon": "🗓️",
     "question": "How long have you been here?",
-    "focus": "months"
+    "focus": "months",
+    "example": {
+      "en": "I’ve worked here for a year.",
+      "ru": "Я работаю здесь уже год."
+    }
   },
   {
     "title": "Причина",
@@ -193,7 +245,11 @@
     "hint": "Перед целым предложением подходит because.",
     "icon": "🛑",
     "question": "Why did the test fail?",
-    "focus": "down"
+    "focus": "down",
+    "example": {
+      "en": "I left because the meeting was over.",
+      "ru": "Я ушёл, потому что встреча закончилась."
+    }
   },
   {
     "title": "Блокер",
@@ -207,7 +263,11 @@
     "hint": "Wait for обозначает ожидание чего-либо.",
     "icon": "🔑",
     "question": "What is blocking you?",
-    "focus": "access"
+    "focus": "access",
+    "example": {
+      "en": "We’re waiting for a reply.",
+      "ru": "Мы ждём ответа."
+    }
   },
   {
     "title": "Доступ",
@@ -221,7 +281,11 @@
     "hint": "Отрицание can пишется cannot или can’t.",
     "icon": "📊",
     "question": "Can you see the numbers?",
-    "focus": "dashboard"
+    "focus": "dashboard",
+    "example": {
+      "en": "She cannot join the call.",
+      "ru": "Она не может подключиться к звонку."
+    }
   },
   {
     "title": "Количество",
@@ -235,7 +299,11 @@
     "hint": "Tasks можно посчитать, поэтому many.",
     "icon": "📋",
     "question": "Let’s check the backlog.",
-    "focus": "left"
+    "focus": "left",
+    "example": {
+      "en": "How many files did you send?",
+      "ru": "Сколько файлов ты отправил?"
+    }
   },
   {
     "title": "Оценка",
@@ -249,7 +317,11 @@
     "hint": "Time в значении длительности неисчисляемо.",
     "icon": "⏱️",
     "question": "I need more time.",
-    "focus": "need"
+    "focus": "need",
+    "example": {
+      "en": "How much space is available?",
+      "ru": "Сколько места доступно?"
+    }
   },
   {
     "title": "Сравнение",
@@ -263,7 +335,11 @@
     "hint": "Для короткого safe добавляется -r.",
     "icon": "🛡️",
     "question": "Why choose this option?",
-    "focus": "one"
+    "focus": "one",
+    "example": {
+      "en": "This route is faster than the old one.",
+      "ru": "Этот маршрут быстрее прежнего."
+    }
   },
   {
     "title": "Приоритет",
@@ -277,7 +353,11 @@
     "hint": "Превосходная степень выделяет один объект в группе.",
     "icon": "🐞",
     "question": "What should we fix first?",
-    "focus": "bug"
+    "focus": "bug",
+    "example": {
+      "en": "That’s the most useful feature.",
+      "ru": "Это самая полезная функция."
+    }
   },
   {
     "title": "Владелец",
@@ -291,7 +371,11 @@
     "hint": "Когда who является подлежащим, does не нужен.",
     "icon": "🙋",
     "question": "Someone needs to take it.",
-    "focus": "task"
+    "focus": "task",
+    "example": {
+      "en": "Who manages the team?",
+      "ru": "Кто руководит командой?"
+    }
   },
   {
     "title": "Обязательство",
@@ -305,7 +389,11 @@
     "hint": "Have to передаёт внешнее требование.",
     "icon": "📜",
     "question": "Is the policy optional?",
-    "focus": "policy"
+    "focus": "policy",
+    "example": {
+      "en": "I have to wear a badge.",
+      "ru": "Мне нужно носить пропуск."
+    }
   },
   {
     "title": "Совет",
@@ -319,7 +407,11 @@
     "hint": "После should нет to.",
     "icon": "🔍",
     "question": "Where should I look?",
-    "focus": "logs"
+    "focus": "logs",
+    "example": {
+      "en": "You should save a copy.",
+      "ru": "Тебе стоит сохранить копию."
+    }
   },
   {
     "title": "Обед",
@@ -333,7 +425,11 @@
     "hint": "В предложении угощения употребляют some.",
     "icon": "☕",
     "question": "Let’s take a break.",
-    "focus": "coffee"
+    "focus": "coffee",
+    "example": {
+      "en": "Would you like some water?",
+      "ru": "Хотите воды?"
+    }
   },
   {
     "title": "Дорога",
@@ -347,7 +443,11 @@
     "hint": "Устойчивое сочетание stuck in traffic.",
     "icon": "🚕",
     "question": "Are you almost here?",
-    "focus": "traffic"
+    "focus": "traffic",
+    "example": {
+      "en": "Our driver is stuck in traffic.",
+      "ru": "Наш водитель застрял в пробке."
+    }
   },
   {
     "title": "Командировка",
@@ -361,7 +461,11 @@
     "hint": "Last night относится к завершённому периоду.",
     "icon": "🏨",
     "question": "Do you have a hotel?",
-    "focus": "night"
+    "focus": "night",
+    "example": {
+      "en": "We booked our tickets yesterday.",
+      "ru": "Вчера мы забронировали билеты."
+    }
   },
   {
     "title": "Переспросить",
@@ -375,7 +479,11 @@
     "hint": "Say that again — короткая просьба повторить.",
     "icon": "🔁",
     "question": "The connection is bad.",
-    "focus": "again"
+    "focus": "again",
+    "example": {
+      "en": "Could you repeat the address again?",
+      "ru": "Не могли бы вы ещё раз назвать адрес?"
+    }
   },
   {
     "title": "Демо",
@@ -389,7 +497,11 @@
     "hint": "После let и дополнения используется глагол без to.",
     "icon": "📱",
     "question": "How does it work?",
-    "focus": "prototype"
+    "focus": "prototype",
+    "example": {
+      "en": "Let me explain the change.",
+      "ru": "Давайте я объясню, что изменилось."
+    }
   },
   {
     "title": "Результат",
@@ -403,7 +515,11 @@
     "hint": "Пассив строится с be и третьей формой.",
     "icon": "🛠️",
     "question": "Is the issue still open?",
-    "focus": "morning"
+    "focus": "morning",
+    "example": {
+      "en": "The email was sent at noon.",
+      "ru": "Письмо отправили в полдень."
+    }
   },
   {
     "title": "Обещание",
@@ -417,7 +533,11 @@
     "hint": "Will подходит для обещания в момент речи.",
     "icon": "📝",
     "question": "Can you share the notes?",
-    "focus": "call"
+    "focus": "call",
+    "example": {
+      "en": "I will check that for you.",
+      "ru": "Я это для вас проверю."
+    }
   },
   {
     "title": "Итоги",
@@ -431,7 +551,11 @@
     "hint": "После agree ставится инфинитив с to.",
     "icon": "🤝",
     "question": "What did we agree on?",
-    "focus": "tomorrow"
+    "focus": "tomorrow",
+    "example": {
+      "en": "We agreed to wait a day.",
+      "ru": "Мы договорились подождать день."
+    }
   },
   {
     "title": "Завершить встречу",
@@ -445,7 +569,11 @@
     "hint": "Any подходит для нейтрального вопроса во множественном числе.",
     "icon": "❓",
     "question": "Can we wrap up?",
-    "focus": "finish"
+    "focus": "finish",
+    "example": {
+      "en": "Are there any updates?",
+      "ru": "Есть новости?"
+    }
   },
   {
     "title": "Открыть встречу",
@@ -459,7 +587,11 @@
     "hint": "The aim is to задаёт цель действия.",
     "icon": "🎯",
     "question": "What do we need to achieve?",
-    "focus": "scope"
+    "focus": "scope",
+    "example": {
+      "en": "Our goal is to choose a date.",
+      "ru": "Наша цель — выбрать дату."
+    }
   },
   {
     "title": "Повестка",
@@ -473,7 +605,11 @@
     "hint": "После suggest в этой конструкции нужен герундий.",
     "icon": "📋",
     "question": "Where shall we start?",
-    "focus": "risks"
+    "focus": "risks",
+    "example": {
+      "en": "I suggest checking the logs first.",
+      "ru": "Предлагаю сначала проверить журналы."
+    }
   },
   {
     "title": "Распределить время",
@@ -487,7 +623,11 @@
     "hint": "Left после количества означает остаток.",
     "icon": "⏱️",
     "question": "Do we have time for questions?",
-    "focus": "questions"
+    "focus": "questions",
+    "example": {
+      "en": "We have two days left.",
+      "ru": "У нас осталось два дня."
+    }
   },
   {
     "title": "Вернуть фокус",
@@ -501,7 +641,11 @@
     "hint": "Get back to возвращает обсуждение к теме.",
     "icon": "🧭",
     "question": "Should we discuss the logo too?",
-    "focus": "issue"
+    "focus": "issue",
+    "example": {
+      "en": "Let’s get back to the budget.",
+      "ru": "Вернёмся к бюджету."
+    }
   },
   {
     "title": "Дать слово",
@@ -515,7 +659,11 @@
     "hint": "После mind нужен герундий.",
     "icon": "🎤",
     "question": "I have a different perspective.",
-    "focus": "view"
+    "focus": "view",
+    "example": {
+      "en": "Would you mind opening the window?",
+      "ru": "Не могли бы вы открыть окно?"
+    }
   },
   {
     "title": "Вовлечь тихих участников",
@@ -529,7 +677,11 @@
     "hint": "Hear from означает получить сообщение от кого-то.",
     "icon": "🎧",
     "question": "Whose input is missing?",
-    "focus": "yet"
+    "focus": "yet",
+    "example": {
+      "en": "Have you heard from the client?",
+      "ru": "Клиент выходил на связь?"
+    }
   },
   {
     "title": "Проверить понимание",
@@ -543,7 +695,11 @@
     "hint": "Глагол состояния understand обычно ставят в Simple.",
     "icon": "📊",
     "question": "Our sample is too small.",
-    "focus": "data"
+    "focus": "data",
+    "example": {
+      "en": "If I understand you correctly, the date has changed.",
+      "ru": "Если я правильно вас понимаю, дата изменилась."
+    }
   },
   {
     "title": "Отложить тему",
@@ -557,7 +713,11 @@
     "hint": "Put on hold временно приостанавливает действие.",
     "icon": "⏸️",
     "question": "We need more context first.",
-    "focus": "Friday"
+    "focus": "Friday",
+    "example": {
+      "en": "Let’s put the project on hold.",
+      "ru": "Давайте пока приостановим проект."
+    }
   },
   {
     "title": "Мягко возразить",
@@ -571,7 +731,11 @@
     "hint": "But соединяет две контрастные части.",
     "icon": "⚖️",
     "question": "Why don’t we wait a month?",
-    "focus": "fixed"
+    "focus": "fixed",
+    "example": {
+      "en": "I see your point, but we need more time.",
+      "ru": "Я понимаю вашу позицию, но нам нужно больше времени."
+    }
   },
   {
     "title": "Альтернатива",
@@ -585,7 +749,11 @@
     "hint": "Для гипотезы о настоящем подходит if с прошедшим и could.",
     "icon": "📲",
     "question": "What would more time buy us?",
-    "focus": "devices"
+    "focus": "devices",
+    "example": {
+      "en": "If we had more time, we could run a pilot.",
+      "ru": "Если бы у нас было больше времени, мы могли бы провести пилот."
+    }
   },
   {
     "title": "Планирование спринта",
@@ -599,7 +767,11 @@
     "hint": "После avoid нужен герундий.",
     "icon": "🏃",
     "question": "Can we add five more tasks?",
-    "focus": "work"
+    "focus": "work",
+    "example": {
+      "en": "Let’s avoid changing the plan again.",
+      "ru": "Давайте постараемся больше не менять план."
+    }
   },
   {
     "title": "Ресурсы",
@@ -613,7 +785,11 @@
     "hint": "Future Perfect показывает результат к моменту в будущем.",
     "icon": "📦",
     "question": "How far along will we be by Friday?",
-    "focus": "migration"
+    "focus": "migration",
+    "example": {
+      "en": "By noon I will have sent the report.",
+      "ru": "К полудню я уже отправлю отчёт."
+    }
   },
   {
     "title": "Зависимости",
@@ -627,7 +803,11 @@
     "hint": "Depend сочетается с on.",
     "icon": "🔗",
     "question": "What has to happen first?",
-    "focus": "update"
+    "focus": "update",
+    "example": {
+      "en": "The price depends on the size.",
+      "ru": "Цена зависит от размера."
+    }
   },
   {
     "title": "Поиск причины",
@@ -641,7 +821,11 @@
     "hint": "Past Perfect отмечает более раннее из двух прошлых событий.",
     "icon": "🔧",
     "question": "What happened before the outage?",
-    "focus": "began"
+    "focus": "began",
+    "example": {
+      "en": "The team had left before I arrived.",
+      "ru": "Команда ушла ещё до моего приезда."
+    }
   },
   {
     "title": "Длительный процесс",
@@ -655,7 +839,11 @@
     "hint": "Present Perfect Continuous связывает начало и текущий процесс.",
     "icon": "🔎",
     "question": "How long has the investigation been running?",
-    "focus": "Monday"
+    "focus": "Monday",
+    "example": {
+      "en": "I’ve been waiting for an hour.",
+      "ru": "Я жду уже час."
+    }
   },
   {
     "title": "Объяснить риск",
@@ -669,7 +857,11 @@
     "hint": "После risk перед предложением подходит that.",
     "icon": "⚠️",
     "question": "What could go wrong?",
-    "focus": "fail"
+    "focus": "fail",
+    "example": {
+      "en": "There’s a risk that we’ll miss the train.",
+      "ru": "Есть риск, что мы опоздаем на поезд."
+    }
   },
   {
     "title": "Статус для заказчика",
@@ -683,7 +875,11 @@
     "hint": "Действие над объектом прямо сейчас выражает is being плюс причастие.",
     "icon": "🧪",
     "question": "What is happening to the fix now?",
-    "focus": "speak"
+    "focus": "speak",
+    "example": {
+      "en": "The server is being restarted now.",
+      "ru": "Сейчас сервер перезапускают."
+    }
   },
   {
     "title": "Уточнить запрос",
@@ -697,7 +893,11 @@
     "hint": "В косвенном вопросе прямой порядок слов.",
     "icon": "💬",
     "question": "This is urgent.",
-    "focus": "urgent"
+    "focus": "urgent",
+    "example": {
+      "en": "Could you tell me where the office is?",
+      "ru": "Не подскажете, где находится офис?"
+    }
   },
   {
     "title": "Управлять ожиданиями",
@@ -711,7 +911,11 @@
     "hint": "После It is unlikely перед предложением ставится that.",
     "icon": "🌙",
     "question": "Can I promise delivery today?",
-    "focus": "today"
+    "focus": "today",
+    "example": {
+      "en": "It’s unlikely that they’ll agree.",
+      "ru": "Вряд ли они согласятся."
+    }
   },
   {
     "title": "Эскалация",
@@ -725,7 +929,11 @@
     "hint": "Unless вводит отрицательное условие с настоящим временем.",
     "icon": "🛑",
     "question": "Can we proceed without approval?",
-    "focus": "proceed"
+    "focus": "proceed",
+    "example": {
+      "en": "Unless we hurry, we’ll be late.",
+      "ru": "Если не поспешим, мы опоздаем."
+    }
   },
   {
     "title": "Работа с бюджетом",
@@ -739,7 +947,11 @@
     "hint": "Сравнение с less требует than.",
     "icon": "💰",
     "question": "Did we exceed the budget?",
-    "focus": "expected"
+    "focus": "expected",
+    "example": {
+      "en": "The repair cost less than I expected.",
+      "ru": "Ремонт обошёлся дешевле, чем я ожидал."
+    }
   },
   {
     "title": "Компромисс",
@@ -753,7 +965,11 @@
     "hint": "Would rather требует глагол без to.",
     "icon": "📉",
     "question": "Which trade-off do you prefer?",
-    "focus": "launch"
+    "focus": "launch",
+    "example": {
+      "en": "I’d rather wait than rush.",
+      "ru": "Я лучше подожду, чем буду торопиться."
+    }
   },
   {
     "title": "Ретроспектива",
@@ -767,7 +983,11 @@
     "hint": "Could have с причастием обсуждает упущенную возможность.",
     "icon": "🔄",
     "question": "Let’s reflect on yesterday.",
-    "focus": "differently"
+    "focus": "differently",
+    "example": {
+      "en": "What could we have changed?",
+      "ru": "Что мы могли бы изменить тогда?"
+    }
   },
   {
     "title": "Уроки инцидента",
@@ -781,7 +1001,11 @@
     "hint": "Should have описывает сожаление о прошлом.",
     "icon": "🔔",
     "question": "What did we miss?",
-    "focus": "sooner"
+    "focus": "sooner",
+    "example": {
+      "en": "I should have called you earlier.",
+      "ru": "Мне стоило позвонить тебе раньше."
+    }
   },
   {
     "title": "Действие по итогам",
@@ -795,7 +1019,11 @@
     "hint": "Тикет получает действие, нужен пассив.",
     "icon": "🎫",
     "question": "What is my action item?",
-    "focus": "noon"
+    "focus": "noon",
+    "example": {
+      "en": "Make sure the door is locked.",
+      "ru": "Убедись, что дверь заперта."
+    }
   },
   {
     "title": "Сообщить решение",
@@ -809,7 +1037,11 @@
     "hint": "При передаче обещания в прошлом will переходит в would.",
     "icon": "☎️",
     "question": "What did she promise?",
-    "focus": "vendor"
+    "focus": "vendor",
+    "example": {
+      "en": "He said he would send the file.",
+      "ru": "Он сказал, что отправит файл."
+    }
   },
   {
     "title": "Попросить отзыв",
@@ -823,7 +1055,11 @@
     "hint": "В вежливой конструкции appreciate it if нужно дополнение it.",
     "icon": "🙏",
     "question": "How can I help?",
-    "focus": "this"
+    "focus": "this",
+    "example": {
+      "en": "I’d appreciate it if you could help.",
+      "ru": "Буду признателен за помощь."
+    }
   },
   {
     "title": "Разговор тет-а-тет",
@@ -837,7 +1073,11 @@
     "hint": "Get on with описывает отношения и адаптацию.",
     "icon": "👥",
     "question": "What would you like to ask me?",
-    "focus": "team"
+    "focus": "team",
+    "example": {
+      "en": "How are you getting on with the project?",
+      "ru": "Как продвигается работа над проектом?"
+    }
   },
   {
     "title": "Обсудить отпуск",
@@ -851,7 +1091,11 @@
     "hint": "Who относится к человеку в роли подлежащего.",
     "icon": "🌴",
     "question": "What do you need before going away?",
-    "focus": "me"
+    "focus": "me",
+    "example": {
+      "en": "We need a designer who speaks German.",
+      "ru": "Нам нужен дизайнер, который говорит по-немецки."
+    }
   },
   {
     "title": "Согласие",
@@ -865,7 +1109,11 @@
     "hint": "Be in agreement означает разделять мнение.",
     "icon": "🤝",
     "question": "Do we have consensus?",
-    "focus": "step"
+    "focus": "step",
+    "example": {
+      "en": "We’re in agreement on the price.",
+      "ru": "Мы договорились о цене."
+    }
   },
   {
     "title": "Зафиксировать срок",
@@ -879,7 +1127,11 @@
     "hint": "Expect объект to be done — ожидание действия над объектом.",
     "icon": "📅",
     "question": "What should we ask the supplier?",
-    "focus": "delivered"
+    "focus": "delivered",
+    "example": {
+      "en": "We expect the work to be completed today.",
+      "ru": "Мы ожидаем, что работу закончат сегодня."
+    }
   },
   {
     "title": "Закрыть обсуждение",
@@ -893,7 +1145,11 @@
     "hint": "Sum up означает подвести итог.",
     "icon": "📑",
     "question": "What is the decision?",
-    "focus": "phases"
+    "focus": "phases",
+    "example": {
+      "en": "To sum up, we need another week.",
+      "ru": "Подведём итог. Нам нужна ещё неделя."
+    }
   },
   {
     "title": "Условие релиза",
@@ -907,7 +1163,11 @@
     "hint": "Were с подлежащим и to заменяет гипотетическое if.",
     "icon": "🚀",
     "question": "What scenario should we model?",
-    "focus": "cost"
+    "focus": "cost",
+    "example": {
+      "en": "Were we to expand, who would lead the team?",
+      "ru": "Если бы мы расширились, кто бы возглавил команду?"
+    }
   },
   {
     "title": "Упущенная возможность",
@@ -921,7 +1181,11 @@
     "hint": "Had перед подлежащим заменяет if в условии о прошлом.",
     "icon": "⏳",
     "question": "Could we have prevented it?",
-    "focus": "intervened"
+    "focus": "intervened",
+    "example": {
+      "en": "Had I seen the message, I would have replied.",
+      "ru": "Если бы я увидел сообщение, я бы ответил."
+    }
   },
   {
     "title": "Смешанное условие",
@@ -935,7 +1199,11 @@
     "hint": "Прошлое условие влияет на настоящее, поэтому would be.",
     "icon": "💵",
     "question": "Why aren’t we ready now?",
-    "focus": "now"
+    "focus": "now",
+    "example": {
+      "en": "If we had left earlier, we would be home now.",
+      "ru": "Если бы мы выехали раньше, сейчас мы были бы дома."
+    }
   },
   {
     "title": "Снять напряжение",
@@ -949,7 +1217,11 @@
     "hint": "Причина эмоции описывается формой на -ing.",
     "icon": "🌡️",
     "question": "I have been waiting for weeks!",
-    "focus": "you"
+    "focus": "you",
+    "example": {
+      "en": "I know how confusing this can be.",
+      "ru": "Я знаю, как это может запутать."
+    }
   },
   {
     "title": "Дипломатичное сомнение",
@@ -963,7 +1235,11 @@
     "hint": "Convinced выражает степень уверенности говорящего.",
     "icon": "📈",
     "question": "Can we roll this out globally?",
-    "focus": "scale"
+    "focus": "scale",
+    "example": {
+      "en": "I’m not convinced that this is necessary.",
+      "ru": "Я не уверен, что это необходимо."
+    }
   },
   {
     "title": "Выделить главное",
@@ -977,7 +1253,11 @@
     "hint": "What вводит подлежащее, is связывает его с фокусом.",
     "icon": "🎯",
     "question": "What is missing?",
-    "focus": "decision"
+    "focus": "decision",
+    "example": {
+      "en": "What matters most is trust.",
+      "ru": "Самое важное — доверие."
+    }
   },
   {
     "title": "Равный вклад",
@@ -991,7 +1271,11 @@
     "hint": "После начального Only after в главной части нужна инверсия.",
     "icon": "⚖️",
     "question": "Can we vote now?",
-    "focus": "decide"
+    "focus": "decide",
+    "example": {
+      "en": "Only after the test can we decide.",
+      "ru": "Только после испытания мы сможем принять решение."
+    }
   },
   {
     "title": "Очертить полномочия",
@@ -1005,7 +1289,11 @@
     "hint": "В формальном американском английском после essential that возможна базовая форма.",
     "icon": "👥",
     "question": "Who must attend?",
-    "focus": "present"
+    "focus": "present",
+    "example": {
+      "en": "It is vital that she be informed.",
+      "ru": "Крайне важно, чтобы её поставили в известность."
+    }
   },
   {
     "title": "Скрытое допущение",
@@ -1019,7 +1307,11 @@
     "hint": "Perfect infinitive обозначает предшествующее действие.",
     "icon": "🔍",
     "question": "What did we miss?",
-    "focus": "assumption"
+    "focus": "assumption",
+    "example": {
+      "en": "We seem to have missed a detail.",
+      "ru": "Похоже, мы упустили одну деталь."
+    }
   },
   {
     "title": "Оспорить прогноз",
@@ -1033,7 +1325,11 @@
     "hint": "Вопрос к пассиву начинается с формы be после вопросительной группы.",
     "icon": "📊",
     "question": "What should we ask the analyst?",
-    "focus": "revised"
+    "focus": "revised",
+    "example": {
+      "en": "Why was the deadline moved?",
+      "ru": "Почему сдвинули срок?"
+    }
   },
   {
     "title": "Защитить решение",
@@ -1047,7 +1343,11 @@
     "hint": "Provided that ограничивает вывод условием.",
     "icon": "💹",
     "question": "Is this investment worthwhile?",
-    "focus": "high"
+    "focus": "high",
+    "example": {
+      "en": "We can proceed provided that everyone agrees.",
+      "ru": "Мы можем продолжить при условии, что все согласны."
+    }
   },
   {
     "title": "Приоритизация",
@@ -1061,7 +1361,11 @@
     "hint": "Much as вводит уступку и требует личной формы глагола.",
     "icon": "⏱️",
     "question": "Can we skip the checks?",
-    "focus": "first"
+    "focus": "first",
+    "example": {
+      "en": "Much as I like the plan, it costs too much.",
+      "ru": "Как бы мне ни нравился план, он слишком дорог."
+    }
   },
   {
     "title": "Отказать без конфликта",
@@ -1075,7 +1379,11 @@
     "hint": "После would prefer it if прошедшая форма смягчает просьбу.",
     "icon": "📦",
     "question": "Can we add another feature?",
-    "focus": "scope"
+    "focus": "scope",
+    "example": {
+      "en": "I’d prefer it if you stayed.",
+      "ru": "Я бы предпочёл, чтобы вы остались."
+    }
   },
   {
     "title": "Декомпозиция",
@@ -1089,7 +1397,11 @@
     "hint": "В пояснительном придаточном с запятыми используется which.",
     "icon": "🗂️",
     "question": "Is the proposal final?",
-    "focus": "work"
+    "focus": "work",
+    "example": {
+      "en": "The server, which we replaced in May, is down.",
+      "ru": "Сервер, который мы заменили в мае, не работает."
+    }
   },
   {
     "title": "Синхронизация",
@@ -1103,7 +1415,11 @@
     "hint": "Having done вводит завершённое действие того же субъекта.",
     "icon": "🧪",
     "question": "What is your recommendation?",
-    "focus": "pilot"
+    "focus": "pilot",
+    "example": {
+      "en": "Having checked the figures, we approved the budget.",
+      "ru": "Проверив цифры, мы утвердили бюджет."
+    }
   },
   {
     "title": "Оценка влияния",
@@ -1117,7 +1433,11 @@
     "hint": "После is thought используется инфинитив, для прошлого — перфектный.",
     "icon": "📉",
     "question": "What is the likely impact?",
-    "focus": "clients"
+    "focus": "clients",
+    "example": {
+      "en": "The error is believed to have caused the delay.",
+      "ru": "Считается, что ошибка вызвала задержку."
+    }
   },
   {
     "title": "Осторожный прогноз",
@@ -1131,7 +1451,11 @@
     "hint": "May well усиливает вероятность без обещания.",
     "icon": "🤝",
     "question": "Are the terms still viable?",
-    "focus": "terms"
+    "focus": "terms",
+    "example": {
+      "en": "We may well need a second opinion.",
+      "ru": "Вполне возможно, нам понадобится ещё одно мнение."
+    }
   },
   {
     "title": "Комитет проекта",
@@ -1145,7 +1469,11 @@
     "hint": "No sooner сочетается с than.",
     "icon": "💰",
     "question": "How quickly did things change?",
-    "focus": "changed"
+    "focus": "changed",
+    "example": {
+      "en": "No sooner had we started than the lights went out.",
+      "ru": "Едва мы начали, как погас свет."
+    }
   },
   {
     "title": "Сбой в процессе",
@@ -1159,7 +1487,11 @@
     "hint": "После начального Not only требуется инверсия.",
     "icon": "📅",
     "question": "What went wrong?",
-    "focus": "overspent"
+    "focus": "overspent",
+    "example": {
+      "en": "Not only did we finish early, but we also saved money.",
+      "ru": "Мы и закончили раньше срока, и сэкономили деньги."
+    }
   },
   {
     "title": "Спор о метриках",
@@ -1173,7 +1505,11 @@
     "hint": "The extent to which означает степень проявления.",
     "icon": "📐",
     "question": "Should we rely on this metric?",
-    "focus": "unclear"
+    "focus": "unclear",
+    "example": {
+      "en": "We measured the extent to which costs had risen.",
+      "ru": "Мы измерили, насколько выросли расходы."
+    }
   },
   {
     "title": "План перехода",
@@ -1187,7 +1523,11 @@
     "hint": "In case обозначает подготовку к возможной ситуации.",
     "icon": "🔀",
     "question": "Why do we need a fallback?",
-    "focus": "stalls"
+    "focus": "stalls",
+    "example": {
+      "en": "Save a copy in case the connection drops.",
+      "ru": "Сохрани копию на случай обрыва связи."
+    }
   },
   {
     "title": "Разобрать разногласие",
@@ -1201,7 +1541,11 @@
     "hint": "Lie in указывает, в чём состоит причина.",
     "icon": "🧩",
     "question": "Why are we talking past each other?",
-    "focus": "success"
+    "focus": "success",
+    "example": {
+      "en": "The problem lies in the wording.",
+      "ru": "Проблема в формулировке."
+    }
   },
   {
     "title": "Вывести из тупика",
@@ -1215,7 +1559,11 @@
     "hint": "What would it take to спрашивает об условиях достижения цели.",
     "icon": "🪢",
     "question": "How can we break the deadlock?",
-    "focus": "compromise"
+    "focus": "compromise",
+    "example": {
+      "en": "What would it take to win your support?",
+      "ru": "Что нужно, чтобы заручиться вашей поддержкой?"
+    }
   },
   {
     "title": "Задать границы",
@@ -1229,7 +1577,11 @@
     "hint": "Отрицательное обстоятельство в начале требует инверсии.",
     "icon": "🚧",
     "question": "Could we skip approval just once?",
-    "focus": "approval"
+    "focus": "approval",
+    "example": {
+      "en": "Under no circumstances should we share this file.",
+      "ru": "Ни при каких обстоятельствах нельзя делиться этим файлом."
+    }
   },
   {
     "title": "Повторная оценка",
@@ -1243,7 +1595,11 @@
     "hint": "Should в начале формально выражает возможное условие.",
     "icon": "📣",
     "question": "Will you keep me posted?",
-    "focus": "know"
+    "focus": "know",
+    "example": {
+      "en": "Should you need help, please call.",
+      "ru": "Если вам понадобится помощь, позвоните."
+    }
   },
   {
     "title": "Поддержать решение",
@@ -1257,7 +1613,11 @@
     "hint": "Subject to с существительным задаёт оговорку.",
     "icon": "📜",
     "question": "Do we have your support?",
-    "focus": "review"
+    "focus": "review",
+    "example": {
+      "en": "We can proceed subject to board approval.",
+      "ru": "Мы можем продолжить при условии одобрения совета."
+    }
   },
   {
     "title": "Общие интересы",
@@ -1271,7 +1631,11 @@
     "hint": "Where we differ выносит тему в начало предложения.",
     "icon": "🕐",
     "question": "What exactly do we disagree on?",
-    "focus": "timing"
+    "focus": "timing",
+    "example": {
+      "en": "Where we differ is on the cost.",
+      "ru": "Мы расходимся в оценке стоимости."
+    }
   },
   {
     "title": "Делегировать",
@@ -1285,7 +1649,11 @@
     "hint": "Have somebody do something выражает поручение.",
     "icon": "🧮",
     "question": "Can we trust the figures?",
-    "focus": "figures"
+    "focus": "figures",
+    "example": {
+      "en": "I’ll have my assistant book a room.",
+      "ru": "Я поручу помощнику забронировать переговорную."
+    }
   },
   {
     "title": "Выбор поставщика",
@@ -1299,7 +1667,11 @@
     "hint": "Fail to do означает невыполнение обязательства.",
     "icon": "📄",
     "question": "Why are we reviewing the contract?",
-    "focus": "levels"
+    "focus": "levels",
+    "example": {
+      "en": "The supplier failed to deliver on time.",
+      "ru": "Поставщик не выполнил поставку в срок."
+    }
   },
   {
     "title": "Риск бездействия",
@@ -1313,7 +1685,11 @@
     "hint": "Парные сравнительные формы с the показывают зависимость.",
     "icon": "⌛",
     "question": "Why act now?",
-    "focus": "gets"
+    "focus": "gets",
+    "example": {
+      "en": "The sooner we start, the easier it gets.",
+      "ru": "Чем раньше начнём, тем легче будет."
+    }
   },
   {
     "title": "Финальная проверка",
@@ -1327,7 +1703,11 @@
     "hint": "Else ставится после неопределённого местоимения.",
     "icon": "📝",
     "question": "Are we ready to close?",
-    "focus": "address"
+    "focus": "address",
+    "example": {
+      "en": "Would you like anything else?",
+      "ru": "Хотите что-нибудь ещё?"
+    }
   },
   {
     "title": "Выводы для руководства",
@@ -1341,6 +1721,10 @@
     "hint": "That вводит содержание вывода в форме предложения.",
     "icon": "🏁",
     "question": "What should the board remember?",
-    "focus": "explicit"
+    "focus": "explicit",
+    "example": {
+      "en": "The main lesson is that timing matters.",
+      "ru": "Главный урок в том, что важно правильно выбрать момент."
+    }
   }
 ]

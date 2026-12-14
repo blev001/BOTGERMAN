@@ -71,12 +71,12 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
  const sea=data.game.ocean!,id=sea.active,send=(action:Operation)=>apply({op:"ocean",action});
  const category=tab==="pets"?"pet":tab==="places"?"place":"skin",select=(key:string)=>setTab(key==="pet"?"pets":key==="place"?"places":"blankets");
  const [filter,setFilter]=useState(-1),[effect,react]=useState<CareAction>(),[trick,perform]=useState<Trick>(),[chat,talk]=useState(false);
- const [msg,note]=useState(""),[detail,show]=useState<{i:number;origin:string}>(),[pending,lock]=useState(false);
+ const [detail,show]=useState<{i:number;origin:string}>(),[pending,lock]=useState(false);
  const [ball,setBall]=useState<"ready"|"caught">();
  const [contact,touch]=useState(false);
  const [food,give]=useState<Food>();
  const careTimer=useRef<number>(0);
- useEffect(()=>{talk(false);show(undefined);note("")},[view]);
+ useEffect(()=>{talk(false);show(undefined)},[view]);
  useEffect(()=>()=>clearTimeout(careTimer.current),[]);
  const more=useRef<HTMLDialogElement>(null);
  const menu=useRef<HTMLDialogElement>(null),timer=useRef<number>(0);
@@ -142,7 +142,6 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
     if(!await send({op:"care",action,food})){setBall(undefined);return}
     if(action==="sleep")setSpeech(undefined);else say(careSpeech[action]);
     give(food);react(action);playCue(food?"feed":action==="sleep"?"sleep":"happy");
-    note(action==="checkup"?Object.entries(stats).map(([k,v])=>v+" "+needs[k as keyof typeof stats]+"%").join(" · "):food?feeds[food]+" · вкусно!":titles[action]+" ✓");
     clearTimeout(careTimer.current);careTimer.current=window.setTimeout(()=>{react(undefined);if(action==="play")setBall("caught")},2800);
    }finally{lock(false)}
  }
@@ -252,8 +251,7 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
    return <label key={k}><span className="care-meter-title">{v}<small>{value}%</small></span><meter min={0} max={100} data-severity={value<40?"critical":value<=60?"low":"good"} value={value}/></label>
  })}<div className="growth-chip">{stages[age]}</div></div>
  <div className="sea-acts care-buttons care-primary">{quick.map(actionButton)}</div>
- {data.careVisit?.ballPaused&&!effect&&<small className="ocean-feedback">Питомец соскучился. Сначала напои или погладь его.</small>}
- {msg&&effect&&<small className="ocean-feedback" role="status">{msg}</small>}
+ {data.careVisit?.ballPaused&&!effect&&!speech&&<small className="ocean-feedback">Питомец соскучился. Сначала напои или погладь его.</small>}
  <button className="talk-entry" aria-label="Поговорить по-английски" onClick={()=>talk(true)}><span aria-hidden="true">•••</span> Поговорить</button>
  <button className="yard-more" onClick={()=>more.current?.showModal()}>Ещё ▴</button>
  <dialog ref={more} className="yard-sheet" aria-label="Ещё действия" onClick={e=>{if(e.target===e.currentTarget)more.current?.close()}}>

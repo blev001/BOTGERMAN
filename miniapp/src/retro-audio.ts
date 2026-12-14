@@ -102,41 +102,52 @@ export function playCue(cue:Cue){
     if(cue==="feed"||cue==="happy")tone(audio,f*1.5,at+.048,.19,.021,"sine");
   });
 }
-function systemSpeech(text:string,slow:boolean,preferNativeVoice:boolean){
-  if(!("speechSynthesis" in window))return false;
+type SpeechLanguage="de"|"en";
+function systemSpeech(text:string,slow:boolean,preferNativeVoice:boolean,lang:SpeechLanguage){
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return false;
   const engine=window.speechSynthesis;
-  const voice=engine.getVoices().find(item=>item.lang.startsWith("de"));
+  const voice=engine.getVoices().find(item=>item.lang.startsWith(lang));
   if(preferNativeVoice&&!voice)return false;
   const sound=new SpeechSynthesisUtterance(text);
-  sound.lang="de-DE";sound.rate=slow?.7:.88;
+  sound.lang=lang==="en"?"en-US":"de-DE";sound.rate=slow?.7:.88;
   if(voice)sound.voice=voice;
   sound.onerror=event=>{
     if(event.error!=="canceled"&&event.error!=="interrupted")window.dispatchEvent(new Event("brezel-audio-error"));
   };
-  engine.cancel();engine.speak(sound);
+  engine.speak(sound);
   return true;
 }
-export function speakGerman(text:string,slow=false){
-  if(!text.trim())return;
+export function stopSpeech(){
+  window.speechSynthesis?.cancel();
   speechRequest?.abort();
   voice?.stop();
   voice=undefined;
+}
+export function speakGerman(text:string,slow=false){
+  speak(text,slow,"de");
+}
+export function speakEnglish(text:string,slow=false){
+  speak(text,slow,"en");
+}
+function speak(text:string,slow:boolean,lang:SpeechLanguage){
+  if(!text.trim())return;
+  stopSpeech();
   const initData=telegram()?.initData;
   if(!initData){
-    if(!systemSpeech(text,slow,false))window.dispatchEvent(new Event("brezel-audio-error"));
+    if(!systemSpeech(text,slow,false,lang))window.dispatchEvent(new Event("brezel-audio-error"));
     return;
   }
   primeAudio(true);
   const audio=context;
   if(!audio){
-    if(!systemSpeech(text,slow,false))window.dispatchEvent(new Event("brezel-audio-error"));
+    if(!systemSpeech(text,slow,false,lang))window.dispatchEvent(new Event("brezel-audio-error"));
     return;
   }
   const request=new AbortController();
   speechRequest=request;
   void fetch("/api/speech",{
     method:"POST",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},
-    body:JSON.stringify({text,slow}),signal:request.signal,
+    body:JSON.stringify({text,slow,lang}),signal:request.signal,
   }).then(response=>{
     if(!response.ok)throw Error("Speech unavailable");
     return response.arrayBuffer();
@@ -148,6 +159,6 @@ export function speakGerman(text:string,slow=false){
     source.onended=()=>{if(voice===source)voice=undefined;source.disconnect();};
     source.start();
   }).catch(()=>{
-    if(!request.signal.aborted&&!systemSpeech(text,slow,true))window.dispatchEvent(new Event("brezel-audio-error"));
+    if(!request.signal.aborted&&!systemSpeech(text,slow,true,lang))window.dispatchEvent(new Event("brezel-audio-error"));
   });
 }

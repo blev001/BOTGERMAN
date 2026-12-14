@@ -98,3 +98,10 @@
 :root[data-host-theme=dark] .phone-preview .reward-card :is(.breed-description,.showcase-arrows small,.collection-origin){color:var(--muted)}
 :root[data-host-theme=dark] .phone-preview .reward-card .soft-action{color:var(--ink);background:var(--paper-edge)}
 :root[data-host-theme=dark] .phone-preview .lesson-entry:disabled{opacity:1;color:var(--muted)}
+.phone-preview .english .ocean-guide{display:grid;gap:10px;line-height:1.45}
+.phone-preview .english .ocean-guide>div{background:var(--tile);border:1px solid var(--stroke);border-radius:16px;padding:12px}
+.phone-preview .english .ocean-guide b{font-size:18px}
+.phone-preview .english .ocean-guide mark{background:#ffdf88;color:#332047;border-radius:4px;padding:0 2px}
+.phone-preview .english .ocean-guide p{padding:0}
+.phone-preview .english .ocean-guide button{margin:8px 6px 0 0;padding:7px 10px}
+.phone-preview .english details .ocean-guide{padding:8px}

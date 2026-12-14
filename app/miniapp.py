@@ -830,11 +830,14 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             text = None
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= 350:
             return reply_error(400, "Не удалось прочитать реплику.")
+        lang = body.get("lang", "de")
+        if lang not in ("de", "en"):
+            return reply_error(400, "Выбери язык озвучки.")
         if speech_slots.locked():
             return reply_error(429, "Озвучка занята. Попробуй ещё раз.")
         try:
             async with speech_slots:
-                audio = await asyncio.wait_for(web_audio(text.strip(), body.get("slow") is True), timeout=9)
+                audio = await asyncio.wait_for(web_audio(text.strip(), body.get("slow") is True, lang), timeout=9)
         except Exception:
             return reply_error(503, "Озвучка временно недоступна.")
         if not audio:

@@ -286,7 +286,15 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
             valid = await self.client.post(path, headers=self.auth(1), json=payload)
             self.assertEqual(valid.content_type, "audio/mpeg")
             self.assertEqual(await valid.read(), b"ID3-speech")
-            synth.assert_awaited_once_with("Guten Morgen!", True)
+            synth.assert_awaited_once_with("Guten Morgen!", True, "de")
+            line = "We are fixing a login issue right now."
+            for slow in (False, True):
+                response = await self.client.post(path, headers=self.auth(1), json={"text": line, "lang": "en", "slow": slow})
+                self.assertEqual(await response.read(), b"ID3-speech")
+                synth.assert_awaited_with(line, slow, "en")
+            invalid = await self.client.post(path, headers=self.auth(1), json={"text": line, "lang": "xx"})
+            self.assertEqual(invalid.status, 400)
+            self.assertEqual(synth.await_count, 3)
 
     async def test_scene_persists_and_quota_is_shared(self):
         scene = "/api/horse-talk/bakery"
