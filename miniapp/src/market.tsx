@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {charmSymbol} from "./fish-charm";
 import worlds from "../../app/worlds.json";
 import {type Game,type Operation,type Snapshot,type Food,foodRewards} from "./game-client";
 import {playCue} from "./retro-audio";
@@ -22,7 +23,7 @@ export function Fish({id,age=6}:{id:number;age?:number}){
 }
 export function Charm({id}:{id:string}){
  const i=id.startsWith("solid")?20+Number(id.slice(5)):Number(id);
- return <span className="charm" style={{color:worlds.solids[i%10].color}}>{i<20?["🫧","⭐","👑","🪸","🌙","🐚","🪷","❄️","💧","🪼","🪢","⚓","☸️","☀️","🧭","🪐","🪶","❤️","🌟","🔱"][i]:"◉"}</span>;
+ return <span className="charm" style={{color:worlds.solids[i%10].color}}>{charmSymbol(i)}</span>;
 }
 export const feeds:Record<Food,string>={hay:"Хлопья",carrot:"Криль",apple:"Артемия",oats:"Планктон",brezel:"Морской брецель"};
 const costs={hay:4,carrot:8,apple:14,oats:24,brezel:36};

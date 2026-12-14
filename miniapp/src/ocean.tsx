@@ -53,7 +53,7 @@ function Tank({sea,effect,trick,food,children}:{sea:Sea;children?:ReactNode;food
  },[id,age,gem,depth,place]);
  return <div className="tank" data-effect={effect} data-routine={trick?tricks.indexOf(trick):undefined}>
   <Reef id={place}/>
-  {depth&&id!==null?<div ref={host} className="sea-gl"/>:<SwimActor id={id??0} age={age} skin={gem>=0?skin:undefined}/>}
+  {depth&&id!==null?<div ref={host} className="sea-gl"/>:<SwimActor id={id??0} age={age} gem={gem}/>}
   {Array.from({length:11},(_,n)=><i key={n} style={{left:n*9+"%",animationDelay:-.821*n+"s"}}/>)}
   {(effect||trick)&&<div aria-hidden="true" key={trick??effect} className="sea-effects">
     {effect&&<span>{effect==="feed"&&food?portions[food]:effect==="clean"?"🧹":effect==="pet"?"🖐️":effect==="groom"?"🪥":icons[effect]}</span>}

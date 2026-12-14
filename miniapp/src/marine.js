@@ -139,14 +139,59 @@ export function swimmer(id,age,gem=-1){
  }
  if(seal)oval("#191620",1.358,ey-.078,0,.074,.065,.09);
  if(is("mega"))for(let j=0;j<6;j++)mesh(body,new T.ConeGeometry(.049,.125,12),0xfffdee,.68+j*.05,-.135,.19-j*.018).rotation.z=PI;
- if(gem>=0){
+ if(gem===2||gem===19){
+   // Seat the circlet on the skull, above the eyes and clear of the dorsal fin.
+   const crown=new T.Group();
+   body.add(crown);
+   const u=.54,cx=length*u;
+   let top=h*depth(u);
+   if(is("whale"))top=Math.max(top,.41);
+   crown.position.set(cx,top-.009,0);
+   if(!head&&!is("whale"))crown.rotation.z=Math.atan(h*(depth(u+.01)-depth(u-.01))/(.02*length));
+   if(head)crown.position.set(.94,ey+.26,0);
+   if(is("siren"))crown.position.set(.27,1.19,0);
+   if(is("pony")){crown.position.set(1.34,ey-.04,0);crown.rotation.z=-PI/2}
+   const r=Math.min(.18,length*.21),gold=gem===2?0xffc241:0x75e6ef;
+   mesh(crown,new T.CylinderGeometry(r*1.08,r,.09,24),gold).position.y=.024;
+   for(let j=0;j<8;j++){
+     const a=j*PI/4,height=j%2?.105:.175;
+     mesh(crown,new T.ConeGeometry(r*.45,height,5),gold,r*cos(a),.052+height/2,r*sin(a));
+   }
+   for(const side of [-1,1])oval(0x146eb7,0,.065,side*r,.045,.054,.03,0,crown);
+ }else if(gem>=0){
    const col=catalog.solids[gem%10].color;
-   const band=torus(col,.39,0,0,h*.93,.046);
-   band.rotation.y=PI/2;band.scale.x=w/h;
+   // Follow the same cross-section as the tapered trunk, including the shell or whale forehead.
+   const u=is("shell")?.46:is("pony")?.39:is("nautilus")?-.24:is("siren")?-.18:.14;
+   const x=u*length,ry=h*depth(u),rz=w*depth(u);
+   const thickness=Math.min(.034,ry*.13,rz*.15);
+   function surface(angle){
+     const y=ry*sin(angle),z=rz*cos(angle);
+     let scale=1;
+     if(is("shell","whale")){
+       const [cx,cy,a,b,c]=is("shell")?[-.05,.14,.7+.29*m,.36+.2*m,.43+.15*m]:[.54,.07,.62,.34,.33];
+       const A=(y/b)**2+(z/c)**2,B=y*cy/(b*b),C=((x-cx)/a)**2+(cy/b)**2-1;
+       scale=Math.max(scale,(B+Math.sqrt(Math.max(0,B*B-A*C)))/A);
+     }
+     return new T.Vector3(x,y*scale,z*scale);
+   }
+   const path=new T.CatmullRomCurve3(Array.from({length:64},(_,i)=>surface(i*PI/32)),true);
+   mesh(body,new T.TubeGeometry(path,96,thickness,10,true),col);
    if(gem<20){
-     torus(0xffc550,.39,-h*.18,w*.96,.14,.026);
-     const stone=mesh(body,new T.OctahedronGeometry(.15,gem%3),col,.39,-h*.18,w);
-     stone.material.emissive.set(col).multiplyScalar(.24);
+     const radius=ray?.13:Math.min(.13,ry*.38,length*.16);
+     const tilt=is("siren")?-.24:is("nautilus")?.92:.48;
+     for(const angle of ray?[PI/2]:[tilt,PI-tilt]){
+       const point=surface(angle);
+       const tangent=surface(angle+.01).sub(surface(angle-.01));
+       const mount=new T.Group();
+       const normal=new T.Vector3(0,-tangent.z,tangent.y).normalize();
+       mount.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);
+       mount.position.copy(point).addScaledVector(normal,thickness);
+       body.add(mount);
+       mesh(mount,new T.TorusGeometry(radius,radius*.19,10,40),0xffc550);
+       const stone=mesh(mount,new T.OctahedronGeometry(radius*1.1,gem%3),col,0,0,radius*.12);
+       stone.scale.z=.54;
+       stone.material.emissive.set(col).multiplyScalar(.24);
+     }
    }
  }
  body.scale.setScalar(stage.size);
