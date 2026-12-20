@@ -26,6 +26,7 @@ function grade(goal:Goal){
 }
 export function rarity(tab:string,id:string|number){
   const n=Number(id);
+  if(tab==="pets"&&n===rewards.billionaire.id)return 4;
   if(tab==="pets"&&n>=67)return byCost(worlds.land[n-67].price/6);
   if(tab==="places"&&n>=59)return n===69?2:byCost((120+(n-59)*55)/6);
   if(tab==="blankets"&&String(id).startsWith("solid"))return byCost(worlds.solids[+String(id).slice(5)].price/6);

@@ -1,12 +1,33 @@
 """Course finals and learning calendar. State belongs to the individual world."""
+import json
+import re
+from pathlib import Path
 from datetime import date, datetime, timedelta
 from secrets import SystemRandom, token_hex
 
 from app.cards import normalize
 from app.course import LEVELS
-from app.miniapp_game import GameError
+from app.miniapp_game import GameError, credit_coins
 
 rng = SystemRandom()
+ENGLISH_FINALS = json.loads(Path(__file__).with_name("english_finals.json").read_text())
+
+
+def english_answer(text):
+    text = text.lower().replace("’", "'").replace("don't", "do not").replace("haven't", "have not")
+    return " ".join(re.findall(r"[a-z0-9']+", text))
+
+
+def final_question(attempt, level, bank, pos):
+    index = attempt["indices"][pos]
+    if attempt.get("format") != "cases":
+        return question(bank, index, pos % 4)
+    item = ENGLISH_FINALS[level][index]
+    options = item["options"]
+    if options:
+        return dict(kind="choice", prompt=item["prompt"], options=rng.sample(options, len(options))), item["answer"]
+    return dict(kind="gap", prompt=item["prompt"], line=item["line"]), item["answer"]
+
 
 
 def log_study(target, day, kind):
@@ -38,16 +59,18 @@ def yard_task(target, day, action):
         target["careDate"] = day
 
 
-def claim_daily(target, money, day, bonus):
+def credit_daily(target, game, day, bonus):
+    money = game["wallet"]
     row = target.get("history", {}).get(day, {})
     if not (row.get("lesson") or row.get("weekly") or row.get("final")) or any(
         target.get(key) != day for key in ("trickDate", "careDate")
     ):
-        raise GameError("Сначала выполни все три задания.")
+        return False
     if target.get("chestDate", "") >= day or day != money["day"]:
-        raise GameError("Сегодня награда уже получена.")
+        return False
     target["chestDate"] = day
-    money["coins"] += bonus
+    credit_coins(game, bonus)
+    return True
 
 
 def pairs(level, english):
@@ -95,11 +118,20 @@ def level_exam(game, progress, body, day, config, english):
     total = config["total"]
     if body["op"] == "startFinal":
         if "attempt" not in record:
-            # One random lesson per slice covers the whole course, including every week.
-            indices = [rng.randrange(i*len(bank)//total, (i+1)*len(bank)//total) for i in range(total)]
+            attempt = dict(id=token_hex(12), responses=[])
+            if ocean:
+                # Unversioned attempts keep their original bank and scoring, including answers already saved.
+                attempt["format"] = "cases"
+                indices = []
+                for choice in (True, False):
+                    pool = [i for i, item in enumerate(ENGLISH_FINALS[level]) if bool(item["options"]) == choice]
+                    indices.extend(rng.sample(pool, total // 2))
+            else:
+                indices = [rng.randrange(i*len(bank)//total, (i+1)*len(bank)//total) for i in range(total)]
             rng.shuffle(indices)
-            record["attempt"] = dict(id=token_hex(12), indices=indices, responses=[],
-                                     card=question(bank, indices[0], 0)[0])
+            attempt["indices"] = indices
+            attempt["card"] = final_question(attempt, level, bank, 0)[0]
+            record["attempt"] = attempt
         return
     attempt = record.get("attempt")
     if not attempt or attempt["id"] != body.get("id") or body.get("position") != len(attempt["responses"]):
@@ -110,18 +142,24 @@ def level_exam(game, progress, body, day, config, english):
     attempt["responses"].append(answer.strip())
     pos = len(attempt["responses"])
     if pos < total:
-        attempt["card"] = question(bank, attempt["indices"][pos], pos % 4)[0]
+        attempt["card"] = final_question(attempt, level, bank, pos)[0]
         return
     mistakes = []
     for i, index in enumerate(attempt["indices"]):
-        card, expected = question(bank, index, i % 4)
+        card, expected = final_question(attempt, level, bank, i)
         actual = attempt["responses"][i]
-        if normalize(actual) != normalize(expected):
-            mistakes.append(dict(prompt=card["prompt"], answer=actual, expected=expected, phrase=bank[index][0]))
+        cases = attempt.get("format") == "cases"
+        clean = english_answer if cases else normalize
+        if clean(actual) != clean(expected):
+            phrase = card.get("line", "").replace("___", expected) if cases else bank[index][0]
+            error = dict(prompt=card["prompt"], answer=actual, expected=expected, phrase=phrase)
+            if cases:
+                error["why"] = ENGLISH_FINALS[level][index]["why"]
+            mistakes.append(error)
     score = total - len(mistakes)
     passed = score >= config["pass"]
     award = config["bonuses"][rank] if passed and not record["paid"] else 0
-    game["wallet"]["coins"] += award
+    credit_coins(game, award)
     record.update(best=max(score, record["best"]), paid=record["paid"] or passed,
                   result=dict(score=score, award=award, mistakes=mistakes, day=day))
     del record["attempt"]

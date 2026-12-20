@@ -5,21 +5,27 @@ import type {Game,Snapshot,World} from "./game-client";
 
 export type Day=Partial<Record<"lesson"|"practice"|"weekly"|"final"|"archive",number>>;
 type Card={kind:"choice"|"order"|"gap";prompt:string;line?:string;options?:string[]};
-type Mistake={prompt:string;answer:string;expected:string;phrase:string};
+type Mistake={prompt:string;answer:string;expected:string;phrase:string;why?:string};
 export type Final={
  best:number;paid:boolean;
- attempt?:{id:string;indices:number[];responses:string[];card:Card};
+ attempt?:{format?:"cases";id:string;indices:number[];responses:string[];card:Card};
  result?:{day:string;score:number;award:number;mistakes:Mistake[]};
 };
 export type Learning={
  history?:Record<string,Day>;finals?:Record<string,Final>;careDate?:string;trickDate?:string;chestDate?:string;
 };
-export type LearningOp={op:"claimDaily";world:World}|{op:"startFinal";world:World;level:string}|
+export type LearningOp={op:"startFinal";world:World;level:string}|
  {op:"answerFinal";world:World;level:string;id:string;position:number;answer:string};
 export const courseLevels=(ocean:boolean)=>ocean?["B1","B2","C1"]:["A1","A2","B1"];
 export function tasks(target:Game,day:string){
  const row=target.history?.[day];
  return [!!(row?.lesson||row?.weekly||row?.final),target.careDate===day,target.trickDate===day];
+}
+export function creditDemoDaily({game}:Snapshot){
+ const target=game.world==="ocean"?game.ocean!:game,w=game.wallet!;
+ if((target.chestDate??"")>=w.day||!tasks(target,w.day).every(Boolean))return false;
+ target.chestDate=w.day;w.coins+=rules.daily;
+ return true;
 }
 export function logDemo(target:Game,day:string,kind:keyof Day){
  const row=(target.history??={})[day]??={};
@@ -27,7 +33,11 @@ export function logDemo(target:Game,day:string,kind:keyof Day){
 }
 declare const __BREZEL_PREVIEW__:boolean;
 declare function require(path:string):Record<string,{intro:{examples:{de:string;ru:string}[]}}>;
-function shuffle<T>(values:T[]){
+declare function require(path:"../../app/english_finals.json"):Record<string,{prompt:string;line:string;options:string[];answer:string;why:string}[]>;
+export function cleanEnglish(s:string){
+ return s.toLowerCase().replaceAll("’","'").replaceAll("don't","do not").replaceAll("haven't","have not").replace(/[^a-z0-9']+/g," ").trim();
+}
+export function shuffle<T>(values:T[]){
  for(let i=values.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1));
   [values[i],values[j]]=[values[j],values[i]];
@@ -36,16 +46,19 @@ function shuffle<T>(values:T[]){
 }
 export function demoLearning(state:Snapshot,op:LearningOp){
  const {game,study}=state,w=game.wallet!,ocean=op.world==="ocean",target=ocean?game.ocean!:game;
- if(op.op==="claimDaily"){
-  if(tasks(target,w.day).every(Boolean)&&target.chestDate!==w.day){target.chestDate=w.day;w.coins+=rules.daily}
-  return state;
- }
  const rank=courseLevels(ocean).indexOf(op.level);
  const preview=__BREZEL_PREVIEW__?require("./preview-lessons.json"):{};
  const bank=ocean?english.slice(rank*32,rank*32+32).map(c=>[c.line.replace("___",c.word),c.ru]):
    curriculum[rank].weeks.flatMap(w=>w.lessons.map(l=>{const c=preview[l.id].intro.examples[0];return [c.de,c.ru]}));
  if(ocean?!bank.every((_,i)=>game.ocean!.done.includes(rank*32+i)):study.levels[op.level]<bank.length)throw Error("Сначала закончи уровень.");
+ const record:Final=(target.finals??={})[op.level]??={best:0,paid:false};
+ const cases=__BREZEL_PREVIEW__&&ocean?require("../../app/english_finals.json")[op.level]:[];
+ const useCases=ocean&&(!record.attempt||record.attempt.format==="cases");
  function question(index:number,mode:number):[Card,string]{
+  if(useCases){
+   const {prompt,line,options,answer}=cases[index];
+   return [line?{kind:"gap",prompt,line}:{kind:"choice",prompt,options:shuffle([...options])},answer];
+  }
   const [phrase,ru]=bank[index],words=phrase.split(" ");
   if(mode===2&&words.length>1){
    shuffle(words);
@@ -61,10 +74,9 @@ export function demoLearning(state:Snapshot,op:LearningOp){
   const options=shuffle([...new Set(bank.map(p=>p[side]))].filter(v=>v!==answer)).slice(0,3);
   return [{kind:"choice",prompt:bank[index][1-side],options:shuffle([...options,answer])},answer];
  }
- const record:Final=(target.finals??={})[op.level]??={best:0,paid:false};
  if(op.op==="startFinal"){
-  const indices=shuffle(Array.from({length:rules.total},(_,i)=>Math.floor((i+Math.random())*bank.length/rules.total)));
-  record.attempt??={id:crypto.randomUUID(),indices,responses:[],card:question(indices[0],0)[0]};
+  const indices=useCases?shuffle([true,false].flatMap(choice=>shuffle(cases.flatMap((item,i)=>Boolean(item.options.length)===choice?[i]:[])).slice(0,rules.total/2))):shuffle(Array.from({length:rules.total},(_,i)=>Math.floor((i+Math.random())*bank.length/rules.total)));
+  record.attempt??={format:useCases?"cases":undefined,id:crypto.randomUUID(),indices,responses:[],card:question(indices[0],0)[0]};
   return state;
  }
  const a=record.attempt;
@@ -74,6 +86,7 @@ export function demoLearning(state:Snapshot,op:LearningOp){
  const clean=(s:string)=>s.toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[^\p{L}\p{N}]+/gu," ").trim();
  const mistakes=a.indices.flatMap((id,n)=>{
   const [{prompt},expected]=question(id,n%4),answer=a.responses[n];
+  if(useCases)return cleanEnglish(expected)===cleanEnglish(answer)?[]:[{prompt,expected,answer,phrase:cases[id].line.replace("___",expected),why:cases[id].why}];
   return clean(expected)===clean(answer)?[]:[{prompt,expected,answer,phrase:bank[id][0]}];
  });
  const score=rules.total-mistakes.length,award=score>=rules.pass&&!record.paid?rules.bonuses[rank]:0;

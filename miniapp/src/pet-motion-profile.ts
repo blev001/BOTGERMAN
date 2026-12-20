@@ -1,5 +1,6 @@
 const normal={tempo:1,stride:1,head:1,ears:1,tail:1,mane:1,travel:1};
 const profiles:Record<string,typeof normal>={
+  billionaire:{...normal,tempo:.96,head:.91,ears:1.04,stride:1.05,tail:1.12,mane:1.1},
   hairless:{...normal,mane:0,tail:.68,head:1.07},
   deer:{...normal,tempo:1.15,stride:1.05,head:.79,ears:1.17,tail:.53,travel:1.09},
   moose:{...normal,tempo:.83,stride:1.04,head:.59,ears:.89,tail:.43,travel:.82},

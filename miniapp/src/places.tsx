@@ -1,5 +1,6 @@
 import {usePet3D} from "./pet-mode";
 import worlds from "../../app/worlds.json";
+import patriarchs from "../art/patriarchs-evening.jpg";
 import earth from "../art/earth.jpg";
 
 import rewardCatalog from "../../app/reward_catalog.json";
@@ -178,6 +179,16 @@ export function YardLocation({place}:{place:Place}){
 
 export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:boolean}){
   const id=destinations.indexOf(place);
+  if(id===69){
+    if(thumbnail)return <span style={{position:"absolute",inset:0,background:"url("+patriarchs+") center 29% / cover"}}/>;
+    return <svg className="patriarchs" aria-hidden="true" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid slice">
+      <image href={patriarchs} width="1024" height="1536"/>
+      {[[158,136],[245,157],[325,165],[408,164],[487,152],[564,137],[639,124],[708,109],[776,92],[835,74],[894,55],[253,342],[207,696],[878,683]].map(([x,y],j)=>
+        <circle key={x} cx={x} cy={y} r={j>10?23:10} fill="#fff5c2" style={{animationDelay:-j*1.41+"s"}}/>)}
+      {[461,484,516,685,724,756,795,810,845].map((x,j)=>
+        <path key={x} d={`M${x} 522 l8 0 m-12 8 h15 m-11 13 h9 m-17 10 h18 m-8 9 h4`} stroke="#ffdc86" strokeWidth="3" strokeLinecap="round" style={{animationDelay:-j*.79+"s"}}/>)}
+    </svg>
+  }
   if(id>=59)return <span style={{position:"absolute",inset:0,overflow:"hidden",display:"block"}}><span style={{position:"absolute",inset:0,backgroundImage:"url("+earth+")",backgroundSize:"300% 400%",backgroundPosition:(id-59)%3*50+"% "+Math.floor((id-59)/3)*100/3+"%",transform:"scale(1.025)"}}/></span>;
   return <Illustration place={place} thumbnail={thumbnail}/>;
 }

@@ -1,6 +1,6 @@
 import {Badge,rarity,TierFilter} from "./rarity";
 import {useEffect,useRef,useState} from "react";
-import {collection,ordinaryPetCount,petEggRequirement,practiceStatus} from "./catalog";
+import {billionaire,collection,ordinaryPetCount,petEggRequirement,practiceStatus} from "./catalog";
 import {AtlasImage,EggVisual} from "./egg-visual";
 import type {Snapshot,useGame} from "./game-client";
 import {lifeIndex,stageName} from "./growth";
@@ -134,6 +134,7 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
             <span className="collection-image pet-image"><EggVisual index={id} opening={opening===id} eager/></span>
             <span className="tile-copy">
               <strong>{opening===id?"Скорлупа трещит…":won?eggName:"Открыть яйцо"}</strong><Badge level={rarity(tab,id)}/>
+              {id===billionaire.id&&<small>{eggName} · {petEggRequirement(id)}</small>}
               {won&&<small className="collection-origin"><b>Как получено</b><span>{wheelEggOrigin}</span></small>}
               {won&&opening!==id&&<small>Открыть яйцо ↗</small>}
             </span>
@@ -168,6 +169,7 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
             <span className="collection-image pet-image"><span className="secret-mark">?</span></span>
             <span className="tile-copy"><strong>{entry.special==="voxel-horse"?"Секретная лошадь":secret?"Секретный питомец":entry.name}</strong><Badge level={rarity(tab,id)}/>
               <small>{entry.special==="voxel-horse"?wheelUnlockHint:petEggRequirement(id)}</small>
+              {id===billionaire.id&&<small>{game.wallet?.lifetime??0} / {billionaire.target} BC · Покупки не уменьшают прогресс</small>}
               {id<ordinaryPetCount&&<small>{wheelUnlockHint}</small>}
             </span>
           </article>;

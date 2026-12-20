@@ -1,8 +1,8 @@
-import {demoLearning,logDemo,type Learning,type LearningOp} from "./learning";
+import {creditDemoDaily,demoLearning,logDemo,type Learning,type LearningOp} from "./learning";
 import worlds from "../../app/worlds.json";
 import {useCallback, useEffect, useRef, useState} from "react";
 import yardActivities from "../../app/yard_activities.json";
-import {lessonGate,ordinaryEggGoal,ordinaryPetCount,practiceMet,rareGoals,type PracticeCounts,type PracticeMode} from "./catalog";
+import {billionaire,lessonGate,ordinaryEggGoal,ordinaryPetCount,practiceMet,rareGoals,type PracticeCounts,type PracticeMode} from "./catalog";
 import {masteredCount,awardDemoBlankets} from "./blankets";
 import {placeUnlocked} from "./places";
 import {telegram} from "./telegram-host";
@@ -27,7 +27,7 @@ export type Dropping = {id:number;x:number;y:number};
 export type Needs = {satiety:number;mood:number;hydration:number;hygiene:number;energy:number;at:number;sleepUntil:number};
 export type StudyProgress = {completed:number;total:number;levels:Record<string,number>;level:string;exams:number;perfectExams:number;due:number;streak:number;bestStreak?:number;completedIds?:string[];passedWeeks?:Record<string,number[]>;dailyComplete?:boolean;dailyReviewDone?:boolean;practice?:PracticeCounts};
 export type World="land"|"ocean";
-export type Wallet={coins:number;earned:number;day:string;seq:number;credits:string[]};
+export type Wallet={coins:number;lifetime?:number;earned:number;day:string;seq:number;credits:string[]};
 export type Sea=Game&{dailyDay?:string;bookmarks?:number[];reviews?:Record<number,{level:number;due:string}>;errors?:number[];meetings?:number[];done:number[];exams:number[];practice:Record<string,number>;yard?:Yard|null;tickets:number};
 export type Game = Learning & {
   world?:World;wallet?:Wallet;tickets?:number;purchases?:number[];ocean?:Sea;
@@ -51,7 +51,7 @@ export function trickSequence(trick:Trick,sessions:number){
 export type YardRequest="drink"|"groom"|"pet"|"feed";
 export type Yard={request:YardRequest;requestDone:boolean;favorite:Treat|null;tricks:Record<Trick,{sessions:number;trainedToday:boolean}>};
 type DemoYard={day:string;request:YardRequest;requestDone:boolean;favorite?:Treat;tricks:Partial<Record<Trick,{sessions:number;day:string}>>};
-export type Snapshot = {game:Game;careVisit?:CareVisit;yard?:Yard|null;study:StudyProgress;notifications:boolean;serverTime:number;nightStartsAt?:number;nightEndsAt?:number;wheel?:Wheel};
+export type Snapshot = {paidDaily?:boolean;game:Game;careVisit?:CareVisit;yard?:Yard|null;study:StudyProgress;notifications:boolean;serverTime:number;nightStartsAt?:number;nightEndsAt?:number;wheel?:Wheel};
 export type Operation = LearningOp
   | {op:"world";world:World}
   | {op:"buy";world:World;sku:string;price:number;seq:number}
@@ -113,7 +113,7 @@ function demoRead():Snapshot {
   return demoInitial();
 }
 function demoSave(state:Snapshot) {
-  try {if(location.hash!=="#motion")localStorage.setItem(storageKey,JSON.stringify(state));}
+  try {if(location.hash!=="#motion")localStorage.setItem(storageKey,JSON.stringify({...state,paidDaily:undefined}));}
   catch { /* preview can run without storage */ }
 }
 export function goalCounts(game:Game,study:StudyProgress) {
@@ -147,6 +147,7 @@ function demoRewards(state:Snapshot) {
   const {game,study}=state;
   const today=todayKey();
   game.wallet??={coins:location.hash==="#motion"?400:0,day:today,earned:0,seq:0,credits:[]};
+  game.wallet.lifetime??=game.wallet.coins;
   if(game.wallet.day!==today)Object.assign(game.wallet,{day:today,earned:0,credits:[]});
   if(game.active!==null)game.careDay??=today;
   updateDemoWheel(state,today);
@@ -172,7 +173,7 @@ function demoRewards(state:Snapshot) {
       .filter(prize=>prize.kind==="horse"||prize.kind==="secretHorse").map(prize=>prize.item));
     const starters=Array.from({length:ordinaryPetCount},(_,id)=>id).filter(id=>!won.has(id));
     const starter=game.eggs.find(id=>starters.includes(id))??starters[Math.floor(Math.random()*starters.length)];
-    game.eggs=[starter,...game.eggs.filter(id=>won.has(id))];
+    game.eggs=[starter,...game.eggs.filter(id=>won.has(id)||id===billionaire.id)];
     game.location=0;
     return;
   }
@@ -201,7 +202,7 @@ function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
   state.serverTime=time();
   const {game,study}=state;
   if(!water)demoRewards(state);
-  if(op.op==="startFinal"||op.op==="answerFinal"||op.op==="claimDaily")return demoLearning(state,op);
+  if(op.op==="startFinal"||op.op==="answerFinal")return demoLearning(state,op);
   if(op.op==="world"){
     game.world=op.world;
     if(op.world==="ocean"&&!game.ocean){
@@ -349,6 +350,12 @@ export function useGame() {
   const current=useRef(data);
   const queue=useRef<Promise<unknown>>(Promise.resolve());
   const replace=useCallback((next:Snapshot)=>{
+    if(!live){
+      next.paidDaily=creditDemoDaily(next);
+      const game=next.game,w=game.wallet!,old=current.current?.game.wallet;
+      w.lifetime=(old?.lifetime??old?.coins??0)+Math.max(0,w.coins-(old?.coins??0));
+      if(w.lifetime>=billionaire.target&&![...game.owned,...game.eggs].includes(billionaire.id))game.eggs.push(billionaire.id);
+    }
     current.current=next;setData(next);if(!live)demoSave(next);
     return next;
   },[live]);

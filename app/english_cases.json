@@ -1,0 +1,1550 @@
+[
+  {
+    "scene": "I normally look after billing. Since Maya broke her arm, I've been helping with returns. She'll take them back next week.",
+    "inference": "Returns are a temporary duty.",
+    "others": [
+      "Billing is Maya's usual job.",
+      "The speaker is leaving billing for good."
+    ],
+    "reason": "Normally описывает обычную работу. Take them back означает, что Майя снова займётся возвратами.",
+    "line": "I usually handle support, but I ___ for Jo this week.",
+    "key": "am covering",
+    "also": [],
+    "cue": "cover · временно замещаю",
+    "why": "Сравни I cover for Jo on Fridays и I'm covering for Jo this Friday. В первом случае это твоя обязанность каждую пятницу, во втором речь об одной замене.",
+    "task": "Представься новому коллеге. Объясни, чем обычно занимаешься и кого временно заменяешь.",
+    "model": "I normally handle billing, but I'm looking after returns until Maya gets back."
+  },
+  {
+    "scene": "We found a way to let people sign in on the web. The mobile team is still trying to find out why the app closes.",
+    "inference": "There is a workaround for web users.",
+    "others": [
+      "The mobile fix is ready to test.",
+      "No one can sign in anywhere."
+    ],
+    "reason": "Still trying означает, что причина пока неизвестна. Временный способ войти через сайт не решает проблему в приложении.",
+    "line": "The app still crashes even though we ___ it twice so far.",
+    "key": "have restarted",
+    "also": [],
+    "cue": "restart · уже дважды перезапустили",
+    "why": "So far связывает две законченные попытки с текущей проблемой. Для процесса без результата подошло бы we're restarting it now.",
+    "task": "Объясни пользователю, как войти сейчас и что ещё выясняет команда.",
+    "model": "You can sign in on the web while we investigate the crash on mobile."
+  },
+  {
+    "scene": "I sent the draft before lunch. Then Ben spotted an error, so I asked the client to ignore it. The new version is still on my desk.",
+    "inference": "The client has only the incorrect version.",
+    "others": [
+      "Ben corrected the file before it was sent.",
+      "The client has both versions."
+    ],
+    "reason": "Ignore it относится к уже отправленному черновику. Still on my desk говорит, что новая версия пока у автора.",
+    "line": "By the time Ben called, I ___ the draft.",
+    "key": "had sent",
+    "also": [],
+    "cue": "send · Past Perfect, полная форма",
+    "why": "Мысленно остановись на звонке Бена. Отправка произошла ещё раньше, поэтому had sent. I sent it when he called меняет порядок событий.",
+    "task": "Извинись за ошибку, попроси не использовать черновик и пообещай прислать замену.",
+    "model": "I'm sorry about the error. Please ignore the draft and I'll send a corrected copy today."
+  },
+  {
+    "scene": "The build passed our checks on Friday. We've since changed the payment screen, so I wouldn't send it to customers just yet.",
+    "inference": "The latest change still needs checking.",
+    "others": [
+      "Friday's tests failed on the payment screen.",
+      "Customers have already tested the change."
+    ],
+    "reason": "Since здесь значит «с тех пор». В пятницу проверили другую версию, поэтому вывод о готовности устарел.",
+    "line": "We ___ the new screen yet.",
+    "key": "haven't tested",
+    "also": [
+      "have not tested"
+    ],
+    "cue": "test · ещё не проверили",
+    "why": "Yet в конце отрицания оставляет дело открытым. We didn't test it on Friday говорит только о пятнице и ничего не сообщает о сегодняшнем результате.",
+    "task": "Скажи, что прошло проверку, что изменилось и почему стоит подождать.",
+    "model": "Friday's build passed, but we need to test the new screen before we release it."
+  },
+  {
+    "scene": "The invite still says nine London time. I asked for ten, but nobody has replied. My train gets in at half past nine.",
+    "inference": "The later start has not been confirmed.",
+    "others": [
+      "The meeting now starts at ten.",
+      "The train arrives before the listed start."
+    ],
+    "reason": "I asked for ten — просьба. Пока на неё не ответили, в силе время из приглашения.",
+    "line": "Could you check what time the call ___ tomorrow?",
+    "key": "starts",
+    "also": [],
+    "cue": "start · по расписанию",
+    "why": "В прямом вопросе скажешь What time does it start? После Could you check уже идёт обычный порядок слов. Окончание -s возвращается к starts.",
+    "task": "Уточни, перенесли ли встречу, и объясни, почему не успеешь к девяти.",
+    "model": "Could you confirm whether we've moved the call to ten? My train arrives at nine thirty."
+  },
+  {
+    "scene": "I can see the totals, but I can't tell how you got them. Could we look at the sheet together after the call?",
+    "inference": "The speaker wants to understand the calculation.",
+    "others": [
+      "The speaker cannot see any figures.",
+      "The speaker wants the totals changed now."
+    ],
+    "reason": "Can't tell how означает «не могу понять, как». Числа видны, вопрос в способе расчёта.",
+    "line": "Would you mind ___ me how you worked that out?",
+    "key": "showing",
+    "also": [],
+    "cue": "show · показать",
+    "why": "После mind действие называют формой на -ing. Сравни Could you show me? и Would you mind showing me? Смысл просьбы один.",
+    "task": "Попроси коллегу после звонка показать таблицу и объяснить расчёт.",
+    "model": "Could you share the sheet after the call and walk me through the calculation?"
+  },
+  {
+    "scene": "Your picture froze just as you gave us the new date. The sound came back in time for the bit about costs.",
+    "inference": "The revised date needs repeating.",
+    "others": [
+      "The cost figures were inaudible.",
+      "The speaker heard the entire update."
+    ],
+    "reason": "Just as указывает на момент сбоя. In time for означает, что к разговору о расходах звук уже вернулся.",
+    "line": "I lost the sound while you ___ the change.",
+    "key": "were explaining",
+    "also": [],
+    "cue": "explain · в тот момент объясняли",
+    "why": "Were explaining рисует фон, а lost отмечает событие внутри него. Так собеседник понимает, с какого места повторить.",
+    "task": "Укажи, какую часть пропустил и какую услышал, попроси повторить только дату.",
+    "model": "I heard the part about costs, but I missed the new date. Could you repeat it?"
+  },
+  {
+    "scene": "I'm free any time after two on Tuesday except from three to four. On Wednesday I have to leave by noon.",
+    "inference": "Tuesday at half past four works.",
+    "others": [
+      "Tuesday at half past three works.",
+      "Wednesday at half past twelve works."
+    ],
+    "reason": "Except вырезает час из свободного времени. Leave by noon означает уйти не позднее двенадцати.",
+    "line": "How about ___ at four thirty instead?",
+    "key": "meeting",
+    "also": [],
+    "cue": "meet · предложи встретиться",
+    "why": "How about вводит вариант для обсуждения. После about можно поставить время или действие на -ing. Для Let's meet нужен глагол без окончания.",
+    "task": "Предложи подходящее время во вторник и попроси подтвердить его.",
+    "model": "Would half past four on Tuesday work for you? I can send an invite once you confirm."
+  },
+  {
+    "scene": "The supplier can't make Thursday morning. They offered the same time on Friday or an hour later on Thursday. Our office is closed on Friday.",
+    "inference": "A later slot on Thursday suits both sides.",
+    "others": [
+      "Friday morning is the only option.",
+      "The supplier asked for an earlier start."
+    ],
+    "reason": "The same time сохраняет часы, an hour later меняет их. Пятница отпадает из-за закрытого офиса.",
+    "line": "Could we ___ the call back by an hour?",
+    "key": "push",
+    "also": [],
+    "cue": "push · сдвинуть на час позже",
+    "why": "Push back сдвигает встречу на более позднее время. Bring forward — на более раннее. Назови новый час, чтобы никто не перепутал.",
+    "task": "Перенеси встречу с десяти на одиннадцать в четверг и объясни, почему пятница не подходит.",
+    "model": "Could we move Thursday's call from ten to eleven? Our office is closed on Friday."
+  },
+  {
+    "scene": "We've booked the release window for Friday, but the client hasn't signed off yet. If we miss that slot, the next one is on Monday.",
+    "inference": "Friday is planned but still depends on approval.",
+    "others": [
+      "The client has confirmed Friday.",
+      "The team has already moved the release to Monday."
+    ],
+    "reason": "Book a window значит зарезервировать время. Sign off — официально одобрить. Одно не гарантирует другого.",
+    "line": "We're going to launch on Friday if the client ___ the build.",
+    "key": "approves",
+    "also": [],
+    "cue": "approve · если одобрит",
+    "why": "Даже когда речь о будущем, в обычном условии после if достаточно Present Simple. План уже выражен в we're going to launch.",
+    "task": "Опиши основной план, условие запуска и запасной день.",
+    "model": "We're aiming for Friday if the client approves the build. Otherwise we'll wait until Monday."
+  },
+  {
+    "scene": "A single failed payment is no reason to panic. If three fail in a row, though, switch back to the old version and call me.",
+    "inference": "Three consecutive failures trigger a rollback.",
+    "others": [
+      "Any three failures in a day trigger a rollback.",
+      "The first failed payment triggers a rollback."
+    ],
+    "reason": "In a row значит «подряд». Успешный платёж между ошибками прерывает серию.",
+    "line": "If the error comes back, we ___ to the backup.",
+    "key": "will switch",
+    "also": [],
+    "cue": "switch · переключимся, полная форма",
+    "why": "После if описываешь условие в настоящем времени. Во второй части will switch показывает, что команда сделает при таком условии.",
+    "task": "Повтори точное условие отката и оба действия после него.",
+    "model": "If three payments fail in a row, I'll switch back to the old version and call you."
+  },
+  {
+    "scene": "I need your comments by noon so I can finish the report by two. You can still edit the shared file until five, but I'll have sent the report by then.",
+    "inference": "Late edits may miss the report.",
+    "others": [
+      "Feedback is due at five.",
+      "The report will be written after five."
+    ],
+    "reason": "До пяти открыт файл. Для попадания в отчёт важен другой срок — by noon.",
+    "line": "Please send your notes ___ ten. I'll be online until eleven.",
+    "key": "by",
+    "also": [],
+    "cue": "предлог · не позднее десяти",
+    "why": "Отправка происходит в конкретный момент, поэтому send by ten. Присутствие длится, поэтому stay online until eleven.",
+    "task": "Попроси дать комментарии к полудню и объясни, почему правки в пять опоздают.",
+    "model": "Please send feedback by noon because I'll send the report before the file closes at five."
+  },
+  {
+    "scene": "I joined the company two years ago. I only moved to support in May, and I've been on nights since last Monday.",
+    "inference": "The night shifts are the most recent change.",
+    "others": [
+      "The speaker has worked in support for two years.",
+      "The speaker joined the company in May."
+    ],
+    "reason": "Здесь три разные точки отсчёта. Since last Monday относится только к ночным сменам.",
+    "line": "I ___ here since May and I still enjoy it.",
+    "key": "have worked",
+    "also": [],
+    "cue": "work · Present Perfect Simple, полная форма",
+    "why": "Since May задаёт начало периода, который продолжается сейчас. I worked here in May оставляет открытым вопрос, работаешь ли ты здесь до сих пор.",
+    "task": "Расскажи о стаже в компании и уточни, когда перешёл в поддержку и на ночные смены.",
+    "model": "I joined two years ago, moved to support in May and started working nights last Monday."
+  },
+  {
+    "scene": "The server was up all night. The test stopped because the disk was full. Restarting the server made no difference.",
+    "inference": "There was no space left on the disk.",
+    "others": [
+      "The server was offline all night.",
+      "A restart solved the problem."
+    ],
+    "reason": "Up о сервере значит «работает». Made no difference исключает перезапуск как решение.",
+    "line": "The test stopped ___ a lack of space.",
+    "key": "because of",
+    "also": [],
+    "cue": "because · перед существительным",
+    "why": "После because of можно назвать причину существительным. Перед целым предложением с подлежащим нужен because, как в because the disk was full.",
+    "task": "Объясни настоящую причину остановки и предложи следующий шаг.",
+    "model": "The test stopped because the disk was full. Let's free up some space and try again."
+  },
+  {
+    "scene": "Support approved my request yesterday. I still haven't received the link, though, so I can't start the import.",
+    "inference": "The missing link is holding up the import.",
+    "others": [
+      "Support has yet to approve the request.",
+      "The import started yesterday."
+    ],
+    "reason": "Though в конце реплики передаёт «однако». Заявку уже одобрили, но воспользоваться доступом пока нельзя.",
+    "line": "We've been waiting ___ the link since yesterday.",
+    "key": "for",
+    "also": [],
+    "cue": "предлог после waiting",
+    "why": "Wait for называет то, чего ждёшь. Since указывает, с какого момента ждёшь. Оба предлога здесь нужны по разным причинам.",
+    "task": "Сообщи об одобрении, назови препятствие и попроси прислать ссылку повторно.",
+    "model": "My request was approved yesterday, but I can't start the import. Could you resend the link?"
+  },
+  {
+    "scene": "I can open the dashboard and read the figures. The export button is grey, even after I sign in again.",
+    "inference": "The speaker can view data but cannot export it.",
+    "others": [
+      "The speaker has forgotten the password.",
+      "The figures are missing from the dashboard."
+    ],
+    "reason": "Grey описывает неактивную кнопку. Вход работает, а вот причину недоступной выгрузки ещё нужно проверить.",
+    "line": "I can view the files, but I'm not ___ download them.",
+    "key": "allowed to",
+    "also": [],
+    "cue": "allow · нет разрешения",
+    "why": "Can't может означать и сбой, и запрет. Если точно знаешь, что дело в правах, be allowed to прямо говорит о разрешении.",
+    "task": "Опиши, что работает и что нет, затем попроси проверить права на выгрузку.",
+    "model": "I can see the figures, but the export button is grey. Could you check my permissions?"
+  },
+  {
+    "scene": "Of the ten tickets we opened, six are closed and two are waiting for review. Nobody has started the rest.",
+    "inference": "Two tickets are untouched.",
+    "others": [
+      "Four tickets are waiting for review.",
+      "Eight tickets are closed."
+    ],
+    "reason": "Waiting for review значит, что работа уже сделана и ждёт проверки. Из четырёх открытых задач только две ещё не начинали.",
+    "line": "How many tickets ___ to review?",
+    "key": "are left",
+    "also": [],
+    "cue": "leave · осталось, два слова",
+    "why": "Left здесь значит «оставшиеся». Сравни How much work is left? и How many tickets are left? Число глагола зависит от того, что считаем.",
+    "task": "Передай статус всех десяти задач, разделив их на три группы.",
+    "model": "We've closed six tickets, two are waiting for review and two haven't been started yet."
+  },
+  {
+    "scene": "The change itself takes an hour. Allow another two for testing, unless Lee can run the tests while I work.",
+    "inference": "Three hours is the estimate if we work in sequence.",
+    "others": [
+      "Testing is included in the first hour.",
+      "Lee has agreed to run the tests in parallel."
+    ],
+    "reason": "Allow another two значит «заложи ещё два часа». Unless вводит исключение, которое пока не подтверждено.",
+    "line": "How ___ will it take if we test separately?",
+    "key": "much longer",
+    "also": [],
+    "cue": "much + long · насколько дольше",
+    "why": "How long спрашивает обо всей длительности. How much longer просит назвать разницу между вариантами.",
+    "task": "Дай оценку с учётом тестов и объясни, когда работа может занять меньше времени.",
+    "model": "Allow three hours in total. We might finish sooner if Lee can test in parallel."
+  },
+  {
+    "scene": "The new tool costs twice as much but makes fewer mistakes. Both tools take about a minute per file.",
+    "inference": "The extra cost buys accuracy rather than speed.",
+    "others": [
+      "The new tool processes files twice as fast.",
+      "Both tools make about the same number of errors."
+    ],
+    "reason": "Twice as much относится к цене. Fewer mistakes указывает на точность, а время одинаковое.",
+    "line": "The old tool isn't ___ the new one.",
+    "key": "as accurate as",
+    "also": [
+      "so accurate as"
+    ],
+    "cue": "accurate · сравни точность через as",
+    "why": "В рамку as … as ставим обычное прилагательное. Для сравнения с than понадобилось бы less accurate.",
+    "task": "Сравни цену, скорость и точность инструментов, затем порекомендуй один из них.",
+    "model": "Both tools are equally fast. I'd pay twice as much for the new one because it makes fewer mistakes."
+  },
+  {
+    "scene": "Only two customers reported the payment bug, but neither can place an order. Fifty people noticed the spelling mistake on the home page.",
+    "inference": "The less common issue stops sales.",
+    "others": [
+      "The spelling mistake prevents orders.",
+      "Most reports are about failed payments."
+    ],
+    "reason": "Neither относится к двум покупателям и исключает обоих. Число жалоб и тяжесть последствий здесь расходятся.",
+    "line": "This is ___ problem we've seen today.",
+    "key": "the most serious",
+    "also": [],
+    "cue": "serious · самая серьёзная",
+    "why": "Сравни more serious than the typo и the most serious problem today. Во втором случае выбираем одну проблему из всей группы.",
+    "task": "Назови приоритет и обоснуй его, несмотря на меньшее число жалоб.",
+    "model": "I'd fix payments first. Fewer people reported the bug, but they can't place orders."
+  },
+  {
+    "scene": "Sam wrote the first draft. Priya will check the figures, but I'm the one who has to send the final version to the client.",
+    "inference": "The speaker is responsible for sending the final file.",
+    "others": [
+      "Priya will send the final file.",
+      "Sam will check the figures."
+    ],
+    "reason": "I'm the one who выделяет конкретного человека. Написать, проверить и отправить поручено разным людям.",
+    "line": "Who ___ sending the final copy?",
+    "key": "is responsible for",
+    "also": [],
+    "cue": "responsible · кто отвечает за",
+    "why": "Responsible требует for. После предлога действие принимает форму sending. В ответе можно назвать только имя и роль.",
+    "task": "Распредели роли между Сэмом, Прией и собой в коротком сообщении.",
+    "model": "Sam wrote the draft and Priya will check the figures. I'll send the final copy to the client."
+  },
+  {
+    "scene": "You don't have to join the call if you're on leave. You mustn't share the recording outside the team, even with a client.",
+    "inference": "Attendance is optional for people on leave.",
+    "others": [
+      "People on leave are forbidden to join.",
+      "Clients may receive the recording on request."
+    ],
+    "reason": "Don't have to даёт выбор. Mustn't запрещает действие. Подмена одного другим полностью меняет правило.",
+    "line": "You ___ attend if you're away, but you're welcome to join.",
+    "key": "don't have to",
+    "also": [
+      "do not have to"
+    ],
+    "cue": "have to · нет обязанности",
+    "why": "Подсказка you're welcome to join оставляет возможность прийти. You mustn't attend закрыло бы эту возможность.",
+    "task": "Объясни коллеге в отпуске, можно ли подключиться и кому нельзя пересылать запись.",
+    "model": "You don't have to join while you're on leave, but please keep the recording within the team."
+  },
+  {
+    "scene": "I'd check the logs before reinstalling anything. We lost the error messages the last time we did it the other way round.",
+    "inference": "Reinstalling first could remove useful clues.",
+    "others": [
+      "The logs have already been checked.",
+      "The speaker recommends reinstalling immediately."
+    ],
+    "reason": "The other way round значит «в обратном порядке». В прошлый раз сначала переустановили программу и потеряли сообщения.",
+    "line": "If I ___ you, I'd save a copy first.",
+    "key": "were",
+    "also": [],
+    "cue": "be · стандартная форма совета If I … you",
+    "why": "В обороте If I were you мысленно ставишь себя на чужое место. Дальше I'd означает I would и вводит совет.",
+    "task": "Дай совет о порядке действий и объясни, что случилось в прошлый раз.",
+    "model": "I'd save the logs before reinstalling anything because we lost the error messages last time."
+  },
+  {
+    "scene": "Thanks for the lunch invite. I've already eaten, but I could join you for coffee once I've sent this file.",
+    "inference": "The speaker is available for coffee later.",
+    "others": [
+      "The speaker wants lunch before sending the file.",
+      "The speaker has turned down both offers."
+    ],
+    "reason": "But открывает встречное предложение. Once I've sent обозначает условие, после которого можно встретиться.",
+    "line": "Would you like ___ us after lunch?",
+    "key": "to join",
+    "also": [],
+    "cue": "join · пригласи присоединиться",
+    "why": "После would you like можно назвать предмет или действие с to. Сравни Would you like coffee? и Would you like to join us?",
+    "task": "Вежливо откажись от обеда, назови причину и предложи кофе после отправки файла.",
+    "model": "Thanks, I've already had lunch. How about coffee once I've sent this file?"
+  },
+  {
+    "scene": "Traffic hasn't moved for twenty minutes. I can join by phone at nine, but I won't be at my desk until half past.",
+    "inference": "The speaker can join before reaching the office.",
+    "others": [
+      "The call must start at half past.",
+      "The speaker will be at the desk by nine."
+    ],
+    "reason": "Won't be there until означает «буду там только к». Готовность говорить по телефону и время приезда различаются.",
+    "line": "I ___ in traffic for twenty minutes.",
+    "key": "have been stuck",
+    "also": [],
+    "cue": "be stuck · всё ещё стою, полная форма",
+    "why": "Ты всё ещё в пробке. Отсчитай двадцать минут назад и соедини этот момент с настоящим через have been.",
+    "task": "Предупреди об опоздании, предложи подключиться по телефону и назови время приезда.",
+    "model": "I'm stuck in traffic. I can dial in at nine and should be at my desk by nine thirty."
+  },
+  {
+    "scene": "I booked two nights from Tuesday. The hotel says I can cancel for free until Monday evening, but changing the dates costs extra.",
+    "inference": "Leaving on Thursday fits the booking.",
+    "others": [
+      "Moving the stay is free until Monday.",
+      "The booking starts on Monday evening."
+    ],
+    "reason": "From Tuesday задаёт первую ночь. Бесплатная отмена относится к cancel, а перенос дат — отдельная услуга.",
+    "line": "I booked a room ___ two nights, starting on Tuesday.",
+    "key": "for",
+    "also": [],
+    "cue": "предлог длительности",
+    "why": "For two nights отвечает на вопрос «на сколько?». From Tuesday отвечает на вопрос «с какого дня?».",
+    "task": "Подтверди дни заезда и выезда и переспроси, сколько стоит перенос.",
+    "model": "I'm arriving on Tuesday and leaving on Thursday. How much would it cost to change the dates?"
+  },
+  {
+    "scene": "Sorry, did you say fifteen or fifty? The line went quiet just as you gave the number. I heard the rest of the address.",
+    "inference": "Only the house number needs checking.",
+    "others": [
+      "The street name is unclear.",
+      "The speaker wants the entire address again."
+    ],
+    "reason": "The rest означает «остальная часть». Чтобы не просить повторить всё, назови два варианта и попроси продиктовать цифры отдельно.",
+    "line": "Could you tell me what the house number ___?",
+    "key": "is",
+    "also": [],
+    "cue": "be · косвенный вопрос",
+    "why": "Прямой вопрос звучит What is the house number? После Could you tell me поставь подлежащее перед is.",
+    "task": "Уточни, было ли это 15 или 50, и попроси произнести номер по одной цифре.",
+    "model": "Was that fifteen or fifty? Could you say the number one digit at a time?"
+  },
+  {
+    "scene": "The search box works, but the prices on this screen are just examples. Please don't use them to prepare a quote.",
+    "inference": "The demo shows real search with sample prices.",
+    "others": [
+      "The prices are ready for a customer quote.",
+      "Search is the only feature that does not work."
+    ],
+    "reason": "Just examples ограничивает достоверность данных. Рабочий поиск не делает цены настоящими.",
+    "line": "Let me ___ the search works.",
+    "key": "show you how",
+    "also": [],
+    "cue": "show · показать вам, как",
+    "why": "В let me show глагол идёт без to. После how порядок слов обычный, как в the search works.",
+    "task": "Начни демонстрацию поиска и предупреди, почему нельзя брать цены для расчёта.",
+    "model": "Let me show you how search works. These prices are only examples, so please don't use them for a quote."
+  },
+  {
+    "scene": "The fault was fixed at eight, but orders placed before then are still missing. We're restoring them from a backup now.",
+    "inference": "Recovery is still in progress.",
+    "others": [
+      "All missing orders are back.",
+      "Orders placed after eight were lost."
+    ],
+    "reason": "Was fixed говорит о завершённом ремонте. We're restoring описывает отдельную работу, которая продолжается.",
+    "line": "The missing orders ___ right now.",
+    "key": "are being restored",
+    "also": [
+      "are currently being restored"
+    ],
+    "cue": "restore · пассив, процесс сейчас",
+    "why": "Заказы сами ничего не восстанавливают. Are being restored оставляет их в начале фразы и показывает, что работа идёт.",
+    "task": "Сообщи время устранения сбоя и уточни, какие данные ещё восстанавливаются.",
+    "model": "The fault was fixed at eight. We're still restoring orders placed before then."
+  },
+  {
+    "scene": "I'll send the minutes as soon as Jo checks the names. If I haven't heard from her by four, I'll send a draft instead.",
+    "inference": "A draft may go out without Jo's reply.",
+    "others": [
+      "The final notes are guaranteed by four.",
+      "Nothing will be sent until Jo replies."
+    ],
+    "reason": "Instead вводит запасной вариант. К четырём меняется тип документа, который отправят при отсутствии ответа.",
+    "line": "I'll send the notes as soon as Jo ___ the names.",
+    "key": "checks",
+    "also": [],
+    "cue": "check · как только проверит",
+    "why": "После as soon as будущее событие обычно выражается настоящим временем. Обещание уже слышно в I'll send.",
+    "task": "Пообещай прислать протокол после проверки и назови запасной вариант на четыре часа.",
+    "model": "I'll send the minutes once Jo checks the names. If she hasn't replied by four, I'll send a draft."
+  },
+  {
+    "scene": "We agreed to try the new schedule for a month. After that we'll vote on whether to keep it. Nobody agreed to a permanent change.",
+    "inference": "The decision is limited to a trial.",
+    "others": [
+      "A month from now the change becomes permanent.",
+      "The team voted against trying the schedule."
+    ],
+    "reason": "Agree to try — согласиться попробовать. Whether to keep it оставляет итоговое решение открытым.",
+    "line": "We've agreed ___ the schedule in a month.",
+    "key": "to review",
+    "also": [],
+    "cue": "review · договорились пересмотреть",
+    "why": "Agree to do называет согласованное действие. Agree on a date называет предмет договорённости. Здесь команда берёт на себя действие.",
+    "task": "Запиши срок эксперимента и способ принятия окончательного решения.",
+    "model": "We'll try the new schedule for a month and then vote on whether to keep it."
+  },
+  {
+    "scene": "We've covered the budget. Before we finish, is anyone still waiting for access? If so, leave your name in the chat and I'll follow up tomorrow.",
+    "inference": "Only people without access need to respond.",
+    "others": [
+      "Everyone should confirm the budget in writing.",
+      "Access will definitely be granted tomorrow."
+    ],
+    "reason": "If so отсылает к вопросу про доступ. Follow up обещает заняться вопросом, но не гарантирует результат.",
+    "line": "Does ___ need access before we finish?",
+    "key": "anyone else",
+    "also": [],
+    "cue": "anyone · кто-нибудь ещё",
+    "why": "Else ставят после anyone. Так можно дать слово тем, кто ещё не успел высказаться.",
+    "task": "Заверши разговор о бюджете, собери имена тех, кому нужен доступ, и пообещай вернуться к вопросу завтра.",
+    "model": "That covers the budget. If you still need access, please leave your name in the chat. I'll follow up tomorrow."
+  },
+  {
+    "scene": "We've already agreed to launch in June. What we haven't settled is which features we can afford to support afterwards. I'd like us to leave with a short list, even if we have to park pricing.",
+    "inference": "The meeting should narrow down the feature set.",
+    "others": [
+      "The launch month is up for negotiation.",
+      "Pricing must be settled before features."
+    ],
+    "reason": "Leave with a short list называет результат встречи. Park pricing разрешает отложить обсуждение цены.",
+    "line": "What we need to agree ___ today is the minimum scope.",
+    "key": "on",
+    "also": [],
+    "cue": "предлог · согласовать предмет обсуждения",
+    "why": "Agree with someone относится к собеседнику, agree on something — к общему решению. При переносе what в начало предлог остаётся после agree.",
+    "task": "Открой встречу. Напомни, что решено, обозначь результат и отложи вопрос цены.",
+    "model": "June is settled. Let's agree on the features we can support and come back to pricing later."
+  },
+  {
+    "scene": "I know the roadmap comes first on paper, but our security lead has to leave in fifteen minutes. Without her we can discuss the incident, but we can't approve the response.",
+    "inference": "The decision on the incident is time-sensitive.",
+    "others": [
+      "The security lead must approve the roadmap.",
+      "The incident cannot be discussed in her absence."
+    ],
+    "reason": "On paper описывает исходный план. Ограничение касается права одобрить решение, поэтому важно успеть до ухода коллеги.",
+    "line": "I suggest ___ the incident review to the top of the agenda.",
+    "key": "moving",
+    "also": [],
+    "cue": "move · предложи поменять порядок",
+    "why": "Suggest moving предлагает действие без указания исполнителя. Если важен исполнитель, скажи I suggest we move it. Форма suggest us to move здесь не подходит.",
+    "task": "Предложи изменить повестку и объясни, какое решение иначе придётся отложить.",
+    "model": "I suggest starting with the incident so we can approve our response before the security lead leaves."
+  },
+  {
+    "scene": "We have twenty minutes left. I'd promised sales ten for questions, and finance needs five to confirm the figures. If the demo runs over, one of those groups loses its slot.",
+    "inference": "The demo has five minutes if both promises are kept.",
+    "others": [
+      "The demo can run for ten minutes without a trade-off.",
+      "Finance can use the time reserved for sales as well."
+    ],
+    "reason": "Run over значит выйти за отведённое время. Из двадцати минут пятнадцать уже обещаны двум разным группам.",
+    "line": "We can spend no ___ five minutes on the demo.",
+    "key": "more than",
+    "also": [],
+    "cue": "more · не более",
+    "why": "No more than задаёт верхнюю границу. No less than задаёт нижнюю. На встрече эта разница решает, придётся ли прерывать выступающего.",
+    "task": "Ограничи показ, объясни распределение времени и предложи, что делать с оставшимися слайдами.",
+    "model": "Let's keep the demo to five minutes to protect both slots. We can circulate the remaining slides afterwards."
+  },
+  {
+    "scene": "We've spent ten minutes debating colours. I accept that the design matters, but until we know whether customers can complete a purchase, there's little point polishing the buttons.",
+    "inference": "Checkout functionality takes precedence over appearance.",
+    "others": [
+      "The speaker wants to abandon design work entirely.",
+      "The colour debate has resolved the checkout issue."
+    ],
+    "reason": "I accept that признаёт ценность дизайна. Until ограничивает возражение по времени. Дизайн предлагают отложить до проверки оплаты.",
+    "line": "There's little point ___ colours until checkout works.",
+    "key": "discussing",
+    "also": [],
+    "cue": "discuss · мало смысла обсуждать",
+    "why": "После there's little point действие обычно идёт на -ing. Так ты объясняешь, почему разговор пока мало даст, и оставляешь возможность вернуться к нему.",
+    "task": "Признай важность дизайна, верни разговор к оплате и обозначь момент возврата к цветам.",
+    "model": "Design matters, but could we check whether customers can pay first? We can revisit colours once checkout works."
+  },
+  {
+    "scene": "Alex, you've seen both suppliers in action. Before anyone else weighs in, I'd be interested in what surprised you about the cheaper bid, particularly on support.",
+    "inference": "Alex is invited to assess one aspect of the cheaper offer.",
+    "others": [
+      "Alex is asked to select the winning supplier alone.",
+      "The speaker wants the other participants to speak first."
+    ],
+    "reason": "Weigh in означает высказаться. Particularly on support сужает вопрос. Участнику дают слово как эксперту, право выбора ему не передают.",
+    "line": "Would you mind ___ your take on their support?",
+    "key": "giving us",
+    "also": [],
+    "cue": "give + us · поделиться с нами",
+    "why": "Your take значит «твой взгляд». Would you mind giving us… оставляет человеку возможность отказаться и звучит мягче прямого требования.",
+    "task": "Дай Алексу слово первым и задай открытый вопрос о поддержке в более дешёвом предложении.",
+    "model": "Alex, before we hear from the others, what stood out to you about support in the cheaper bid?"
+  },
+  {
+    "scene": "We've heard plenty from engineering. QA hasn't raised any objections, although their connection dropped halfway through. I wouldn't read too much into the silence.",
+    "inference": "QA's position still needs to be established.",
+    "others": [
+      "QA has endorsed the engineers' recommendation.",
+      "QA has rejected the proposal without explanation."
+    ],
+    "reason": "Read too much into значит приписывать слишком большое значение. Обрыв связи даёт ещё одно объяснение молчанию.",
+    "line": "We ___ QA since the line dropped.",
+    "key": "haven't heard from",
+    "also": [
+      "have not heard from"
+    ],
+    "cue": "hear · от QA не было вестей",
+    "why": "Hear from означает получить ответ от человека. Hear about — узнать о ком-то или о чём-то. Важно, чтобы QA сами высказались.",
+    "task": "Пригласи QA в разговор без упрёка, упомяни сбой связи и проверь, остались ли опасения.",
+    "model": "We may have lost you earlier. Could we hear from QA now? Do you have any concerns about the proposal?"
+  },
+  {
+    "scene": "We can commit to a prototype next month. As for a working integration, that's another matter. We'd need access to the client's test environment before we could even estimate it.",
+    "inference": "Only the prototype has a firm commitment.",
+    "others": [
+      "Access guarantees delivery of the integration next month.",
+      "Both estimates depend on receiving access."
+    ],
+    "reason": "That's another matter отделяет два результата. Even estimate it показывает, что доступ нужен уже для оценки, задолго до поставки.",
+    "line": "Am I right in ___ the date only covers the prototype?",
+    "key": "thinking that",
+    "also": [],
+    "cue": "think + that · правильно ли я понимаю",
+    "why": "In требует формы thinking. С помощью Am I right in thinking that… ты предлагаешь свою трактовку и приглашаешь собеседника её поправить.",
+    "task": "Перефразируй обязательство, отдели его от оценки интеграции и запроси подтверждение.",
+    "model": "If I understand you correctly, only the prototype is due next month and we need access to estimate the integration. Is that right?"
+  },
+  {
+    "scene": "I don't want the data issue to disappear. Could we take it offline with legal, then bring a recommendation back to this group on Thursday? We're unlikely to resolve it in the next five minutes.",
+    "inference": "A smaller group should prepare a proposal for Thursday.",
+    "others": [
+      "The issue is being removed from the agenda permanently.",
+      "Legal will make a binding decision today."
+    ],
+    "reason": "Take it offline на встрече значит обсудить отдельно. Bring a recommendation back сохраняет за общей группой право принять решение.",
+    "line": "Could we put this ___ until we've spoken to legal?",
+    "key": "on hold",
+    "also": [],
+    "cue": "hold · поставить на паузу",
+    "why": "On hold предполагает паузу. Добавь until и событие, которое её завершит, иначе участники могут услышать вежливый отказ.",
+    "task": "Отложи спор, назови участника отдельной встречи и пообещай вернуться с рекомендацией в четверг.",
+    "model": "Let's take this up with legal separately and bring a recommendation back to the group on Thursday."
+  },
+  {
+    "scene": "I see why you'd want to add the export feature. However, the contract fixes the delivery date and the team is already at capacity. What would you be prepared to drop?",
+    "inference": "Adding export would require a trade-off in scope.",
+    "others": [
+      "The speaker has agreed to extend the contract.",
+      "The team has spare capacity for one more feature."
+    ],
+    "reason": "At capacity означает, что свободного времени нет. Вопрос о том, чем пожертвовать, оставляет путь к согласию.",
+    "line": "I see your point. ___, the deadline is fixed.",
+    "key": "However",
+    "also": [],
+    "cue": "however или although · свяжи мысли",
+    "why": "However связывает две законченные мысли. Although вводит зависимую часть и потребует продолжения, например Although I see your point, the deadline is fixed.",
+    "task": "Мягко возрази, сохрани срок и предложи конкретную замену в объёме работ.",
+    "model": "I can see the value of export, but the date is fixed. Could we drop the dashboard to make room for it?"
+  },
+  {
+    "scene": "With another week we could cover older phones. As things stand, the budget expires on Friday. We could still test a small sample if we dropped one browser.",
+    "inference": "A smaller test is feasible within the current budget.",
+    "others": [
+      "An extra week has been funded.",
+      "Older phones are already fully covered."
+    ],
+    "reason": "As things stand возвращает разговор от воображаемого варианта к текущим условиям. A small sample — только часть устройств.",
+    "line": "If we ___ another week, we could test every device.",
+    "key": "had",
+    "also": [],
+    "cue": "have · сейчас этой недели нет",
+    "why": "Had после if отдаляет ситуацию от реальности. If we have another week звучит так, будто вопрос о времени ещё открыт.",
+    "task": "Сравни желаемый и доступный планы и объясни цену второго.",
+    "model": "If we had another week, we could cover every phone. For now we could test a sample by dropping one browser."
+  },
+  {
+    "scene": "We finished twelve items last sprint, but four were tiny wording changes. This time two people are on leave and most tickets involve integration. Twelve sounds ambitious to me.",
+    "inference": "The previous item count may overstate current capacity.",
+    "others": [
+      "Integration tickets took up the whole previous sprint.",
+      "The speaker is committing to at least twelve items."
+    ],
+    "reason": "Ambitious в этом контексте — мягкое сомнение в реалистичности цели. Изменились и размер задач, и состав команды.",
+    "line": "We should avoid ___ twelve items just yet.",
+    "key": "committing to",
+    "also": [],
+    "cue": "commit + предлог · брать обязательство",
+    "why": "Avoid требует -ing, а commit to связывает обещание с его содержанием. Just yet оставляет место для новой оценки.",
+    "task": "Объясни, почему сравнение спринтов ненадёжно, и предложи оценить задачи заново.",
+    "model": "Last time four items were tiny and we had more people. Let's estimate the integration work before committing to twelve."
+  },
+  {
+    "scene": "The migration will be complete by Friday morning. That doesn't mean the old servers can go. Finance needs a full day to reconcile the records before we switch them off.",
+    "inference": "Retirement of the servers depends on a separate check.",
+    "others": [
+      "The migration cannot start until finance signs off.",
+      "The servers will be shut down first thing on Friday."
+    ],
+    "reason": "By Friday morning ограничивает срок переноса. Before we switch them off ставит дополнительное условие для отключения.",
+    "line": "By noon on Friday we ___ the migration.",
+    "key": "will have completed",
+    "also": [],
+    "cue": "complete · Future Perfect, полная форма",
+    "why": "Представь, что уже полдень пятницы и ты оглядываешься на готовую работу. Will have completed показывает результат к этому моменту.",
+    "task": "Раздели срок переноса и условие отключения серверов, укажи длительность сверки.",
+    "model": "We'll have completed the migration by Friday morning, but finance needs a full day to reconcile the records before shutdown."
+  },
+  {
+    "scene": "We can build the screens against sample data. What we can't do without the updated API is verify that real orders arrive in the right sequence.",
+    "inference": "Development can proceed while verification waits.",
+    "others": [
+      "All work is blocked by the API.",
+      "Sample data proves that live orders arrive in sequence."
+    ],
+    "reason": "What we can't do выделяет конкретную зависимость. От API зависит проверка порядка заказов, а не вся разработка.",
+    "line": "Whether we can verify live orders ___ the API update.",
+    "key": "depends on",
+    "also": [],
+    "cue": "depend · зависит от",
+    "why": "Всё придаточное Whether we can verify live orders работает как одно подлежащее. Поэтому depends, хотя рядом стоит orders во множественном числе.",
+    "task": "Назови работу, которую можно начать, и точно опиши зависимость оставшейся проверки.",
+    "model": "We can build the screens with sample data, but checking the order of live transactions depends on the API update."
+  },
+  {
+    "scene": "By the time monitoring flagged the outage, we'd already rolled back the patch. The first customer complaint, however, came in ten minutes before the rollback.",
+    "inference": "The complaint preceded the rollback and the alert followed it.",
+    "others": [
+      "Monitoring triggered the decision to roll back.",
+      "The first complaint arrived after the alert."
+    ],
+    "reason": "Расставь события по порядку. Before the rollback помещает жалобу первой, а we'd already rolled back ставит откат до сигнала системы.",
+    "line": "When the alert arrived, we ___ the change.",
+    "key": "had already reversed",
+    "also": [],
+    "cue": "reverse + already · уже отменили",
+    "why": "Past Perfect с already указывает на завершённость к моменту сигнала. We reversed it when the alert arrived могло бы означать реакцию на сигнал.",
+    "task": "Восстанови хронологию трёх событий и объясни, почему сигнал не мог вызвать откат.",
+    "model": "The complaint came first. We'd already rolled back the patch when the alert arrived, so the alert couldn't have prompted the rollback."
+  },
+  {
+    "scene": "We've been tracing the leak since Monday and have ruled out the cache. We still haven't pinned down the cause, despite what yesterday's update seemed to suggest.",
+    "inference": "One explanation has been eliminated but the search continues.",
+    "others": [
+      "The cache was identified as the cause on Monday.",
+      "Yesterday's update ended the investigation."
+    ],
+    "reason": "Rule out значит исключить версию. Pin down значит точно установить. Один результат расследования ещё не означает, что оно завершено.",
+    "line": "We ___ the leak since Monday.",
+    "key": "have been looking into",
+    "also": [],
+    "cue": "look into · Present Perfect Continuous, полная форма",
+    "why": "Have been looking into подчёркивает длительность поиска. Для достигнутого результата переключись на have ruled out.",
+    "task": "Поправь вчерашнее впечатление, назови срок расследования и исключённую причину.",
+    "model": "We've been investigating since Monday. We've ruled out the cache, but we still haven't identified the cause."
+  },
+  {
+    "scene": "We've never seen the build fail under normal load. The concern is what happens if two regions reconnect at once. That scenario hasn't been tested.",
+    "inference": "An untested combination of events creates uncertainty.",
+    "others": [
+      "The build has repeatedly failed under normal load.",
+      "Simultaneous reconnection is known to cause failure."
+    ],
+    "reason": "Hasn't been tested означает пробел в знаниях. Если сказать will fail, риск превратится в необоснованный прогноз.",
+    "line": "The build ___ if both regions reconnect at once.",
+    "key": "might fail",
+    "also": [],
+    "cue": "fail · вырази возможность через might",
+    "why": "Might fail оставляет исход открытым. Укажи условие после if, чтобы команда знала, какой именно сценарий проверить.",
+    "task": "Отдели наблюдения от риска и предложи конкретную проверку.",
+    "model": "The build has held up under normal load, but it might fail if both regions reconnect. Let's test that scenario."
+  },
+  {
+    "scene": "The fix is being tested on a copy of your database. Once those checks pass, we'll ask you to approve a maintenance window. Nothing has changed in production yet.",
+    "inference": "The client will be asked to approve a time slot after testing.",
+    "others": [
+      "The live database is already being updated.",
+      "Testing can only begin once the client approves a slot."
+    ],
+    "reason": "A copy и production различают две среды. Once ставит согласование окна после проверки.",
+    "line": "The patch ___ in a separate environment as we speak.",
+    "key": "is being checked",
+    "also": [],
+    "cue": "check · пассив, прямо сейчас",
+    "why": "Is being checked описывает процесс. Has been checked сообщило бы заказчику, что проверка уже завершена.",
+    "task": "Обнови статус для клиента, исключи впечатление, что рабочая база меняется, и назови следующий шаг.",
+    "model": "We're testing the fix on a copy. Your live database is unchanged and we'll ask you to approve a window once testing is complete."
+  },
+  {
+    "scene": "When I said urgent, I meant we need a price by tomorrow so we can submit the budget. The work itself can wait until next quarter.",
+    "inference": "The immediate deadline concerns the quote.",
+    "others": [
+      "Implementation is due tomorrow.",
+      "The budget can wait until next quarter."
+    ],
+    "reason": "The work itself противопоставляет выполнение работ подготовке цены. Уточняй, к какому результату относится срочность.",
+    "line": "Could you clarify when you ___ rather than the finished product?",
+    "key": "need the quote",
+    "also": [],
+    "cue": "need · вам нужно ценовое предложение",
+    "why": "В прямом вопросе есть do you need. После Could you clarify порядок обычный, как в you need the quote.",
+    "task": "Уточни, правильно ли понял оба срока, и назови причину срочности.",
+    "model": "Just to check, you need a quote tomorrow for the budget, but the work can wait until next quarter. Is that right?"
+  },
+  {
+    "scene": "We're unlikely to clear the backlog today. We should, however, be able to give you a reliable estimate by five, provided no new priority cases come in.",
+    "inference": "The team expects to provide an estimate under a condition.",
+    "others": [
+      "The backlog will be cleared by five.",
+      "New priority cases cannot affect the estimate."
+    ],
+    "reason": "Should be able to выражает ожидание. Provided добавляет условие даже к этому более скромному обещанию.",
+    "line": "We are ___ today.",
+    "key": "unlikely to finish",
+    "also": [],
+    "cue": "unlikely · вряд ли закончим, используй finish",
+    "why": "We are unlikely to finish и It is unlikely that we will finish передают одну оценку. Первая форма короче и удобна для устного отчёта.",
+    "task": "Сообщи плохую новость и предложи полезный промежуточный результат с оговоркой.",
+    "model": "We're unlikely to finish today, but we should have an estimate by five unless another urgent case comes in."
+  },
+  {
+    "scene": "Unless we get written approval by noon, we'll have to involve the sponsor. A verbal go-ahead would help us prepare, but it wouldn't authorise the transfer.",
+    "inference": "Written approval is required to avoid escalation.",
+    "others": [
+      "Verbal approval permits the transfer.",
+      "The sponsor must be contacted even if written approval arrives early."
+    ],
+    "reason": "Unless означает «если только не». Устное согласие разрешает подготовку, но не сам перевод.",
+    "line": "We'll escalate if we ___ approval by noon.",
+    "key": "do not receive",
+    "also": [],
+    "cue": "receive · перепиши unless через if, полная форма",
+    "why": "В unless отрицание уже заложено. При замене на if его нужно произнести явно. If we receive дало бы обратное условие.",
+    "task": "Разграничь два вида согласия и сообщи, когда подключишь куратора.",
+    "model": "We can prepare on verbal approval, but unless we get written approval by noon, we'll need to involve the sponsor."
+  },
+  {
+    "scene": "Hosting cost less than forecast, but the saving was almost entirely offset by overtime. We're still under budget, just not by enough to hire a contractor.",
+    "inference": "A small surplus remains after overtime.",
+    "others": [
+      "Overtime pushed spending above budget.",
+      "Hosting savings can fully fund a contractor."
+    ],
+    "reason": "Almost entirely offset значит, что переработки съели почти всю экономию. Still under budget подтверждает небольшой остаток.",
+    "line": "We spent ___ expected on hosting.",
+    "key": "less than",
+    "also": [],
+    "cue": "little · меньше, чем",
+    "why": "Less сравнивает суммы, fewer сравнивает предметы. Здесь подразумевается money. Для оплаченных часов подошло бы fewer hours.",
+    "task": "Объясни, откуда взялась экономия и почему она не позволяет нанять специалиста.",
+    "model": "Hosting was cheaper than expected, but overtime used up most of the savings. We can't afford a contractor yet."
+  },
+  {
+    "scene": "Moving the launch would give us time for analytics, but we'd lose our slot at the trade fair. I'd rather ship without the reports and add them a fortnight later.",
+    "inference": "The speaker prioritises the trade fair over reports at launch.",
+    "others": [
+      "The speaker wants to drop reporting permanently.",
+      "An extra fortnight would preserve the trade fair slot."
+    ],
+    "reason": "Would rather отмечает выбор. A fortnight later переносит отчёты на две недели и сохраняет их в планах.",
+    "line": "I'd rather ___ miss the fair.",
+    "key": "postpone reporting than",
+    "also": [],
+    "cue": "postpone · отложить отчётность, чем…",
+    "why": "После would rather ставим глагол без to. После than идёт сопоставимое действие, здесь miss. Так оба варианта слышны сразу.",
+    "task": "Обоснуй компромисс, укажи потерю при переносе и срок выхода отчётов.",
+    "model": "I'd rather launch without reports than lose our slot at the fair. We can add reporting two weeks later."
+  },
+  {
+    "scene": "We couldn't have predicted the power cut. We did know the backup hadn't been tested, though. That's where I'd focus the review.",
+    "inference": "The review should address an avoidable gap in preparation.",
+    "others": [
+      "The team should have predicted the power cut.",
+      "The backup was tested and failed during the cut."
+    ],
+    "reason": "Ударное did know подчёркивает то, о чём команда знала заранее. Это даёт основание обсудить подготовку без поиска виноватого.",
+    "line": "What could we ___ differently before the outage?",
+    "key": "have done",
+    "also": [],
+    "cue": "do · упущенная возможность в прошлом",
+    "why": "Could we do спрашивает о будущем действии. Could we have done возвращает разговор к уже упущенной возможности.",
+    "task": "Отдели непредсказуемое событие от упущения и задай вопрос для ретроспективы.",
+    "model": "We couldn't have predicted the outage, but we knew the backup was untested. What could we have done to prepare?"
+  },
+  {
+    "scene": "Support found out from a customer, even though we had spotted the fault an hour earlier. By the time our message arrived, they'd already promised a refund.",
+    "inference": "Internal communication came too late to inform the refund decision.",
+    "others": [
+      "Support spotted the fault before engineering.",
+      "The refund was promised after the internal message."
+    ],
+    "reason": "By the time задаёт точку отсчёта. Already помещает обещание возврата раньше сообщения, хотя команда знала о проблеме.",
+    "line": "We should ___ support as soon as we noticed the fault.",
+    "key": "have notified",
+    "also": [],
+    "cue": "notify · стоило уведомить тогда",
+    "why": "Should notify предлагает действие сейчас. Should have notified признаёт, что нужный момент в прошлом упущен.",
+    "task": "Признай ошибку со сроком уведомления и предложи правило на будущее.",
+    "model": "We should have alerted support sooner. Next time let's notify them as soon as we spot a fault."
+  },
+  {
+    "scene": "Please make sure the ticket names an owner by noon. The fix can wait until Friday, but without an owner today's handover will stall.",
+    "inference": "Assigning responsibility is more urgent than implementing the fix.",
+    "others": [
+      "The fix must be finished by noon.",
+      "Ownership can wait until Friday."
+    ],
+    "reason": "By noon относится к назначению ответственного. Can wait переносит только исправление. В протоколе нужны две разные даты.",
+    "line": "Please make sure an owner ___ before lunch.",
+    "key": "is assigned",
+    "also": [],
+    "cue": "assign · пассив, настоящее время",
+    "why": "После make sure удобно назвать проверяемый результат. An owner is assigned фокусирует внимание на назначении, а исполнитель может быть любым.",
+    "task": "Сформулируй поручение для команды, укажи оба срока и последствие задержки назначения.",
+    "model": "Please assign an owner by noon so the handover can proceed. The fix itself can wait until Friday."
+  },
+  {
+    "scene": "On Monday Lena said she'd contact the vendor the following day. It's Wednesday now and I still haven't seen a reply. She may have called instead of writing.",
+    "inference": "Lena's intention is known but the outcome is uncertain.",
+    "others": [
+      "The vendor confirmed the change on Tuesday.",
+      "Lena definitely failed to make contact."
+    ],
+    "reason": "She'd contact раскрывается как she would contact. Это план из прошлого. Отсутствие письма не исключает звонка.",
+    "line": "Lena said she ___ the supplier the next day.",
+    "key": "would call",
+    "also": [],
+    "cue": "will call · согласуй времена, полная форма",
+    "why": "При пересказе прошлого will часто сдвигается в would, а tomorrow становится the next day. Фраза передаёт обещание без подтверждения результата.",
+    "task": "Перескажи обещание Лены, назови день и осторожно объясни отсутствие письма.",
+    "model": "Lena said she'd contact the vendor on Tuesday. I haven't seen a reply, but she may have called."
+  },
+  {
+    "scene": "I'd appreciate comments on the assumptions rather than the layout. We can still change the forecast today, whereas the slides won't be finalised until next week.",
+    "inference": "Feedback on the basis of the forecast is needed first.",
+    "others": [
+      "The layout must be approved today.",
+      "The forecast is already fixed."
+    ],
+    "reason": "Rather than расставляет приоритеты, whereas объясняет разницу в сроках. Assumptions здесь означают исходные допущения расчёта.",
+    "line": "I'd appreciate ___ check the figures today.",
+    "key": "it if you could",
+    "also": [],
+    "cue": "could · вежливая просьба, четыре слова с it",
+    "why": "It занимает место дополнения после appreciate. Дальше if you could уточняет, за какую помощь ты будешь благодарен.",
+    "task": "Попроси сегодня проверить допущения и объясни, почему оформление может подождать.",
+    "model": "I'd appreciate it if you could review the assumptions today while we can still change the forecast. The layout can wait until next week."
+  },
+  {
+    "scene": "Everyone's friendly and I know where the documents are. What I'm struggling with is working out who can actually approve a change when my manager is away.",
+    "inference": "The newcomer needs clarity about delegated authority.",
+    "others": [
+      "The newcomer cannot locate the documentation.",
+      "The main concern is an unfriendly team."
+    ],
+    "reason": "What I'm struggling with переносит акцент на настоящую трудность. Who can approve касается полномочий, а не навыка работы с документом.",
+    "line": "How are you ___ the new approval process?",
+    "key": "getting on with",
+    "also": [],
+    "cue": "get on · как продвигается, добавь предлог",
+    "why": "Get on with a process спрашивает о том, как идут дела. С человеком та же фраза может быть вопросом об отношениях.",
+    "task": "Ответь новичку с пониманием, уточни тип изменений и предложи найти заместителя.",
+    "model": "I can see why that's confusing. What kind of change do you need approved? Let's find out who covers for your manager."
+  },
+  {
+    "scene": "I can cover your calls while you're away, provided someone else handles invoices. My account only lets me read them, so I couldn't approve a payment even if I wanted to.",
+    "inference": "Cover is available for calls but not payment approval.",
+    "others": [
+      "The speaker refuses all holiday cover.",
+      "The speaker can approve invoices in an emergency."
+    ],
+    "reason": "Provided ставит условие. Even if I wanted to показывает, что дело в правах доступа, а не в желании помочь.",
+    "line": "We need someone ___ payments while I'm away.",
+    "key": "who can approve",
+    "also": [],
+    "cue": "approve · кто может согласовать, используй who",
+    "why": "Who связывает человека с нужным полномочием. После can ставим approve без to. В поручении важно назвать конкретное действие.",
+    "task": "Подтверди частичную замену, объясни ограничение и попроси назначить второго человека.",
+    "model": "I can cover the calls, but I only have read access to invoices. Could someone else approve payments?"
+  },
+  {
+    "scene": "We all agree that a pilot is worth running. Where we haven't reached agreement is whether to include paying customers. Legal wants staff only for the first round.",
+    "inference": "The scope of participation remains open.",
+    "others": [
+      "The team is divided on whether to run a pilot at all.",
+      "Legal has approved a trial with paying customers."
+    ],
+    "reason": "Agree that вводит общее решение. Whether показывает развилку, по которой решения ещё нет. Позиция юристов остаётся предложением.",
+    "line": "We have yet ___ who should take part.",
+    "key": "to agree on",
+    "also": [
+      "to agree about"
+    ],
+    "cue": "agree · ещё предстоит договориться о",
+    "why": "Have yet to do означает, что действие ещё предстоит. Сравни с have already agreed, которое означало бы готовое решение.",
+    "task": "Зафиксируй достигнутое согласие и сформулируй оставшийся вопрос с учётом позиции юристов.",
+    "model": "We've agreed to run a pilot. Legal favours staff only, but we have yet to decide whether to include paying customers."
+  },
+  {
+    "scene": "The vendor expects to ship on the tenth. Delivery normally takes three working days, and installation is a separate booking. Please don't promise the client a working system on the tenth.",
+    "inference": "Dispatch is the only milestone estimated for the tenth.",
+    "others": [
+      "Installation is included in the shipping estimate.",
+      "The client is guaranteed delivery on the tenth."
+    ],
+    "reason": "Ship описывает отправку, deliver — доставку, install — установку. Expects добавляет неопределённость даже к первой дате.",
+    "line": "When can we expect the equipment ___?",
+    "key": "to be installed",
+    "also": [],
+    "cue": "install · пассив после expect",
+    "why": "После expect the equipment нужен инфинитив. Оборудование устанавливают, поэтому выбираем to be installed. Для исполнителя было бы expect the engineer to install it.",
+    "task": "Исправь обещание клиенту, раздели этапы и запроси дату установки.",
+    "model": "The tenth is the expected dispatch date. Delivery takes three working days. When can we book installation?"
+  },
+  {
+    "scene": "To recap, we'll open registration to staff on Monday. Public access depends on Friday's review. If the numbers disappoint, we'll extend the staff trial rather than cancel it.",
+    "inference": "The public rollout is conditional on the review.",
+    "others": [
+      "Public registration is guaranteed for Friday.",
+      "A poor result will end the trial."
+    ],
+    "reason": "Rather than cancel it прямо исключает отмену. Friday's review обозначает момент принятия решения, а не дату открытия доступа.",
+    "line": "___, public access depends on the review.",
+    "key": "To sum up",
+    "also": [],
+    "cue": "sum · подведи итог в трёх словах",
+    "why": "To sum up сигнализирует, что дальше пойдут выводы. Сначала назови твёрдое решение, затем условие и запасной вариант.",
+    "task": "Подведи итог в трёх частях. Назови дату первого этапа, условие второго и запасной план.",
+    "model": "Staff registration opens on Monday. Friday's review will determine public access. If results fall short, we'll extend the trial."
+  },
+  {
+    "scene": "Were we to defer the launch, the penalty would be capped. The same cannot be said of the reputational damage if we ship a faulty product. I'm not advocating a delay, but the comparison in the paper strikes me as incomplete.",
+    "inference": "The paper may understate the downside of proceeding.",
+    "others": [
+      "A delay has been formally recommended.",
+      "Both types of loss have a contractual ceiling."
+    ],
+    "reason": "The same cannot be said снимает ограничение со второго риска. Автор оспаривает полноту сравнения, сохраняя нейтралитет по решению.",
+    "line": "___ now, how would we quantify the risk?",
+    "key": "Were we to proceed",
+    "also": [],
+    "cue": "proceed · допустим, мы продолжим, без if",
+    "why": "Убери if и переставь were перед we. Такой вопрос позволяет проверить гипотезу, не объявляя её своим предложением.",
+    "task": "Признай ограничение штрафа, укажи на недостающий риск и задай гипотетический вопрос без рекомендации.",
+    "model": "The penalty is capped, but reputational damage isn't. Were we to proceed, how would we account for that exposure?"
+  },
+  {
+    "scene": "Had the warning reached us before the freeze, we could have intervened. Whether that would have prevented the loss is another question. The figures in the report assume it would.",
+    "inference": "The report treats a possible benefit as a certainty.",
+    "others": [
+      "Earlier intervention was impossible even with notice.",
+      "The speaker guarantees the loss was preventable."
+    ],
+    "reason": "Could have говорит о возможности вмешаться. Would have prevented уже приписывает вмешательству результат. Между этими утверждениями не хватает доказательства.",
+    "line": "___ earlier, we could have acted.",
+    "key": "Had we been warned",
+    "also": [],
+    "cue": "warn · пассив, условие в прошлом без if",
+    "why": "В If we had been warned вспомогательный had можно поставить в начало. Been сохраняет пассив, поскольку предупреждение получаем мы.",
+    "task": "Оспорь уверенность отчёта, отделив возможность вмешаться от гарантии избежать потерь.",
+    "model": "Had we been warned earlier, we could have intervened. It does not follow that we would have prevented the loss."
+  },
+  {
+    "scene": "We cut training last year to protect the launch budget. We met the date, yet we now depend on two contractors for routine changes. The saving looks rather different once their fees are included.",
+    "inference": "An earlier saving may be driving a continuing cost.",
+    "others": [
+      "Contractor fees caused the original training cut.",
+      "The launch was delayed by the decision."
+    ],
+    "reason": "Once their fees are included меняет границы расчёта. Речь идёт о сегодняшней зависимости как возможном следствии прошлой экономии.",
+    "line": "If we had trained our staff then, we ___ less reliant on contractors now.",
+    "key": "would be",
+    "also": [],
+    "cue": "be · смешанное условие, полная форма",
+    "why": "Had trained меняет прошлое, now требует последствия в настоящем. Would have been отнесло бы и результат к прошлому.",
+    "task": "Свяжи прошлое решение с нынешней зависимостью и предложи пересчитать экономию с учётом гонораров.",
+    "model": "Had we trained our staff, we might be less dependent on contractors now. I'd revisit the savings in light of their fees."
+  },
+  {
+    "scene": "I appreciate how disruptive a second outage must be. Until we have the logs, though, I can't endorse the suggestion that both incidents share a cause. We can arrange temporary access in the meantime.",
+    "inference": "The speaker acknowledges the impact while reserving judgement on causation.",
+    "others": [
+      "The speaker accepts responsibility for a recurring fault.",
+      "Temporary access depends on proof of a shared cause."
+    ],
+    "reason": "Must be здесь выражает сочувственную догадку. Can't endorse относится к причинной версии. Можно признать ущерб и пока не соглашаться с диагнозом.",
+    "line": "I appreciate how unsettling this ___ for your team.",
+    "key": "must have been",
+    "also": [],
+    "cue": "must + be · предположение о прошлом",
+    "why": "Must have been выражает уверенную догадку о пережитом. Had to be могло бы звучать как необходимость. Не путай сочувствие с признанием причины.",
+    "task": "Вырази сочувствие, обозначь пределы известного и предложи временную помощь.",
+    "model": "I appreciate how disruptive this must have been. While we establish whether the incidents are linked, we can offer temporary access."
+  },
+  {
+    "scene": "I'm not entirely convinced the pilot tells us much about scale. Participants volunteered and had direct access to engineers, neither of which would be true of a national rollout. The gains themselves are real enough.",
+    "inference": "The objection concerns how far the results generalise.",
+    "others": [
+      "The speaker disputes that pilot participants benefited.",
+      "National users will receive the same support."
+    ],
+    "reason": "Real enough подтверждает результаты пилота. Neither of which исключает сразу два условия переноса. Сомнение относится к применимости выводов.",
+    "line": "I have reservations ___ these findings to all users.",
+    "key": "about extrapolating",
+    "also": [],
+    "cue": "extrapolate · после reservations, с предлогом",
+    "why": "Reservations about выражает конкретное сомнение. После about нужен герундий. Уточнение to all users оставляет сами данные в силе.",
+    "task": "Признай эффект пилота, объясни два ограничения и предложи более показательный тест.",
+    "model": "The gains are credible, but volunteers had direct engineering support. I'd test a representative group under normal conditions before extrapolating."
+  },
+  {
+    "scene": "We have three credible estimates and no shortage of technical advice. What we lack is someone authorised to accept the residual risk. Commissioning a fourth estimate would merely defer that conversation.",
+    "inference": "The obstacle is a gap in decision authority.",
+    "others": [
+      "The estimates are too unreliable to use.",
+      "Another estimate would resolve the disagreement over ownership."
+    ],
+    "reason": "No shortage of означает, что советов достаточно. Merely defer указывает на цену ещё одного расчёта — отсрочку разговора об ответственности.",
+    "line": "___ a clear mandate to proceed.",
+    "key": "What we lack is",
+    "also": [],
+    "cue": "lack · выдели a clear mandate через What",
+    "why": "В What we lack is… первая часть называет пробел, а после is звучит главное. Такой порядок помогает слушателю понять, какого решения ты ждёшь.",
+    "task": "Смести акцент с количества оценок на полномочия и попроси назначить ответственного за принятие риска.",
+    "model": "What we need is someone authorised to accept the residual risk. Could the board name that person before commissioning another estimate?"
+  },
+  {
+    "scene": "Both teams were given ten minutes, yet one had the figures a week in advance and the other saw them on the day. Only after the latter has had time to respond should we treat the exchange as conclusive.",
+    "inference": "Equal speaking time did not ensure an equally informed exchange.",
+    "others": [
+      "The first team has yet to receive the figures.",
+      "The second team was denied speaking time entirely."
+    ],
+    "reason": "The latter указывает на вторую команду. Спор идёт о времени на подготовку. Равный регламент этого различия не устраняет.",
+    "line": "Only after both teams have responded ___ a conclusion.",
+    "key": "should we draw",
+    "also": [],
+    "cue": "should + draw · укажи we, инверсия",
+    "why": "После начального Only after инверсия нужна в главной части. Внутри after остаётся обычное both teams have responded.",
+    "task": "Признай равное время выступлений, укажи на разницу подготовки и обусловь вывод правом ответа.",
+    "model": "Both teams had equal airtime, but only one had advance notice. Only after the other has responded should we draw a conclusion."
+  },
+  {
+    "scene": "The chair may invite observers at her discretion. It is essential, however, that each division be represented by someone empowered to vote. An observer cannot stand in for an absent delegate.",
+    "inference": "Discretion over observers does not extend to voting representation.",
+    "others": [
+      "The chair can waive divisional representation.",
+      "Any attendee can cast a vote for an absent colleague."
+    ],
+    "reason": "May и at her discretion дают свободу в одном вопросе. Essential задаёт обязательное условие в другом. Stand in for означает заменить.",
+    "line": "The charter requires that each delegate ___ to vote.",
+    "key": "be authorised",
+    "also": [],
+    "cue": "authorise · формальный пассив, сослагательное наклонение, британское написание",
+    "why": "После requires that формальное требование можно выразить базовой формой be для любого лица. Is authorised скорее описывало бы уже имеющееся право.",
+    "task": "Разъясни пределы полномочий председателя и сформулируй обязательное условие участия подразделений.",
+    "model": "The chair may invite observers, but it is essential that each division send a voting delegate. Observers cannot substitute for delegates."
+  },
+  {
+    "scene": "Our forecast assumes that anyone who opens the trial will remain active for a year. That's defensible for annual subscribers, perhaps, but trials don't even require a payment method. I'd be wary of calling this a conservative estimate.",
+    "inference": "Retention has been assumed for a group without comparable commitments.",
+    "others": [
+      "The forecast understates the number of paying subscribers.",
+      "All trial users have signed annual agreements."
+    ],
+    "reason": "Perhaps смягчает частичную уступку. Wary of calling… conservative вежливо намекает, что прогноз может быть слишком оптимистичным.",
+    "line": "We appear ___ that trial users behave like subscribers.",
+    "key": "to have assumed",
+    "also": [],
+    "cue": "assume · допущение сделано раньше, perfect infinitive",
+    "why": "Appear сообщает о нынешней оценке. To have assumed относит само допущение к прошлому и позволяет обсудить ошибку без обвинения.",
+    "task": "Назови скрытое допущение, объясни разницу между группами и запроси фактическое удержание.",
+    "model": "We seem to have assumed equal retention despite different commitments. Could we check how many trial users actually stay for a year?"
+  },
+  {
+    "scene": "The estimate fell by a third following the steering meeting. The scope hasn't changed and no new productivity data have been supplied. I wouldn't infer interference from the timing alone, but the revision merits scrutiny.",
+    "inference": "The timing justifies a question without establishing undue influence.",
+    "others": [
+      "The meeting is proven to have caused the reduction.",
+      "A narrower scope accounts for the change."
+    ],
+    "reason": "Following устанавливает последовательность событий. Infer interference означало бы сделать более сильный вывод о вмешательстве, от которого автор воздерживается.",
+    "line": "On what grounds ___ after the meeting?",
+    "key": "was the estimate revised",
+    "also": [],
+    "cue": "revise + the estimate · пассивный вопрос в прошедшем времени",
+    "why": "On what grounds запрашивает обоснование. Пассив позволяет проверить логику пересмотра, не назначая виновного заранее.",
+    "task": "Укажи на несоответствие и запроси обоснование без обвинения участников встречи.",
+    "model": "Given that scope and productivity data are unchanged, on what grounds was the estimate revised? The timing alone tells us little about the cause."
+  },
+  {
+    "scene": "At current uptake the licence pays for itself within a year, provided renewal rates hold. The apparent margin of safety disappears, however, if the largest customer leaves. That contract is up for review in March.",
+    "inference": "The business case is sensitive to one pending renewal.",
+    "others": [
+      "The licence remains profitable regardless of churn.",
+      "The largest customer has already declined to renew."
+    ],
+    "reason": "Up for review означает предстоящий пересмотр. Потеря клиента пока гипотетическая, но текущая окупаемость зависит от продления.",
+    "line": "The savings outweigh the fees ___ renewals remain stable.",
+    "key": "provided that",
+    "also": [],
+    "cue": "provide · союз «при условии, что», два слова",
+    "why": "Provided that ограничивает весь вывод условием. Вынеси условие вперёд, если боишься, что слушатель запомнит только обещанную выгоду.",
+    "task": "Защити расчёт при текущих условиях, назови уязвимость и предложи проверку до марта.",
+    "model": "Provided renewals hold, the licence pays for itself. Before March, let's model the impact of losing our largest customer."
+  },
+  {
+    "scene": "Much as I value a quick response, I'd hesitate to reward teams solely for closing tickets. Since the target was introduced, closures have doubled and repeat complaints have risen almost as sharply.",
+    "inference": "The incentive may favour apparent speed over durable resolution.",
+    "others": [
+      "The speaker rejects speed as a legitimate objective.",
+      "Faster closure has demonstrably reduced repeat contacts."
+    ],
+    "reason": "Much as вводит искреннюю уступку. Solely сужает возражение до единственного критерия. Рост жалоб даёт повод проверить гипотезу, хотя причинность ещё не доказана.",
+    "line": "___ speed, I would also measure repeat complaints.",
+    "key": "Much as I value",
+    "also": [],
+    "cue": "value · начни уступку с Much, подлежащее I",
+    "why": "Much as I value по смыслу близко к Although I value. Главный вывод оставь во второй части, чтобы уступка не затмила возражение.",
+    "task": "Признай ценность скорости, оспорь единственный показатель и предложи второй без категоричного вывода о причине.",
+    "model": "Much as I value speed, rising repeat complaints suggest closures alone may mislead us. I'd track both measures."
+  },
+  {
+    "scene": "We'd be happy to explore custom reports in a subsequent phase. Taking them on under the current fee would, in effect, displace the accessibility work we have already committed to. I'd prefer to leave that commitment intact.",
+    "inference": "The refusal concerns the existing terms and timing.",
+    "others": [
+      "Custom reporting has been ruled out indefinitely.",
+      "Accessibility work has already been dropped."
+    ],
+    "reason": "In effect раскрывает реальную цену добавления. A subsequent phase оставляет возможность вернуться к запросу без обещания его выполнить.",
+    "line": "I'd prefer it if we ___ the existing scope for now.",
+    "key": "kept",
+    "also": [],
+    "cue": "keep · Past Simple для мягкой просьбы",
+    "why": "Kept после I'd prefer it if выражает дистанцию и смягчает просьбу о настоящем. For now ограничивает отказ текущим этапом.",
+    "task": "Вежливо откажи в расширении текущего объёма, защити прежнее обязательство и оставь вариант на будущее.",
+    "model": "I'd prefer it if we kept the current scope to protect accessibility work. We'd be happy to discuss custom reports in a later phase."
+  },
+  {
+    "scene": "The proposal, which the board broadly welcomed, bundles a reversible interface change with an irreversible data transfer. Endorsement of the former should not be taken as consent to the latter.",
+    "inference": "The two components warrant separate decisions.",
+    "others": [
+      "The board explicitly authorised the transfer.",
+      "The interface change cannot be reversed."
+    ],
+    "reason": "Broadly welcomed передаёт общую поддержку. The former возвращает к интерфейсу, the latter — к переносу. У этих действий разные последствия.",
+    "line": "The transfer, ___, requires separate consent.",
+    "key": "which cannot be reversed",
+    "also": [],
+    "cue": "which + cannot + reverse · пассив, добавочное пояснение",
+    "why": "Запятые дают дополнительную информацию об уже известном переносе. В такой вставке подходит which. Без запятых определение помогало бы выбрать один перенос из нескольких.",
+    "task": "Раздели предложение на две части и поясни, почему одобрение первой не распространяется на вторую.",
+    "model": "We can endorse the interface change separately. The transfer, which cannot be reversed, requires explicit consent of its own."
+  },
+  {
+    "scene": "Having reviewed the regional figures, we favour a pilot in the north. It isn't our strongest market, but its mix of customers more closely resembles the national profile. A better headline result elsewhere might be less informative.",
+    "inference": "Representativeness is being prioritised over a striking result.",
+    "others": [
+      "The northern region has the best historical performance.",
+      "A national rollout has been approved on regional evidence."
+    ],
+    "reason": "Headline result — цифра, которая эффектно выглядит в заголовке. Для пилота ценнее сходство выборки со всей аудиторией.",
+    "line": "___ the regions, we recommend a northern pilot.",
+    "key": "Having compared",
+    "also": [],
+    "cue": "compare · завершённое действие перед основной рекомендацией, причастный оборот",
+    "why": "Сравнивали и рекомендуем мы. После Having compared поставь we, иначе в обороте Having compared the regions, a pilot… сравнивать пришлось бы самому пилоту.",
+    "task": "Соедини проведённый анализ с рекомендацией и объясни, почему лучший показатель не главный критерий.",
+    "model": "Having reviewed the figures, we favour the north because its customer mix is more representative, even if results look less impressive."
+  },
+  {
+    "scene": "Ten accounts are thought to have been exposed. We have confirmed unusual activity on three, although that alone doesn't establish that any data were copied. The remaining seven are still under review.",
+    "inference": "Possible exposure, observed activity and data loss are distinct claims.",
+    "others": [
+      "Data theft has been confirmed on three accounts.",
+      "Seven accounts have been cleared of exposure."
+    ],
+    "reason": "Are thought to маркирует предварительную оценку. Confirmed относится только к активности. Расширить это подтверждение на кражу данных значило бы исказить сообщение.",
+    "line": "Ten accounts are believed ___ by the incident.",
+    "key": "to have been affected",
+    "also": [],
+    "cue": "affect · перфектный пассивный инфинитив",
+    "why": "To have been affected позволяет сообщить о прошлом событии через сегодняшнюю оценку. Been нужен, потому что воздействию подверглись сами аккаунты.",
+    "task": "Составь осторожную сводку с обеими цифрами и пределом доказанного.",
+    "model": "Ten accounts may have been exposed. We've confirmed unusual activity on three, but there is no confirmation that data were copied."
+  },
+  {
+    "scene": "We may well have to reopen negotiations if rates stay this high. That said, the break clause carries a fee that could wipe out a year's savings. I'd sound the supplier out before serving notice.",
+    "inference": "An informal approach is preferable before a costly formal step.",
+    "others": [
+      "The speaker has decided to terminate immediately.",
+      "Renegotiation guarantees net savings within a year."
+    ],
+    "reason": "May well показывает серьёзную вероятность. Sound someone out означает осторожно выяснить позицию. Serve notice уже запускает формальную процедуру.",
+    "line": "We ___ to revisit the terms if rates persist.",
+    "key": "may well need",
+    "also": [],
+    "cue": "need · вполне возможно, придётся, усили may",
+    "why": "Well усиливает вероятность по сравнению с простым may. В отличие от will need эта формулировка оставляет исход открытым.",
+    "task": "Дай осторожный прогноз, назови риск расторжения и предложи обратимый первый шаг.",
+    "model": "We may well need to renegotiate, but the exit fee could erase our savings. I'd sound the supplier out before giving notice."
+  },
+  {
+    "scene": "No sooner had the committee endorsed the pilot than finance withdrew the contingency fund. The endorsement stands, although the assumptions on which it rested plainly no longer do.",
+    "inference": "Approval remains in force despite a change in its financial basis.",
+    "others": [
+      "Finance withdrew the fund before the committee voted.",
+      "The committee has formally rescinded approval."
+    ],
+    "reason": "No sooner… than задаёт тесную последовательность. Stands значит «остаётся в силе», а do заменяет stand и относится к допущениям.",
+    "line": "No sooner ___ approval than funding was cut.",
+    "key": "had we secured",
+    "also": [],
+    "cue": "secure · we, инверсия и Past Perfect",
+    "why": "Поставь had перед we после начального No sooner. Для второго события нужен than. У похожего оборота Hardly употребляется when.",
+    "task": "Восстанови последовательность, отдели решение от его оснований и попроси повторную оценку.",
+    "model": "No sooner had we secured approval than the fund was withdrawn. The decision stands, but we should reassess its financial basis."
+  },
+  {
+    "scene": "Not only did the handover slip, but the receiving team was also working from an obsolete checklist. Restoring the original deadline would have addressed just one of those shortcomings.",
+    "inference": "A schedule correction alone would have left a quality issue unresolved.",
+    "others": [
+      "The outdated checklist was proven to be the sole cause of delay.",
+      "Both problems would have disappeared with an earlier handover."
+    ],
+    "reason": "Just one ограничивает эффект исправления сроков. Два сбоя упомянуты вместе, но причинная связь между ними не установлена.",
+    "line": "Not only ___ the deadline, but we also used outdated guidance.",
+    "key": "did we miss",
+    "also": [],
+    "cue": "miss · we, инверсия в Past Simple",
+    "why": "Did уже несёт прошедшее время, поэтому после we нужен miss. Во второй части порядок обычный и время возвращается к used.",
+    "task": "Свяжи оба сбоя через усиление и предложи меру, которую не заменит восстановление срока.",
+    "model": "Not only did we miss the deadline, but we also used an obsolete checklist. We need a version check as well as a revised schedule."
+  },
+  {
+    "scene": "Average handling time fell after simple enquiries were routed to a bot. What remains unclear is the extent to which the change reflects genuine efficiency rather than a shift in the cases included in the average.",
+    "inference": "A change in the sample complicates attribution of the improvement.",
+    "others": [
+      "The figures prove that individual agents became faster.",
+      "The average excludes all automated enquiries by definition."
+    ],
+    "reason": "The extent to which ставит вопрос о доле эффекта. Среднее могло измениться из-за состава обращений. Из текста нельзя установить, как именно их считали.",
+    "line": "The extent ___ the new policy helped is disputed.",
+    "key": "to which",
+    "also": [],
+    "cue": "which · восстанови предлог и относительное местоимение",
+    "why": "Оттолкнись от to some extent. При переходе к the extent to which предлог to остаётся перед which. Спор здесь о степени эффекта.",
+    "task": "Признай изменение среднего, укажи альтернативное объяснение и предложи сопоставимое сравнение.",
+    "model": "Handling time fell, but the case mix may have changed. I'd compare similar enquiries before attributing the improvement to the bot."
+  },
+  {
+    "scene": "We've arranged for the old platform to remain available in case the migration stalls. Switching back, however, requires a separate decision once new orders have been written to the target system.",
+    "inference": "Maintaining the option and exercising it require different decisions.",
+    "others": [
+      "A stalled migration automatically triggers a switch back.",
+      "The old platform will be retained only after a failure occurs."
+    ],
+    "reason": "In case объясняет заранее принятую меру. Once задаёт границу, после которой сам откат требует отдельного решения.",
+    "line": "Keep a copy ___ we need to reconcile the records later.",
+    "key": "in case",
+    "also": [],
+    "cue": "case · на случай, если",
+    "why": "Keep a copy in case… означает сделай копию сейчас. If we need a copy, we'll make one откладывает действие до момента необходимости.",
+    "task": "Разграничь предварительную меру и решение об откате, назови условие отдельного согласования.",
+    "model": "We'll keep the old platform available in case migration stalls. Once new orders are recorded, switching back will require separate approval."
+  },
+  {
+    "scene": "Sales calls an account active the moment a contract is signed. Finance waits for the first payment. Until we reconcile those definitions, arguing over whose count is correct strikes me as premature.",
+    "inference": "Two internally consistent counts may be measuring different events.",
+    "others": [
+      "Finance disputes the validity of signed contracts.",
+      "Sales has been shown to inflate its figures deliberately."
+    ],
+    "reason": "Premature означает «преждевременно». Спор о цифрах пока скрывает разницу в критериях. Обвинение в умышленном завышении из слов автора не следует.",
+    "line": "The discrepancy ___ we define an active account.",
+    "key": "lies in how",
+    "also": [],
+    "cue": "lie + in + how · причина кроется в том, как",
+    "why": "Lie в значении «заключаться» даёт lies в третьем лице. После how идёт утверждение we define, даже если ты поднимаешь спорный вопрос.",
+    "task": "Нейтрально переформулируй конфликт, сопоставь критерии и предложи общий следующий шаг.",
+    "model": "The discrepancy lies in when we count an account as active. Let's distinguish signatures from first payments before comparing totals."
+  },
+  {
+    "scene": "We could live with a shorter warranty if response times were guaranteed. The supplier, for its part, says a guarantee is feasible only for critical incidents. Neither side has defined critical.",
+    "inference": "A shared definition could unlock a conditional compromise.",
+    "others": [
+      "Both parties have accepted an unconditional guarantee.",
+      "The supplier has rejected all response commitments."
+    ],
+    "reason": "Could live with обозначает допустимую уступку. Only for сужает встречное предложение. Осталось договориться, какие случаи попадут под условие.",
+    "line": "What ___ to secure a binding commitment?",
+    "key": "would it take",
+    "also": [],
+    "cue": "take · что потребовалось бы, три слова",
+    "why": "What would it take запрашивает условия согласия и позволяет другой стороне назвать препятствия. Will you agree ограничивает её ответ выбором да или нет.",
+    "task": "Сформулируй обмен уступками и задай вопрос о недостающем критерии.",
+    "model": "We could accept a shorter warranty in return for guaranteed response times on critical incidents. What would it take to agree on a definition of critical?"
+  },
+  {
+    "scene": "Under no circumstances should a release proceed without sign-off. In an emergency, the duty director may sign in place of the committee. That provision changes who can authorise a release, not whether authorisation is required.",
+    "inference": "Emergency arrangements substitute an approver while preserving approval.",
+    "others": [
+      "Urgency removes the need for approval.",
+      "The duty director must always countersign committee decisions."
+    ],
+    "reason": "In place of меняет уполномоченное лицо. Under no circumstances продолжает действовать даже в экстренной ситуации.",
+    "line": "Under no circumstances ___ approval.",
+    "key": "should we bypass",
+    "also": [],
+    "cue": "bypass · мы ни в коем случае не должны, используй should",
+    "why": "Отрицание уже содержится в начале. После него поставь should перед we и избегай второго отрицания, иначе смысл запрета изменится.",
+    "task": "Жёстко обозначь границу, сохранив предусмотренный экстренный путь согласования.",
+    "model": "Under no circumstances should we bypass approval. In an emergency the duty director can sign instead of the committee."
+  },
+  {
+    "scene": "Should the assumptions change materially, we'll reopen the case. A minor fluctuation in demand would hardly qualify, whereas the loss of our distribution partner almost certainly would.",
+    "inference": "Reassessment depends on the significance of a change.",
+    "others": [
+      "Any change in demand triggers a new review.",
+      "The distribution agreement has already been terminated."
+    ],
+    "reason": "Materially означает «существенно». Would в конце заменяет would qualify. Потеря партнёра приведена как пример возможного события.",
+    "line": "___ sharply, we will review the plan.",
+    "key": "Should demand fall",
+    "also": [],
+    "cue": "demand + fall · формальное условие без if с should",
+    "why": "Should перед подлежащим заменяет if в осторожном условии о будущем. Здесь это не совет и не прогноз неизбежного падения.",
+    "task": "Назови порог пересмотра и противопоставь два примера без утверждения, что события уже произошли.",
+    "model": "Should our assumptions change materially, we'll reassess. A minor dip would hardly qualify, whereas losing our distributor almost certainly would."
+  },
+  {
+    "scene": "I'm prepared to back the acquisition subject to legal clearance. For the avoidance of doubt, my support does not extend to the proposed financing arrangement, which will need a separate vote.",
+    "inference": "The endorsement is both conditional and limited in scope.",
+    "others": [
+      "Legal clearance automatically approves the financing.",
+      "The speaker opposes the acquisition in principle."
+    ],
+    "reason": "Subject to ограничивает поддержку условием. Does not extend to задаёт вторую границу — какой именно вопрос охватывает эта поддержка.",
+    "line": "My support is ___ written clearance from counsel.",
+    "key": "subject to",
+    "also": [],
+    "cue": "subject · при условии получения",
+    "why": "После subject to ставь существительное или герундий. Если хочешь назвать действующее лицо и действие, удобнее provided that counsel agrees.",
+    "task": "Поддержи сделку при условии согласования, отдельно оговори статус финансирования.",
+    "model": "I'm prepared to back the acquisition subject to legal clearance. The financing arrangement still requires a separate vote."
+  },
+  {
+    "scene": "Both sides want the old system retired. Where we differ is on timing. Operations would keep it through the holiday peak, while finance argues that another quarter of parallel running would exhaust the reserve.",
+    "inference": "The dispute concerns how to balance continuity against carrying costs.",
+    "others": [
+      "Operations favours keeping the old system indefinitely.",
+      "Finance questions whether retirement is desirable at all."
+    ],
+    "reason": "Where we differ сужает область разногласия. Through the peak ограничивает срок, а устойчивая цель сторон остаётся общей.",
+    "line": "___ on how much overlap we can afford.",
+    "key": "Where we differ is",
+    "also": [],
+    "cue": "differ · начни с Where, подлежащее we",
+    "why": "Where здесь называет аспект спора. Сначала обозначь общую цель, затем выдели оставшийся вопрос с помощью is on.",
+    "task": "Назови общую цель, честно изложи оба ограничения и предложи критерий выбора даты.",
+    "model": "We agree on retirement. Operations needs cover through the peak, while finance has limited reserves. Let's cost the shortest safe overlap."
+  },
+  {
+    "scene": "I'll have the audit team verify the figures independently. That shouldn't be read as a vote of no confidence in the analysts. The same safeguard applies whenever a forecast underpins a capital request.",
+    "inference": "The review is procedural rather than a judgement on the analysts.",
+    "others": [
+      "The speaker intends to verify every figure personally.",
+      "The analysts have been removed from the project."
+    ],
+    "reason": "Have the team verify передаёт исполнение команде. Whenever объясняет общий порядок проверки и снимает намёк на персональное недоверие.",
+    "line": "I'll ___ the figures independently.",
+    "key": "have the auditors check",
+    "also": [],
+    "cue": "check · поручить аудиторам, используй have и the auditors",
+    "why": "Have someone do называет исполнителя и требует check без to. Have the figures checked оставляет исполнителя за кадром. Выбирай по тому, важна ли роль аудиторов.",
+    "task": "Делегируй проверку и объясни аналитикам её процедурную причину.",
+    "model": "I'll have the auditors verify the figures. This is a routine safeguard for capital requests and implies no judgement on your work."
+  },
+  {
+    "scene": "The supplier met the monthly average, yet missed the four-hour response target on every critical incident. The contract, inconveniently, specifies an average without distinguishing severity. Our strongest argument may therefore be commercial rather than contractual.",
+    "inference": "Poor critical service may justify negotiation without proving breach.",
+    "others": [
+      "Missing a critical target automatically establishes breach under these terms.",
+      "The monthly average was below the contractual threshold."
+    ],
+    "reason": "Yet сопоставляет агрегат и критические случаи. Commercial rather than contractual переносит разговор к ценности услуги. Из данного условия нарушение договора не следует.",
+    "line": "The vendor failed ___ our operational target despite meeting the average.",
+    "key": "to meet",
+    "also": [],
+    "cue": "meet · после failed",
+    "why": "Failed to meet называет невыполненный критерий. Уточни, какой именно, иначе слушатель может принять внутреннюю цель за договорное обязательство.",
+    "task": "Изложи обе метрики без обвинения в нарушении и предложи изменить условия обслуживания.",
+    "model": "The vendor met the contractual average but missed our critical response target. I'd negotiate a separate commitment for severe incidents."
+  },
+  {
+    "scene": "The longer we wait, the more reliable the demand figures become. Unfortunately, the same delay narrows our choice of suppliers. At some point the value of better information will be outweighed by the loss of bargaining power.",
+    "inference": "Waiting produces a benefit whose value may eventually be overtaken by a cost.",
+    "others": [
+      "More accurate figures necessarily strengthen the buyer's position.",
+      "The speaker has established that an immediate purchase is optimal."
+    ],
+    "reason": "Unfortunately разворачивает аргумент. At some point не говорит, что граница уже пройдена. Для выбора даты нужно сравнить две тенденции.",
+    "line": "The fewer suppliers remain, ___ we have.",
+    "key": "the less leverage",
+    "also": [],
+    "cue": "little + leverage · вторая половина парного сравнения",
+    "why": "Suppliers считаются поштучно, поэтому fewer. Leverage в значении переговорного влияния неисчисляемо, поэтому less. Повтор the связывает изменения.",
+    "task": "Сопоставь выигрыш и потери от ожидания и предложи критерий остановки.",
+    "model": "The longer we wait, the better our data but the fewer our options. We should stop when better information is worth less than the leverage we lose."
+  },
+  {
+    "scene": "Before we record this as unanimous, I should point out that two members abstained. Neither voiced an objection, but both asked for their reservations about implementation to appear in the minutes.",
+    "inference": "An absence of dissent does not establish affirmative support from everyone.",
+    "others": [
+      "Two members voted against the proposal.",
+      "The members withdrew their implementation concerns."
+    ],
+    "reason": "Abstained означает воздержались. Это не голос против и не голос за. Reservations должны остаться в протоколе, даже если решение принято.",
+    "line": "Is there anything else ___ before the vote?",
+    "key": "we need to address",
+    "also": [],
+    "cue": "address · нам нужно рассмотреть, используй need",
+    "why": "После anything else можно опустить that. Внутри определения остаётся порядок we need, поскольку вопрос уже оформлен в Is there…",
+    "task": "Поправь формулировку об единогласии, зафиксируй воздержавшихся и уточни полноту протокола.",
+    "model": "No one voted against, but two members abstained. Have we recorded their concerns about implementation accurately?"
+  },
+  {
+    "scene": "The review identified no shortage of expertise. What delayed the response was that each team believed another had authority to act. Adding headcount without clarifying decision rights would leave that vulnerability intact.",
+    "inference": "The recommendation should address accountability before staffing.",
+    "others": [
+      "The review established a shortage of qualified staff.",
+      "The teams lacked the technical means to respond."
+    ],
+    "reason": "No shortage of снимает версию о недостатке знаний. Leave intact значит сохранить проблему в прежнем виде. Руководству нужен вывод о том, кто вправе принять решение.",
+    "line": "The key takeaway ___ authority must be explicit.",
+    "key": "is that",
+    "also": [],
+    "cue": "be + that · введи вывод",
+    "why": "После takeaway назови вывод полным предложением через is that. Для решения руководства добавь, кому передать полномочия и в какой момент.",
+    "task": "Подготовь вывод для руководства. Назови причину задержки, ограничение найма и конкретное решение.",
+    "model": "The response stalled because authority was unclear. Hiring alone won't fix that. Assign one incident lead with explicit authority to act."
+  }
+]

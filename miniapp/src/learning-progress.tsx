@@ -1,5 +1,6 @@
 import {createContext,useContext,useRef,useState} from "react";
 import {finals as rules} from "../../app/worlds.json";
+import {billionaire} from "./catalog";
 import type {Snapshot} from "./game-client";
 import type {Apply} from "./market";
 import {courseLevels,tasks,type Day} from "./learning";
@@ -10,14 +11,16 @@ export const LearningContext=createContext<{data:Snapshot|null;apply:Apply;go:(v
 function useCourse(){
  const {data,apply,go}=useContext(LearningContext)!;
  const {game,study}=data!,world=game.world??"land",ocean=world==="ocean";
- return {target:ocean?game.ocean!:game,done:game.ocean?.done??[],world,levels:courseLevels(ocean),study,apply,go,day:game.wallet!.day};
+ return {eggs:game.eggs,target:ocean?game.ocean!:game,done:game.ocean?.done??[],world,levels:courseLevels(ocean),study,apply,go,day:game.wallet!.day};
 }
 
 export function LevelExam({level}:{level:string}){
- const {target,done,levels,world,study,apply}=useCourse();
+ const {eggs,target,done,levels,world,study,apply}=useCourse();
  const rank=levels.indexOf(level),bonus=rules.bonuses[rank],sea=world==="ocean";
  const count=sea?new Set(done.filter(n=>Math.floor(n/32)===rank)).size:study.levels[level]??0;
  const total=sea?32:72,record=target.finals?.[level],a=record?.attempt,r=record?.result;
+ const [egg,earnedEgg]=useState(false);
+ const [daily,earnedDaily]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  const [busy,lock]=useState(false),[error,note]=useState(""),[text,write]=useState(""),[order,setOrder]=useState<number[]>([]);
  const card=a?.card,options=card?.options??[],pos=a?.responses.length??0;
@@ -28,21 +31,25 @@ export function LevelExam({level}:{level:string}){
    const next=await apply(a&&answer!==undefined?{op:"answerFinal",world,level,id:a.id,position:pos,answer}:{op:"startFinal",level,world});
    if(!next){note("Не удалось сохранить ответ. Закрой экзамен и открой его заново.");return}
    write("");setOrder([]);dialog.current?.scrollTo(0,0);
-   if(pos===rules.total-1)playCue("milestone");
+   if(pos===rules.total-1){
+    earnedDaily(!!next.paidDaily);
+    earnedEgg(!eggs.includes(billionaire.id)&&next.game.eggs.includes(billionaire.id));
+    playCue("milestone")
+   }
   }finally{lock(false)}
  }
  return <div className="level-exam">
-  <div><strong>🏆 Экзамен {level}</strong><b>{record?.paid?"✓ Сдан":"+"+bonus+" BC"}</b></div>
+  <div><strong>🏆 {sea?"Экзамен курса":"Экзамен"} {level}</strong><b>{record?.paid?"✓ Сдан":"+"+bonus+" BC"}</b></div>
   {count<total?<small>Пройди все уроки уровня · {count}/{total}</small>:<>
     <small>{record?.paid?"Лучший результат "+record.best+"/"+rules.total+" · Бонус получен":rules.pass+" из "+rules.total+" верных ответов · Бонус за первую сдачу"}</small>
-    <button className="soft-action" onClick={()=>{note("");dialog.current?.showModal()}}>{a?"Продолжить · "+(pos+1)+"/"+rules.total:r?"Итоги и пересдача":"К экзамену"}</button>
+    <button className="soft-action" onClick={()=>{note("");earnedDaily(false);earnedEgg(false);dialog.current?.showModal()}}>{a?"Продолжить · "+(pos+1)+"/"+rules.total:r?"Итоги и пересдача":"К экзамену"}</button>
   </>}
   <dialog ref={dialog} className="final-sheet" aria-label={"Экзамен "+level}>
    <header><strong>{sea?"Ocean":"Land"} · Экзамен {level}</strong><button aria-label="Закрыть экзамен" onClick={()=>dialog.current?.close()}>×</button></header>
    {card?<section key={pos}>
     <small>Задание {pos+1} из {rules.total}</small>
     <progress max={rules.total} value={pos}/>
-    <strong>{card.kind==="gap"?"Впиши пропущенное слово":card.kind==="order"?"Собери фразу":"Выбери перевод"}</strong>
+    <strong>{a?.format==="cases"?(card.kind==="gap"?"Впиши пропущенную часть":"Какой вывод следует из текста?"):card.kind==="gap"?"Впиши пропущенное слово":card.kind==="order"?"Собери фразу":"Выбери перевод"}</strong>
     <p>{card.prompt}</p>
     {card.kind==="choice"?options.map(v=><button className="soft-action" disabled={busy} key={v} onClick={()=>send(v)}>{v}</button>):
     card.kind==="order"?<>
@@ -51,18 +58,20 @@ export function LevelExam({level}:{level:string}){
      <button className="soft-action" disabled={busy||!order.length} onClick={()=>setOrder(order.slice(0,-1))}>Убрать слово</button>
      <button className="primary-action" disabled={busy||order.length!==options.length} onClick={()=>send(order.map(n=>options[n]).join(" "))}>Ответить</button>
     </>:<form onSubmit={e=>{e.preventDefault();if(text.trim())void send(text)}}>
-     <b>{card.line}</b><input aria-label="Пропущенное слово" autoComplete="off" autoCorrect="off" spellCheck={false} value={text} onChange={e=>write(e.target.value)} maxLength={100}/>
+     <b>{card.line}</b><input aria-label="Пропущенная часть" autoComplete="off" autoCorrect="off" spellCheck={false} value={text} onChange={e=>write(e.target.value)} maxLength={100}/>
      <button className="primary-action" disabled={busy||!text.trim()}>Ответить</button>
     </form>}
     <small>Можно закрыть экзамен. Принятые ответы сохранятся.</small>
    </section>:<section>
     {r?<>
      <h2>{r.score>=rules.pass?"Экзамен сдан!":"Пока не сдан"} · {r.score}/{rules.total}</h2>
+     {daily&&<strong role="status">Задания дня выполнены! +{rules.daily} BC в кошельке</strong>}
+     {egg&&<strong role="status">🎩 В коллекции Land появилось яйцо «{billionaire.name}»!</strong>}
      {r.award>0&&<b className="final-prize">+{r.award} BC в кошельке магазина</b>}
      {r.mistakes.length>0&&<strong>Разбор ошибок</strong>}
-     {r.mistakes.map((item,n)=><div className="final-line" key={n}><b>{item.prompt}</b><p>Твой ответ · {item.answer}</p><p>Верно · {item.expected}</p>{item.phrase!==item.expected&&item.phrase!==item.prompt&&<small>{item.phrase}</small>}</div>)}
+     {r.mistakes.map((item,n)=><div className="final-line" key={n}><b>{item.prompt}</b><p>Твой ответ · {item.answer}</p><p>Верно · {item.expected}</p>{item.phrase&&item.phrase!==item.expected&&item.phrase!==item.prompt&&<small>{item.phrase}</small>}{item.why&&<p>{item.why}</p>}</div>)}
     </>:<h2>Проверка всего уровня {level}</h2>}
-    <p>Выбери перевод, собери фразу и заполни пропуски. Для сдачи нужно {rules.pass} верных ответов из {rules.total}.</p>
+    <p>{sea?"Разбери шесть новых ситуаций и переформулируй шесть высказываний. Экзамен проверяет чтение и письменную речь в рамках курса.":"Выбери перевод, собери фразу и заполни пропуски."} Для сдачи нужно {rules.pass} верных ответов из {rules.total}.</p>
     <strong>{record?.paid?"Бонус уже получен. Можно улучшить личный рекорд.":"За первую сдачу получишь "+bonus+" BC сверх дневного лимита."}</strong>
     <button className="primary-action" disabled={busy} onClick={()=>send()}>{r?"Пересдать бесплатно":"Начать экзамен"}</button>
    </section>}
@@ -76,9 +85,9 @@ const asDate=(day:string)=>new Date(day+"T12:00:00Z");
 function offset(day:string,n:number){return new Date(+asDate(day)+n*86400000).toISOString().slice(0,10)}
 function title(day:string){return asDate(day).toLocaleDateString("ru",{day:"numeric",month:"long",timeZone:"UTC"})}
 export function LearningProgress(){
- const {target,day,levels,world,apply,go}=useCourse();
+ const {target,day,levels,world,go}=useCourse();
  const checks=tasks(target,day),claimed=target.chestDate===day;
- const [busy,lock]=useState(false),[page,flip]=useState(0),[picked,pick]=useState("");
+ const [page,flip]=useState(0),[picked,pick]=useState("");
  const days=Array.from({length:30},(_,n)=>offset(day,n-29-30*page));
  const history=target.history??{},active=days.filter(d=>history[d]);
  const selected=days.includes(picked)?picked:active.at(-1)??days[29];
@@ -89,9 +98,7 @@ export function LearningProgress(){
    <div><h3>Задания дня</h3><b>{checks.filter(Boolean).length}/3</b></div>
    {["Заверши урок, зачёт или экзамен","Позаботься о питомце","Потренируй или покажи трюк"].map((label,i)=>
     <button key={i} disabled={checks[i]} onClick={()=>go(i?"Домик":"Учебник")}><span>{checks[i]?"✓":"○"}</span>{label}{!checks[i]&&<b>›</b>}</button>)}
-   <button className="primary-action" disabled={busy||claimed||!checks.every(Boolean)} onClick={async()=>{
-    lock(true);try{if(await apply({op:"claimDaily",world}))playCue("milestone")}finally{lock(false)}
-   }}>{claimed?"✓ Получено "+rules.daily+" BC":"🎁 Забрать "+rules.daily+" BC"}</button>
+   <strong>{claimed?"✓ Начислено "+rules.daily+" BC":"🎁 За все три задания автоматически получишь "+rules.daily+" BC"}</strong>
   </section>
   <section className="study-log">
    <h3>История обучения</h3>

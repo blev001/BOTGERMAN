@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from app.level_exam import pairs, question
+from app.level_exam import pairs, question, ENGLISH_FINALS
 from app.miniapp_game import GameError, new_game
 from app.worlds import COURSE, wallet, worlds
 
@@ -29,7 +29,12 @@ class LevelExamTests(unittest.TestCase):
         bank = pairs(level, COURSE if ocean else None)
         self.assertEqual(len(set(attempt["indices"])), 12)
         for pos, index in enumerate(attempt["indices"]):
-            _, expected = question(bank, index, pos % 4)
+            if ocean:
+                item = ENGLISH_FINALS[level][index]
+                self.assertEqual(attempt["card"]["prompt"],item["prompt"])
+                expected = item["answer"]
+            else:
+                _, expected = question(bank, index, pos % 4)
             self.send(op="startFinal", **opts)
             self.assertEqual(record["attempt"]["id"], attempt["id"])
             cmd = dict(op="answerFinal", id=attempt["id"], position=pos,
@@ -52,6 +57,23 @@ class LevelExamTests(unittest.TestCase):
                 self.now += 86400
                 self.assertEqual(self.sit(level, 12), 0)
         self.assertEqual(self.money["coins"], 4500)
+
+    def test_ocean_final_already_in_progress_keeps_original_questions(self):
+        opts = dict(level="B2",world="ocean")
+        self.send(op="world", world="ocean")
+        sea = self.game["ocean"]
+        sea["done"] = list(range(32,64))
+        bank = pairs("B2", COURSE)
+        answers = [question(bank,i,i%4)[1] for i in range(12)]
+        saved = dict(id="old",indices=list(range(12)),responses=answers[:5],card=question(bank,5,1)[0])
+        record = dict(best=10,paid=True,attempt=saved)
+        sea["finals"] = {"B2":record}
+        self.send(op="startFinal",**opts)
+        self.assertEqual(record["attempt"],saved)
+        for pos in range(5,12):
+            self.send(op="answerFinal",id="old",position=pos,answer=answers[pos],**opts)
+        self.assertEqual(record["result"]["score"],12)
+        self.assertEqual(record["result"]["award"],0)
 
     def test_incomplete_or_wrong_world(self):
         self.progress["levels"]["A1"] = 71

@@ -1,3 +1,4 @@
+import {finals as rules} from "../../app/worlds.json";
 import {LearningContext,LearningProgress} from "./learning-progress";
 import {Market} from "./market";
 import {Ocean,NewOcean} from "./ocean";
@@ -9,7 +10,7 @@ import {destinations,locationGoal,YardLocation,placeUnlocked} from "./places";
 import {StableScene,type Care} from "./stable-scene";
 import {HorseArt} from "./horse-art";
 import {EggVisual} from "./egg-visual";
-import {collection,lessonGate,ordinaryPetCount,petEggRequirement,practiceMet,practiceStatus,rareGoals} from "./catalog";
+import {billionaire,collection,lessonGate,ordinaryPetCount,petEggRequirement,practiceMet,practiceStatus,rareGoals} from "./catalog";
 import {defaultNeeds,foodRewards,goalCounts,lessonTotals,useGame} from "./game-client";
 import {StudyPane} from "./study-pane";
 import {telegram} from "./telegram-host";
@@ -56,13 +57,19 @@ export default function Brezel() {
   const [shop,store]=useState(false);
   const lastSea=useRef<Sea|undefined>(undefined);
   const ocean=data?.game.world==="ocean";
+  const previousLandChest=useRef<string|undefined>(undefined);
   const previousBalance=useRef<number|undefined>(undefined);
   useEffect(()=>{
     document.body.dataset.world=ocean?"ocean":"land";
     const sea=data?.game.ocean,old=lastSea.current;
     lastSea.current=sea;
     const coins=data?.game.wallet?.coins;
-    if(coins!==undefined&&previousBalance.current!==undefined&&coins>previousBalance.current)setToast("🥨 +"+(coins-previousBalance.current)+" BC");
+    const landPaid=data?.game.chestDate===data?.game.wallet?.day&&previousLandChest.current!==data?.game.chestDate;
+    const seaPaid=sea?.chestDate===data?.game.wallet?.day&&old?.chestDate!==sea?.chestDate;
+    previousLandChest.current=data?.game.chestDate;
+    if(data?.paidDaily||previousBalance.current!==undefined&&(landPaid||seaPaid)){
+      setToast("🎁 Задания дня выполнены! Начислено "+rules.daily+" BC");
+    }else if(coins!==undefined&&previousBalance.current!==undefined&&coins>previousBalance.current)setToast("🥨 +"+(coins-previousBalance.current)+" BC");
     previousBalance.current=coins;
     if(!ocean||!sea||!old)return;
     const opened=sea.eggs.length>old.eggs.length||sea.owned.length>old.owned.length||
@@ -132,6 +139,9 @@ export default function Brezel() {
     const locations=destinations.flatMap((_,index)=>placeUnlocked(index,data)?[index]:[]);
     unlocks.current={eggs:data.game.eggs,locations,owned:data.game.owned,
       growth:data.game.growth,blankets:data.game.blankets??[]};
+    if(ocean&&before&&data.game.eggs.includes(billionaire.id)&&!before.eggs.includes(billionaire.id)){
+      setToast("🎩 В Land появилось яйцо «"+billionaire.name+"» за "+billionaire.target+" BC"+(data.paidDaily?" · Задания дня +"+rules.daily+" BC":""));
+    }
     if(ocean||!before||view==="Колесо")return;
     const eggs=data.game.eggs.filter(id=>!before.eggs.includes(id));
     const named=eggs.map(id=>{

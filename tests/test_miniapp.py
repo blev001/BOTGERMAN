@@ -457,6 +457,23 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await retry.json())["study"], completed_study)
         self.provider.assess_answer.assert_awaited_once()
 
+    async def test_ocean_coached_reply_requires_success_and_matching_lesson(self):
+        from app.worlds import CASES
+        auth = self.auth(42)
+        await self.client.post("/api/game", headers=auth, json={"op":"world","world":"ocean"})
+        self.provider.english_case = AsyncMock(return_value=dict(accepted=True, transcript="My answer", tip="Разбор", model="Example"))
+        response = await self.client.post("/api/ocean-talk", headers=auth, json={"mode":"case", "lesson":64, "text":"My answer"})
+        reply = await response.json()
+        self.assertEqual(response.status, 200, reply)
+        self.provider.english_case.assert_awaited_once_with("C1", CASES[64], "My answer", None, "audio/ogg")
+        for i, status in [(65, 409), (64, 200), (64, 409)]:
+            answers = [*case_answers(CASES[i])[:2], reply["receipt"]]
+            response = await self.client.post("/api/game", headers=auth, json={
+                "op":"ocean","action":dict(op="learn",lesson=i,mode="lesson",answers=answers)})
+            self.assertEqual(response.status, status)
+            if status == 200:
+                self.assertEqual((await response.json())["game"]["ocean"]["done"], [64])
+
     async def test_unverified_data_cannot_read_or_send(self):
         response = await self.client.get("/api/horse-talk/chat")
         self.assertEqual(response.status, 401)
@@ -466,6 +483,10 @@ class HorseTalkTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(response.status, 401)
         self.provider.roleplay.assert_not_awaited()
+
+
+def case_answers(case):
+    return [case["inference"], case["key"], case["model"]]
 
 
 class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
@@ -490,7 +511,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         return data
 
     async def test_worlds_separate_progress_and_shop_replay(self):
-        from app.worlds import COURSE
+        from app.worlds import CASES
         path = "/api/game"
         initial = (await self.api(path))["game"]
         await self.api(path, {"op":"world","world":"ocean"})
@@ -500,8 +521,8 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         await sea({"op":"selectLocation","location":28},409)
         await sea({"op":"learn","lesson":50,"mode":"lesson","answers":[]},409)
         for i in range(4):
-            card = COURSE[i]
-            cmd = {"op":"learn","lesson":i,"mode":"lesson","answers":[card["word"],card["line"].replace("___",card["word"])]}
+            card = CASES[i]
+            cmd = {"op":"learn","lesson":i,"mode":"lesson","answers":case_answers(card)}
             await sea(cmd)
             result = (await sea(cmd))["game"]
             self.assertEqual(result["wallet"]["coins"],(i+1)*20)
@@ -522,21 +543,22 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         await sea({"op":"care","action":"pet"},409)
 
     async def test_daily_chest_and_history_are_world_specific(self):
-        from app.worlds import COURSE
+        from app.worlds import CASES
         path = "/api/game"
         claim = {"op":"claimDaily","world":"ocean"}
         await self.api(path, {"op":"world","world":"ocean"})
         async def ocean(**action):
             return (await self.api(path, {"op":"ocean","action":action}))["game"]
         await ocean(op="hatch", pet=0)
-        card = COURSE[0]
-        await ocean(op="learn", lesson=0, mode="lesson", answers=[card["word"],card["line"].replace("___",card["word"])])
+        card = CASES[0]
+        await ocean(op="learn", lesson=0, mode="lesson", answers=case_answers(card))
         await ocean(op="care", action="pet")
         await self.api(path, claim, expected=409)
         from app.miniapp_game import YARD_ACTIVITIES as yard
         seq = yard["trickSequences"]["nod"][:1+yard["levels"]["nod"]]
-        await ocean(op="trainTrick", pet=0, trick="nod", sequence=seq)
-        game = (await self.api(path, claim))["game"]
+        game = await ocean(op="trainTrick", pet=0, trick="nod", sequence=seq)
+        self.assertEqual(game["ocean"]["chestDate"], game["wallet"]["day"])
+        self.assertFalse((await self.api(path))["paidDaily"])
         day = game["wallet"]["day"]
         self.assertEqual(game["ocean"]["history"][day]["lesson"], 1)
         self.assertEqual(game["wallet"]["coins"], 50)
@@ -546,8 +568,52 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         await self.api(path, claim, expected=409)
         self.assertEqual((await self.api(path))["game"]["wallet"]["coins"], 50)
 
+    async def test_land_lesson_pays_last_daily_task_in_answer_transaction(self):
+        from app.db import Database
+        from app.miniapp_game import read_game, YARD_ACTIVITIES
+        path = "/api/game"
+        egg, = (await self.api(path))["game"]["eggs"]
+        await self.api(path, dict(op="hatch", pet=egg))
+        await self.api(path, dict(op="care", action="pet"))
+        seq = YARD_ACTIVITIES["trickSequences"]["nod"][:1+YARD_ACTIVITIES["levels"]["nod"]]
+        await self.api(path, dict(op="trainTrick", pet=egg, trick="nod", sequence=seq))
+        quiz = (await self.api("/api/study", dict(op="start",mode="daily")))["study"]
+        for pos, answer in enumerate(lesson_answers(quiz["lessonId"])):
+            await self.api("/api/study",dict(op="answer",id=quiz["id"],position=pos,answer=answer))
+        database = Database(self.settings.db_path)
+        await database.connect(initialize=False)
+        self.addAsyncCleanup(database.close)
+        game, _ = await read_game(database,101)
+        self.assertEqual(game["chestDate"], game["wallet"]["day"])
+        self.assertEqual(game["wallet"]["coins"],50)
+        self.assertEqual((await self.api(path))["game"]["wallet"]["coins"],50)
+
+    async def test_ocean_rejects_old_shortcut_and_preserves_saved_progress(self):
+        from app.worlds import COURSE, CASES
+        from app.db import Database
+        from app.miniapp_game import read_game, save_game
+        path = "/api/game"
+        await self.api(path, dict(op="world", world="ocean"))
+        db = Database(self.settings.db_path)
+        await db.connect(initialize=False)
+        self.addAsyncCleanup(db.close)
+        game, notifications = await read_game(db,101)
+        old = dict(done=[*range(32),95],exams=[7,15],bookmarks=[32,76],errors=[48],
+                   finals={"B1":{"best":11,"paid":True}},reviews={"32":{"due":"2026-12-25","level":4}})
+        game["ocean"].update(old)
+        await save_game(db,101,game,notifications)
+        c = COURSE[64]
+        action = dict(op="learn",lesson=64,mode="lesson")
+        for wrong in [[c["word"],c["line"].replace("___",c["word"])], [*case_answers(CASES[64])[:2],"ok"]]:
+            await self.api(path,dict(op="ocean",action=dict(action,answers=wrong)),expected=409)
+        updated = (await self.api(path,dict(op="ocean",action=dict(action,answers=case_answers(CASES[64])))))["game"]["ocean"]
+        self.assertEqual(updated["done"], [*old["done"],64])
+        self.assertEqual(updated["reviews"]["32"], old["reviews"]["32"])
+        for key in ("bookmarks","exams","errors","finals"):
+            self.assertEqual(updated[key],old[key])
+
     async def test_ocean_can_start_at_c1_and_exam_requires_its_eight_lessons(self):
-        from app.worlds import COURSE
+        from app.worlds import CASES
         path = "/api/game"
         await self.api(path, {"op":"world","world":"ocean"})
 
@@ -562,11 +628,11 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(saved["ocean"]["bookmarks"], [95])
         self.assertEqual(saved["wallet"]["coins"], 0)
         await submit(dict(bookmark,lesson=96),409)
-        exam = {"op":"learn","lesson":95,"mode":"exam","answers":[c["word"] for c in COURSE[88:]]}
+        exam = {"op":"learn","lesson":95,"mode":"exam","answers":[c["key"] for c in CASES[88:]]}
         for n,i in enumerate([95,89,92,88,93,91,90,94]):
             await submit(exam,409)
-            c = COURSE[i]
-            action = {"op":"learn","lesson":i,"mode":"lesson","answers":[c["word"], c["line"].replace("___",c["word"])]}
+            c = CASES[i]
+            action = {"op":"learn","lesson":i,"mode":"lesson","answers":case_answers(c)}
             await submit(action)
             game = await submit(action)
             self.assertEqual(game["wallet"]["coins"], 20*(n+1))
@@ -575,15 +641,15 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await submit(dict(bookmark,saved=False)))["ocean"]["bookmarks"], [])
 
     def test_lesson_income_is_independent_of_growth_and_daily_practice(self):
-        from app.worlds import COURSE, wallet, pay, learn
+        from app.worlds import CASES, wallet, pay, learn
         from app.miniapp_game import new_game
         game = new_game()
         day = "2026-12-13"
         sea = dict(new_game(), done=[], practice={}, exams=[])
         for i in range(7):
             self.assertEqual(pay(game, day, f"de:{i}"), 10 if i < 6 else 0)
-        card = COURSE[0]
-        body = dict(lesson=0, mode="lesson", answers=[card["word"], card["line"].replace("___",card["word"])])
+        card = CASES[0]
+        body = dict(lesson=0, mode="lesson", answers=case_answers(card))
         learn(game, sea, body, day)
         learn(game, sea, body, day)
         self.assertEqual(wallet(game, day)["coins"], 80)
@@ -594,8 +660,52 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(pay(game, "2026-12-14", "en:1", first=True), 20)
         self.assertEqual(pay(game, "2026-12-14", "en:1", first=True), 0)
 
+    def test_billionaire_preserves_spending_and_grants_once_across_worlds(self):
+        from app.worlds import wallet, purchase, pay
+        from app.miniapp_game import new_game, refresh_rewards, apply_game
+        day = "2026-12-20"
+        game = new_game()
+        game["wallet"] = dict(day=day, coins=800, seq=1, earned=0, credits=[])
+        game["tickets"] = 1
+        money = wallet(game, day)
+        self.assertEqual(money["lifetime"], 980)
+        purchase(game, dict(sku="food:apple", price=14, seq=1, world="land"), day)
+        self.assertNotIn(77, game["eggs"])
+        game["world"] = "ocean"
+        pay(game, day, "ocean:0", first=True)
+        self.assertEqual((money["coins"], money["lifetime"]), (806, 1000))
+        self.assertEqual(game["eggs"].count(77), 1)
+        progress = dict(levels={"A1":0,"A2":0,"B1":0},streak=0,completed=0,exams=0,perfectExams=0)
+        game["world"] = "land"
+        refresh_rewards(game, progress)
+        self.assertEqual(len(game["eggs"]), 2)
+        apply_game(game, progress, dict(op="hatch", pet=77), 1780000000)
+        pay(game, day, "land:0", first=True)
+        refresh_rewards(game, progress)
+        self.assertNotIn(77, game["eggs"])
+        self.assertIn(77, game["owned"])
+        self.assertEqual(wallet(game, "2026-12-21")["lifetime"], 1020)
+
+    def test_daily_last_care_and_existing_eligible_wallet(self):
+        from app.worlds import wallet
+        from app.level_exam import credit_daily, log_study, yard_task
+        from app.miniapp_game import new_game
+        game = new_game()
+        game["wallet"] = dict(day="2026-12-19", coins=1010, seq=0, earned=10, credits=[])
+        for day in ("2026-12-20", "2026-12-21"):
+            wallet(game, day)
+            self.assertEqual(game["eggs"].count(77), 1)
+            log_study(game, day, "lesson")
+            yard_task(game, day, dict(op="showTrick"))
+            self.assertFalse(credit_daily(game, game, day, 30))
+            yard_task(game, day, dict(op="care", action="drink"))
+            self.assertTrue(credit_daily(game, game, day, 30))
+            self.assertFalse(credit_daily(game, game, day, 30))
+        self.assertEqual(game["wallet"]["coins"], 1070)
+        self.assertEqual(game["wallet"]["lifetime"], 1070)
+
     def test_worlds_entire_catalog_and_wheel(self):
-        from app.worlds import CAT, COURSE, price, purchase, wallet, pay, learn
+        from app.worlds import CAT, CASES, COURSE, price, purchase, wallet, pay, learn
         from app.miniapp_game import GameError, new_game, refresh_rewards, spin_wheel
         from uuid import uuid4
         game = new_game()
@@ -607,9 +717,10 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         sea = game["ocean"] = dict(new_game(),owned=[0],active=0,eggs=[],done=[],practice={},exams=[])
         self.assertEqual((len(CAT["land"]),len(CAT["fish"]),len(CAT["sea"]),len(CAT["earth"]),len(CAT["gems"])),(10,54,38,11,20))
         self.assertEqual(len(COURSE),96)
-        for i,c in enumerate(COURSE):
+        self.assertEqual(len(CASES),96)
+        for i,c in enumerate(CASES):
             self.assertIn("___",c["line"])
-            learn(game,sea,dict(lesson=i,mode="lesson",answers=[c["word"],c["line"].replace("___",c["word"])]),day)
+            learn(game,sea,dict(lesson=i,mode="lesson",answers=case_answers(c)),day)
         self.assertEqual(len(sea["eggs"]),43)
         self.assertEqual(len(sea["blankets"]),20)
         for world,target in [("land",game),("ocean",sea)]:

@@ -1,21 +1,56 @@
 """Brezel Worlds. The existing game row owns both collections and one wallet."""
 import json
-import re
 import secrets
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
-from app.level_exam import claim_daily, level_exam, log_study, yard_task
-from app.miniapp_game import GameError, apply_game, credit_activity, credit_food, new_game
+from app.level_exam import credit_daily, english_answer, level_exam, log_study, yard_task
+from app.miniapp_game import GameError, apply_game, credit_activity, credit_food, credit_coins, grant_billionaire, new_game
 
 CAT = json.loads(Path(__file__).with_name("worlds.json").read_text())
 COURSE = json.loads(Path(__file__).with_name("english.json").read_text())
+CASES = json.loads(Path(__file__).with_name("english_cases.json").read_text())
 FOOD = {"hay": 4, "carrot": 8, "apple": 14, "oats": 24, "brezel": 36}
+
+
+def previous_earnings(game):
+    # Old wallets retained purchase count and permanent items, but no prices or food receipts.
+    # Only places and pets went on sale between launch and this update.
+    money = game["wallet"]
+    spent = count = bonuses = 0
+    for target, offset, first, pets in ((game, 59, 67, CAT["land"]),
+                                         (game.get("ocean", {}), 28, 44, CAT["fish"][44:])):
+        tickets = target.get("tickets", 0)
+        spent += tickets * 180
+        count += tickets
+        for location in target.get("purchases", []):
+            spent += (120 + 55 * (location-offset)) * 4 // 5
+            count += 1
+        for pet in target.get("eggs", []) + target.get("owned", []):
+            if first <= pet < first + len(pets):
+                spent += pets[pet-first]["price"] * 4 // 5
+                count += 1
+        for skin in target.get("blankets", []):
+            if isinstance(skin, str) and skin.startswith("solid"):
+                spent += CAT["solids"][int(skin[5:])]["price"]
+                count += 1
+        for level, record in target.get("finals", {}).items():
+            if record.get("paid"):
+                levels = ("A1","A2","B1") if target is game else ("B1","B2","C1")
+                bonuses += CAT["finals"]["bonuses"][levels.index(level)]
+        if target.get("chestDate"):
+            bonuses += CAT["finals"]["daily"]
+    spent += max(0, money["seq"]-count) * min(FOOD.values())
+    confirmed = bonuses + money["earned"] + 20 * sum(k.startswith("first:") for k in money["credits"])
+    return max(confirmed, money["coins"] + spent)
 
 
 def wallet(game, day):
     money = game.setdefault("wallet", dict(coins=0, seq=0, day="", earned=0, credits=[]))
+    if "lifetime" not in money:
+        money["lifetime"] = previous_earnings(game)
+        grant_billionaire(game)
     if day > money["day"]:
         money.update(day=day, earned=0, credits=[])
     return money
@@ -29,7 +64,7 @@ def pay(game, day, key, amount=10, *, first=False):
     award = 20 if first else max(0, min(amount, 60 - money["earned"]))
     if award > 0:
         money["credits"].append(claim)
-        money["coins"] += award
+        credit_coins(game, award)
         if not first:
             money["earned"] += award
         elif key not in money["credits"]:
@@ -98,10 +133,6 @@ def refresh_ocean(sea):
             sea["blankets"].append(str(i))
 
 
-def clean(line):
-    return re.sub(r"[^a-z0-9]", "", line.lower().replace("’", "'"))
-
-
 def learn(game, sea, body, day):
     index = body.get("lesson")
     ans = body.get("answers")
@@ -112,15 +143,27 @@ def learn(game, sea, body, day):
         raise GameError("Выбери доступный урок.")
     card = COURSE[index]
     model = card["line"].replace("___", card["word"])
-    expected = [card["word"], model]
+    case = CASES[index]
     if mode == "exam":
         if index % 8 != 7 or not set(range(index-7,index+1)).issubset(done):
             raise GameError("Сначала закончи раздел.")
-        expected = [c["word"] for c in COURSE[index-7:index+1]]
-    elif mode not in ("lesson", "review", "errors", "pictures", "dialogue", "listening", "words"):
+        expected = [[c["key"], *c["also"]] for c in CASES[index-7:index+1]]
+    elif mode in ("lesson", "review", "errors"):
+        replies = [case["model"]]
+        checked = sea.get("checkedReply", {})
+        if checked.get("lesson") == index:
+            replies.append(checked["receipt"])
+        expected = [[case["inference"]], [case["key"], *case["also"]], replies]
+    elif mode in ("pictures", "dialogue", "listening", "words"):
+        expected = [[card["word"]], [model]]
+    else:
         raise GameError("Выбери режим.")
-    if list(map(clean, ans)) != list(map(clean, expected)):
+    if len(ans) != len(expected) or any(
+        english_answer(a) not in map(english_answer, options) for a, options in zip(ans, expected)
+    ):
         raise GameError("Проверь ответы и повтори задание.")
+    if mode in ("lesson", "review", "errors") and sea.get("checkedReply", {}).get("lesson") == index:
+        del sea["checkedReply"]
     first = mode == "lesson" and index not in done
     if first:
         done.append(index)
@@ -172,7 +215,17 @@ def spin_ocean(sea, body):
     sea["wheelSpins"][token] = dict(kind=kind, item=item)
 
 
+def daily_reward(game, day, *, land=False):
+    target = game["ocean"] if not land and game.get("world") == "ocean" else game
+    return credit_daily(target, game, day, CAT["finals"]["daily"])
+
+
 def worlds(game, progress, body, now, zone):
+    apply_world_action(game, progress, body, now, zone)
+    return daily_reward(game, datetime.fromtimestamp(now, tz=zone).date().isoformat())
+
+
+def apply_world_action(game, progress, body, now, zone):
     day = datetime.fromtimestamp(now, tz=zone).date().isoformat()
     wallet(game, day)
     op = body.get("op")
@@ -201,7 +254,9 @@ def worlds(game, progress, body, now, zone):
         if body.get("world") != game.get("world", "land"):
             raise GameError("Открой нужный мир.")
         if op == "claimDaily":
-            claim_daily(game["ocean"] if body["world"] == "ocean" else game, game["wallet"], day, CAT["finals"]["daily"])
+            # A client left open before the update may still show the claim button.
+            if not daily_reward(game, day):
+                raise GameError("Заверши задания дня или проверь, получена ли уже награда.")
         else:
             level_exam(game, progress, body, day, CAT["finals"], COURSE)
         return

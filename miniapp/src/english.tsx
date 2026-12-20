@@ -1,5 +1,9 @@
 import {LevelExam} from "./learning-progress";
 import {useState,useEffect} from "react";
+import {finals as rules} from "../../app/worlds.json";
+import cases from "../../app/english_cases.json";
+import {CaseTask,type Assessment} from "./english-case";
+import {cleanEnglish} from "./learning";
 import course from "../../app/english.json";
 import {request,type Sea} from "./game-client";
 import {VoiceMessage} from "./voice-message";
@@ -13,11 +17,11 @@ const names={lesson:"Урок",review:"Повторение",errors:"Разбо�
 type Mode=keyof typeof names;
 type Tutor={reply:string;transcript:string;model:string;tip:string};
 const sentence=(i:number)=>course[i].line.replace("___",course[i].word);
-const normalize=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+
 export const level=(i:number)=>["B1","B2","C1"][Math.min(Math.floor(i/32),2)];
 const visuals=[["📩","an email","письмо"],["📅","a calendar","календарь"],["🎧","a headset","гарнитура"],["🔐","a lock","замок"],["🛠️","tools","инструменты"],["🔑","a key","ключ"],["💻","a laptop","ноутбук"],["📊","a chart","диаграмма"],["🖥️","a monitor","монитор"],["🛡️","a shield","щит"],["🧾","a receipt","чек"],["📦","a package","посылка"],["🗂️","folders","папки"],["💾","a floppy disk","дискета"],["🔋","a battery","батарея"],["🖱️","a mouse","мышь"],["🎙️","a microphone","микрофон"],["⚙️","a gear","шестерёнка"],["📎","a paper clip","скрепка"],["🧩","a puzzle piece","деталь пазла"]];
 const scenarios=["Договорись о сроке, хотя QA просит ещё день.","Выясни причину задержки и назначь ответственного.","Сравни два плана релиза и добейся решения.","Верни обсуждение к цели и зафиксируй следующие шаги."];
-let unfinished:{i:number;step:number;intro:boolean;difficulty:"guided"|"independent"}|undefined;
+let unfinished:{answers:string[];i:number;step:number;intro:boolean;difficulty:"guided"|"independent"}|undefined;
 export function English({today,balance,sea,apply,live,refresh,initial}:{today:string;balance:number;sea:Sea;apply:Apply;live:boolean;refresh:()=>void;initial?:Mode}){
  const count=sea.done.length;
  const completed=new Set(sea.done);
@@ -34,18 +38,20 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  const doneAt=(n:number)=>sea.done.filter(k=>Math.floor(k/32)===n).length;
  const due=Object.entries(sea.reviews??{}).filter(([,r])=>r.due<=today).map(([id])=>Number(id));
  const [i,choose]=useState(next),[mode,open]=useState<Mode|undefined>(initial);
- const [order,reorder]=useState<number[]>([]);
+ const [answers,record]=useState<string[]>([]);
+ const [assessment,report]=useState<Assessment>();
  const [feedback,showFeedback]=useState(false);
  const [intro,setIntro]=useState(false);
  const [step,setStep]=useState(0),[mistakes,mark]=useState<number[]>(sea.errors??[]),[text,write]=useState(""),[busy,setBusy]=useState(false);
  const [info,setInfo]=useState(""),[coach,reply]=useState<Tutor>(),[difficulty,setGuide]=useState<"guided"|"independent">(()=>{try{return localStorage.getItem("brezel-study-difficulty")==="independent"?"independent":"guided"}catch{return "guided"}});
  const [turns,add]=useState(0),[variant,shuffle]=useState(0),[ok,pass]=useState(false);
  const exam=mode==="exam",idx=exam?i-7+Math.min(7,step):i,card=course[idx],full=sentence(idx);
+ const practice=mode==="lesson"||mode==="review"||mode==="errors",item=cases[idx];
  const pool=Array.from({length:course.length},(_,n)=>n);
  const random=(ids:number[])=>ids[Math.floor(Math.random()*ids.length)]??0;
  function start(m?:Mode,n=next){
    showFeedback(false);setIntro(m==="lesson"&&difficulty==="guided");
-   reorder([]);setStep(0);setInfo("");write("");reply(undefined);add(0);choose(n);open(m);pass(false);shuffle(Math.floor(Math.random()*64));
+   record([]);report(undefined);setStep(0);setInfo("");write("");reply(undefined);add(0);choose(n);open(m);pass(false);shuffle(Math.floor(Math.random()*64));
  }
 
  async function talk(audio?:Blob){
@@ -62,29 +68,35 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
    }catch(e){setInfo((e as Error).message);return false}finally{setBusy(false)}
  }
  const [award,reward]=useState(0);
- const total=exam?8:difficulty==="guided"&&["lesson","review","errors"].includes(mode??"")?3:2;
+ const total=exam?8:practice?3:2;
  function correct(){
    playCue("correct");write("");setInfo("");showFeedback(true);
  }
- async function answer(value:string){
+ async function answer(value:string,result?:Assessment){
    if(busy||!mode||ok)return;
-   if(normalize(value)!==normalize(step===0||exam?card.word:full)){
+   const gap=exam||practice&&step===1;
+   const accepted=gap?[item.key,...item.also]:practice?[step===0?item.inference:item.model]:[step===0?card.word:full];
+   if(!result?.receipt&&!accepted.some(v=>cleanEnglish(value)===cleanEnglish(v))){
      if(!mistakes.includes(idx)){
        mark([...mistakes,idx]);void apply({op:"ocean",action:{op:"mistake",lesson:idx}});
      }
-     setInfo(card.hint+" Попробуй ещё раз.");playCue("retry");return;
+     if(!result)setInfo((gap?item.why:practice?item.reason:card.hint)+" Попробуй ещё раз.");
+     playCue("retry");return;
    }
-   if(step+1<total){correct();return}
-   write("");setInfo("");
-   setBusy(true);
-   const result=await apply({op:"ocean",action:{op:"learn",lesson:i,mode,answers:exam?course.slice(i-7,i+1).map(c=>c.word):[card.word,full]}});
+   const submitted=[...answers.slice(0,step),value];
+   if(step+1<total){record(submitted);correct();return}
+   setInfo("");setBusy(true);
+   const saved=await apply({op:"ocean",action:{op:"learn",lesson:i,mode,answers:practice||exam?submitted:[card.word,full]}});
    setBusy(false);
-   if(result){reward(Math.max(0,(result.game.wallet?.coins??balance)-balance));pass(true);mark(result.game.ocean?.errors??[]);playCue("milestone")}
-   else setInfo("Занятие не сохранилось. Попробуй ещё раз.");
+   if(saved){
+     const ocean=saved.game.ocean!;
+     const dailyBonus=sea.chestDate!==today&&ocean.chestDate===today?rules.daily:0;
+     reward(Math.max(0,(saved.game.wallet?.coins??balance)-balance-dailyBonus));
+     write("");report(result);pass(true);mark(ocean.errors??[]);playCue("milestone")
+   }else setInfo("Занятие не сохранилось. Попробуй ещё раз.");
  }
- const tokens=full.split(" ");
  const phrase=mode==="dialogue"?card.question:mode==="pictures"?card.icon:mode==="listening"?"Собери фразу на слух":card.ru;
- const options=step===0||exam?[card.word,...card.wrong]:[full,sentence((idx+1+variant)%96),sentence((idx+9+variant)%96)];
+ const options=step===0?[card.word,...card.wrong]:[full,sentence((idx+1+variant)%96),sentence((idx+9+variant)%96)];
  const rotated=options.map((_,k)=>options[(k+idx+step+variant)%3]);
  const visual=(idx+variant)%visuals.length;
  const speak=["repeat","phrase","meeting","chat"].includes(mode??"");
@@ -100,7 +112,7 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  const weeks=Array.from({length:4},(_,j)=>{
    const from=base+j*8,scene=titles[section*4+j];
    return {number:j+1,passed:sea.exams.includes(from+7),lessons:course.slice(from,from+8).map((v,n)=>({
-    scene,id:String(from+n),title:v.title,questions:difficulty==="guided"?3:2
+    scene,id:String(from+n),title:v.title,questions:3
    }))}
  });
  function guide(value:"guided"|"independent"){
@@ -113,10 +125,10 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  },[panel,mode,i,step,ok,intro,feedback]);
  useEffect(()=>{
    if(mode==="lesson"){
-    unfinished=ok?undefined:{i,step,difficulty,intro};
+    unfinished=ok?undefined:{i,step,difficulty,intro,answers};
     remember(unfinished)
    }
- },[mode,i,step,difficulty,ok,intro]);
+ },[mode,i,step,difficulty,ok,intro,answers]);
  const progress={level:level(last),completed:count,total:96,levels:{},exams:sea.exams.length,perfectExams:0,due:due.length,streak:0,
    dailyComplete:count===96||sea.dailyDay===today,dailyReviewDone:true,practice:{...sea.practice,reviews:sea.practice.review,dialogues:sea.practice.dialogue}};
  const back=<button type="button" className="textbook-back soft-action" disabled={busy} onClick={()=>{
@@ -127,7 +139,7 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
   {back}
   <div className="study-course-intro"><h2>Курс B1–C1</h2>
    <p>В каждой неделе восемь уроков и зачёт. За новый урок получишь 20 BC, за первый зачёт каждой недели — жетон.</p>
-   <p>От знакомства с командой до переговоров и управления проектами. Можно начать с любого урока.</p></div>
+   <p>{["Разбери сообщение коллеги, объясни причину и предложи следующий шаг.","Веди обсуждение, сравнивай варианты и договаривайся с заказчиком.","Замечай скрытые допущения, оспаривай выводы и защищай позицию дипломатично."][section]} Можно начать с любого урока.</p></div>
   <div className="study-levels" role="group" aria-label="Уровень английского">{levels.map((name,n)=>
     <button className="soft-action" key={name} aria-pressed={section===n} onClick={()=>{select(n);setWeek(1+Math.floor(remaining(n*32,32)%32/8))}}>
      <strong>{name}</strong><small>{["Общение","Встречи","Переговоры"][n]}</small><small>{doneAt(n)}/32</small>
@@ -144,8 +156,8 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  </section>;
  if(!mode)return <section className="page-panel study-page study-home">
   <StudyHome ocean progress={progress} studyDays={sea.foodStudyDays??0} live={live} loading={busy} difficulty={difficulty} chooseDifficulty={guide}
-    resume={resume?{title:course[resume.i].title,total:resume.difficulty==="guided"?3:2,position:resume.step+1}:null}
-    resumeLesson={()=>{if(resume){guide(resume.difficulty);start("lesson",resume.i);setStep(resume.step);setIntro(resume.intro)}}}
+    resume={resume?{title:course[resume.i].title,total:3,position:resume.step+1}:null}
+    resumeLesson={()=>{if(resume){guide(resume.difficulty);start("lesson",resume.i);record(resume.answers);setStep(resume.step);setIntro(resume.intro)}}}
     daily={()=>{setDaily(true);start("lesson")}} openCourse={()=>setPanel("course")} review={()=>start("review",random(due))}
     errors={()=>start("errors",mistakes[0])} words={()=>{search("");start("words")}} pictures={()=>start("pictures",random(pool))}
     dialogues={()=>setPanel("dialogues")} theory={()=>{search("");start("theory")}}/>
@@ -161,10 +173,14 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
    setBusy(true);try{if(!await apply({op:"ocean",action:{op:"bookmark",lesson:k,saved:!saved}}))setInfo("Не удалось обновить словарь.")}finally{setBusy(false)}
   }}>{saved?"★ В моих словах":"☆ В мои слова"}</button>
  }
- const list=(mode==="words"?sea.bookmarks??[]:course.map((_,k)=>k)).filter(k=>[level(k),course[k].title,course[k].ru,course[k].hint,sentence(k)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ const list=(mode==="words"?sea.bookmarks??[]:course.map((_,k)=>k)).filter(k=>[level(k),course[k].title,course[k].ru,course[k].hint,cases[k].scene,cases[k].why,sentence(k)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
  if(mode==="errors"&&!mistakes.length&&!ok)return <section className="page-panel study-page">{back}<h2>Разбор ошибок</h2><p>Пока нет ошибок. Здесь появятся задания, которые стоит повторить.</p></section>;
  const [before,after]=card.line.split("___");
  const guideCard=<div className="ocean-guide">
+  <strong>Твоя задача</strong>
+  <p>{item.task}</p>
+  <strong>На что обратить внимание</strong>
+  <p>{item.why}</p>
   <strong>Как это сказать</strong>
   <p>{card.hint}</p>
   <div><b lang="en">{before}<mark>{card.word}</mark>{after}</b><p>{card.ru}</p>
@@ -179,14 +195,17 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
   <button className="primary-action" onClick={()=>setIntro(false)}>К заданиям</button>
  </section>;
  const picture=mode==="pictures"&&step===0;
- const sample=picture?visuals[visual][1]:full;
+ const gap=exam||practice&&step===1;
+ const sample=gap?item.line.replace("___",item.key):practice?step===0?item.inference:assessment?.model||item.model:picture?visuals[visual][1]:full;
+ const why=gap?item.why:practice?step===0?item.reason:assessment?.tip||item.reason:card.hint;
  const reaction=<div className="lesson-feedback lesson-feedback-enter" data-correct="true" role="status">
   <div className="study-reaction">
    {sea.active!==null&&<div className="study-pet"><Fish id={sea.active} age={lifeIndex(sea.growth[sea.active])}/></div>}
    <StudyMark kind="correct"/><strong>Верно!</strong>
   </div>
-  <div><small>Подходящий ответ</small><p lang="en">{sample}</p><p>{picture?visuals[visual][2]:card.ru}</p></div>
-  {!picture&&<div><small>Почему так</small><p>{card.hint}</p></div>}
+  {assessment&&<div><small>Твой ответ</small><p lang="en">{assessment.transcript}</p></div>}
+  <div><small>{practice&&step===2?"Один из вариантов":"Подходящий ответ"}</small><p lang="en">{sample}</p>{!practice&&!exam&&<p>{picture?visuals[visual][2]:card.ru}</p>}</div>
+  {!picture&&<div><small>{assessment?"Разбор ответа":"Почему так"}</small><p>{why}</p></div>}
   <button onClick={()=>hear(sample)}>▶ Слушать</button>
  </div>;
  return <section className="page-panel study-page english">
@@ -195,9 +214,9 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  <h2>{names[mode]}</h2>
  <input type="search" aria-label="Поиск по фразам" placeholder="Тема, слово или перевод" value={query} onChange={e=>search(e.target.value)}/>
  {!list.length&&<p>{query?"Ничего не найдено.":"Нажми «☆ В мои слова» в уроке или справочнике. Здесь появятся сохранённые фразы."}</p>}
- {list.map(k=><details key={k}><summary>{level(k)} · {mode==="words"?sentence(k):course[k].title}</summary>{mode!=="words"&&<p>{sentence(k)}</p>}<p>{course[k].ru}</p><p>{course[k].hint}</p><p>{course[k].example.en} · {course[k].example.ru}</p><button onClick={()=>hear(sentence(k))}>▶ Слушать</button>{bookmark(k)}<button onClick={()=>{origin(mode);start("review",k)}}>Повторить</button></details>)}
+ {list.map(k=><details key={k}><summary>{level(k)} · {mode==="words"?sentence(k):course[k].title}</summary>{mode!=="words"&&<p>{sentence(k)}</p>}<p>{course[k].ru}</p><p>{course[k].hint}</p><p>{cases[k].why}</p><p>{course[k].example.en} · {course[k].example.ru}</p><button onClick={()=>hear(sentence(k))}>▶ Слушать</button>{bookmark(k)}<button onClick={()=>{origin(mode);start("review",k)}}>Повторить</button></details>)}
  </>:ok?<><h2>{exam?"Зачёт сдан":"Готово!"}</h2>{award>0&&<p className="growth-bonus">🥨 +{award} BC</p>}{reaction}
- <button onClick={()=>start("repeat",idx)}>Произнести фразу</button>
+ <button onClick={()=>start("repeat",idx)}>Произнести фразу из правила</button>
  {bookmark(idx)}
  <button className="primary-action" onClick={()=>{
    if(returnTo){start(returnTo);origin(undefined);return}
@@ -211,9 +230,9 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  <div className="section-kicker">{level(i)} · {names[mode]} {!speak&&" · "+(step+1)+"/"+total}</div>
  <h2>{mode==="pictures"&&!step?"Что на картинке?":mode==="pictures"?"Закрепи рабочую фразу":card.title}</h2>
  {!speak&&<progress value={step+1} max={total}/>}
- {mode==="lesson"&&difficulty==="guided"&&<details key={step}><summary>Вспомнить правило и примеры</summary>{guideCard}</details>}
- {mode==="lesson"&&step<2&&<strong>{step===0?"Заполни пропуск":difficulty==="guided"?"Выбери фразу с тем же смыслом":"Напиши фразу по-английски"}</strong>}
- {mode==="pictures"&&step===0?<><div style={{fontSize:88,textAlign:"center"}}>{visuals[visual][0]}</div>
+ {practice&&difficulty==="guided"&&<details key={step}><summary>Вспомнить правило и примеры</summary>{guideCard}</details>}
+ {practice||exam?<CaseTask key={idx+"-"+step} index={idx} step={step} weekly={exam} live={live}
+   busy={busy} guided={difficulty==="guided"} lock={setBusy} send={answer}/>:mode==="pictures"&&step===0?<><div style={{fontSize:88,textAlign:"center"}}>{visuals[visual][0]}</div>
  {[0,1,2].map(j=>(visual+(j+variant)%3)%visuals.length).map(n=><button key={n} onClick={()=>{
   if(n===visual){correct()}else {hear(visuals[n][1]);setInfo("Это "+visuals[n][2]+". Попробуй ещё раз.")}
  }}>{visuals[n][1]}</button>)}</>:speak?<>
@@ -226,17 +245,11 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  {mode==="meeting"&&turns>=3&&<button onClick={()=>start("meeting",random(pool))}>Ещё одна встреча</button>}
  </>:<>
  <p>{mode==="pictures"?card.ru:phrase}</p>
- {(step===0||exam)&&<h3>{card.line}</h3>}
- {difficulty==="guided"&&step===0&&!exam&&mode!=="lesson"&&<p>{card.hint}</p>}
+ {step===0&&<h3>{card.line}</h3>}
+ {difficulty==="guided"&&step===0&&<p>{card.hint}</p>}
  <button onClick={()=>hear(mode==="dialogue"?card.question:full)}>▶ Слушать</button>
  <button onClick={()=>hear(mode==="dialogue"?card.question:full,true)}>Медленно</button>
- {step===2&&!exam&&difficulty==="guided"?<>
- <strong>Собери реплику по памяти</strong>
- <p className="assembly">{order.map(n=>tokens[n]).join(" ")||"…"}</p>
- <div className="word-pool">{tokens.map((_,j)=>(variant+tokens.length-j)%tokens.length).map(n=><button key={n} disabled={order.includes(n)} onClick={()=>reorder([...order,n])}>{tokens[n]}</button>)}</div>
- <button onClick={()=>reorder(order.slice(0,-1))}>Убрать слово</button>
- <button className="primary-action" disabled={busy||order.length!==tokens.length} onClick={()=>answer(order.map(n=>tokens[n]).join(" "))}>Проверить</button>
- </>:difficulty==="independent"||exam?<form onSubmit={e=>{e.preventDefault();void answer(text)}}><input placeholder={step===0||exam?"Заполни пропуск":"Введи полную фразу из записи"} value={text} onChange={e=>write(e.target.value)}/><button disabled={busy||!text.trim()} className="primary-action">Проверить</button></form>:
+ {difficulty==="independent"?<form onSubmit={e=>{e.preventDefault();void answer(text)}}><input placeholder={step===0?"Заполни пропуск":"Введи полную фразу из записи"} value={text} onChange={e=>write(e.target.value)}/><button disabled={busy||!text.trim()} className="primary-action">Проверить</button></form>:
  rotated.map(opt=><button className="choice-answer soft-action" key={opt} disabled={busy} onClick={()=>void answer(opt)}>{opt}</button>)}
  </>}
  </>}

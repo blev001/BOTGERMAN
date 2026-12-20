@@ -88,7 +88,10 @@ const specialEntries: Entry[] = [
 ];
 export const shopHorses:Entry[]=worlds.land.map((e,i)=>({name:e.name,coat:"orange",accent:"yellow",mark:e.shape as Mark,special:"market-"+i,
   description:["Густая грива цвета серебра и мягкий четырёхтактный ход.","Пятнистый пони с россыпью тёмных пятен.","Завитки на шее и тёплая медная масть.","Полосы постепенно исчезают на спине.","Светлая лошадь из болот Камарга.","Тяжеловоз с золотистой гривой.","Стройная лошадь с атласным блеском шерсти.","Дымчатая шерсть и тёмная грива.","Мощный тяжеловоз с белыми чулками.","Мерцающая грива цвета полярного сияния."][i]}));
-export const collection = [...ordinary,...specialEntries,...shopHorses];
+export const billionaire=rewardCatalog.billionaire;
+const billionaireHorse:Entry={name:billionaire.name,coat:"blue",accent:"yellow",mark:"waves",special:"billionaire",
+  description:"Вороной жеребёнок с золотой гривой, изумрудной бабочкой и маленьким цилиндром. Повзрослев, носит очки в золотой оправе."};
+export const collection = [...ordinary,...specialEntries,...shopHorses,billionaireHorse];
 export const isCat=(special?:string)=>special==="wendy"||special==="casper";
 type CareMetric="balls"|"drinks"|"cleans"|"grooms";
 export const practiceNames={pictures:"Слова по картинкам",reviews:"Повторения",errors:"Разборы ошибок",dialogues:"Переписки",voice:"Голосовые задания"} as const;
@@ -115,6 +118,7 @@ export function ordinaryEggGoal(id:number) {
 }
 
 export function petEggRequirement(id:number) {
+  if(id===billionaire.id)return "Заработать "+billionaire.target+" BC в Land и Ocean суммарно";
   if(id>=67)return "Магазин · "+worlds.land[id-67].price+" BC";
   const rare=rareGoals[id-ordinaryPetCount];
   if(!rare)return ordinaryEggGoal(id).label;

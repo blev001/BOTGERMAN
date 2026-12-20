@@ -39,12 +39,12 @@ const pony=[67,68,19,20,21,22,23,24,25,41,42,55].includes(index)
 const draft=[72,75,14,15,16,17,18,29,58].includes(index)
 const equine=!(cat||thick||bones||voxel||antlers||is('camel','dragon'))
 const lightBreed=[73,6,7,26,27,56,59].includes(index)
-const fullMane=[67,69,72,75,76,0,5,10,11,20,21,25,28,29,41,44,47,57].includes(index)
+const fullMane=is("billionaire")||[67,69,72,75,76,0,5,10,11,20,21,25,28,29,41,44,47,57].includes(index)
 const sport=[1,3,4,7,8,26,59].includes(index)
-const arch=[0,6,9,10,11,27,56].includes(index)
+const arch=is("billionaire")||[0,6,9,10,11,27,56].includes(index)
 const mature=equine?[0,.09,.29,.51,.73,.92,1][age]:0
-const [coat,mane]=(colours[index]??[worlds.land[index-67].color,worlds.land[index-67].accent].map(c=>c.slice(1)).join(' ')).split(' ').map(value=>parseInt(value,16))
-const ivory=0xffefcf,white=ivory,dark=0x301724,hoof=is('circus-horse')?0xf9aa19:bones?ivory:0x664642
+const [coat,mane]=(is("billionaire")?"17223c f3bb55":colours[index]??[worlds.land[index-67].color,worlds.land[index-67].accent].map(c=>c.slice(1)).join(' ')).split(' ').map(value=>parseInt(value,16))
+const ivory=0xffefcf,white=ivory,dark=0x301724,hoof=is('circus-horse','billionaire')?0xf9aa19:bones?ivory:0x664642
 const sock=entry.mark==='socks'||[2,5,13,23,31,42,58,65].includes(index)
 const blaze=entry.mark==='blaze'||[2,5,13,31,57].includes(index)
 const length=(cat?.61:thick?.83:pony?.87:1)*(equine?[.82,.93,1.08,1.16,1.19,1.21,1.225][age]*(lightBreed?1.06:index===21?.91:1):baby?.82:1+adult*.18)
@@ -342,6 +342,36 @@ function spike(parent,color,start,end,r){
 }
 function block(parent,c,x,y,z,w,h,d){
   return mesh(parent,new T.BoxGeometry(w,h,d),c,x,y,z)
+}
+if(is("billionaire")){
+  const gold=0xffbd36,satin=0x008965,black=0x111225
+  const hat=group(head,.063,.48,0)
+  hat.rotation.z=-.12+.31*mature
+  hat.scale.setScalar(.68+.29*mature)
+  const crown=.21+.23*mature
+  const band=(top,base,h,y,c)=>mesh(hat,new T.CylinderGeometry(top,base,h,40),c,0,y,0)
+  band(.385,.39,.042,0,black)
+  band(.38,.38,.012,.02,gold)
+  band(.272,.224,crown,crown/2+.02,black)
+  band(.246,.234,.082,.078,satin)
+  band(.248,.248,.017,.122,gold)
+  band(.278,.278,.021,.024+crown,gold)
+  for(const side of [-1,1]){
+    mesh(hat,new T.OctahedronGeometry(.078),gold,.084,.085,side*.226)
+    mesh(hat,new T.OctahedronGeometry(.054),0x39ffd0,.089,.085,side*.253)
+    const bow=group(neck,.31,.14,.275*side)
+    bow.rotation.y=side*.51
+    bow.scale.setScalar(.82+.24*mature)
+    for(const d of [-1,1])oval(bow,satin,d*.087,0,0,.115,.098,.049,d*.42)
+    oval(bow,gold,0,0,.046*side,.052,.065,.036)
+    if(age>=2){
+      const monocle=group(head,.26,.02,side*.46)
+      monocle.rotation.y=side*.525
+      monocle.scale.set(1-.49*mature,1-.42*mature,1)
+      mesh(monocle,new T.TorusGeometry(.208,.018,8,36),gold,0,0,0)
+      stroke(monocle,gold,[[-.2,0,0],[-.3,-.24,.043*side],[-.46,-.24,-.02*side],[-.53,.036,-.1*side]],.011)
+    }
+  }
 }
 if(voxel){
   block(body,coat,0,1.35,0,1.58,.81,.76)

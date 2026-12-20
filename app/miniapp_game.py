@@ -15,6 +15,7 @@ from app.db import Database
 from app.progress import visible_streak
 
 REWARD_CATALOG = json.loads(Path(__file__).with_name("reward_catalog.json").read_text(encoding="utf-8"))
+BILLIONAIRE = REWARD_CATALOG["billionaire"]
 ORDINARY_PETS = REWARD_CATALOG["ordinary"]["count"]
 PET_COUNT = ORDINARY_PETS + len(REWARD_CATALOG["rare"])
 GROWTH_THRESHOLDS = (0, 6, 18, 36, 60, 90, 126)
@@ -378,7 +379,22 @@ def credit_hay_lesson(game: Game, at: int) -> bool:
     return True
 
 
+def credit_coins(game, amount):
+    money = game["wallet"]
+    money["coins"] += amount
+    money["lifetime"] += amount
+    grant_billionaire(game)
+
+
+def grant_billionaire(game):
+    pet = BILLIONAIRE["id"]
+    if (game.get("wallet", {}).get("lifetime", 0) >= BILLIONAIRE["target"]
+            and pet not in game["eggs"] and pet not in game["owned"]):
+        game["eggs"].append(pet)
+
+
 def refresh_rewards(game: Game, progress: StudyProgress) -> None:
+    grant_billionaire(game)
     award_blankets(game, progress)
     if len(game.get("wheelSpins", {})) >= 3 and 69 not in game.setdefault("wheelLocations", []):
         game["wheelLocations"].append(69)
@@ -389,7 +405,7 @@ def refresh_rewards(game: Game, progress: StudyProgress) -> None:
         starter = next((index for index in game["eggs"] if 0 <= index < ORDINARY_PETS and index not in won_eggs), None)
         if starter is None:
             starter = secrets.choice([index for index in range(ORDINARY_PETS) if index not in won_eggs])
-        game["eggs"] = [starter, *(index for index in game["eggs"] if index in won_eggs)]
+        game["eggs"] = [starter, *(index for index in game["eggs"] if index in won_eggs or index == BILLIONAIRE["id"])]
         game["location"] = 0
         return
     present = set(game["owned"]) | set(game["eggs"])

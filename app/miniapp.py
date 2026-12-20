@@ -19,7 +19,7 @@ import aiosqlite
 from aiohttp import web
 
 from app.level_exam import log_study, restore_history
-from app.worlds import worlds, wallet, pay, COURSE
+from app.worlds import worlds, wallet, pay, COURSE, CASES, daily_reward
 from app.config import Settings, load_settings
 from app.db import Database
 from app.gemini import Gemini, GeminiError
@@ -323,6 +323,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             progress["dailyReviewDone"] = game["dailyReviewDay"] == day
             restock_hay(game, now)
             refresh_rewards(game, progress)
+            paid_daily = False
             if request.method == "POST":
                 if body.get("op") == "notify":
                     if type(body.get("enabled")) is not bool:
@@ -330,10 +331,12 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                     notifications = body["enabled"]
                 else:
                     try:
-                        worlds(game, progress, body, now, zone)
+                        paid_daily = worlds(game, progress, body, now, zone)
                     except GameError as error:
                         return reply_error(409, str(error))
                     refresh_rewards(game, progress)
+            else:
+                paid_daily = daily_reward(game, day)
             if game["active"] is not None and previous_yard != (game["active"], game["location"]):
                 game["yardAt"][f"{game['active']}:{game['location']}"] = now
             yard = yard_view(game, now, zone) if game.get("world") != "ocean" else None
@@ -345,7 +348,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             visit_world = game["ocean"] if game.get("world") == "ocean" else game
             visited, remaining = care_visit(visit_world, now, zone)
             return web.json_response(
-                {"careVisit": {"done": visited, "remaining": remaining,
+                {"paidDaily": paid_daily, "careVisit": {"done": visited, "remaining": remaining,
                                "ballPaused": remaining + visit_world.get("careSteps", 0) >= 2}, "game": game, "yard": yard, "study": progress, "notifications": notifications, "serverTime": now,
                  "nightStartsAt": night_start, "nightEndsAt": night_end, "wheel": wheel_view(game, progress)},
                 headers={"Cache-Control": "no-store"},
@@ -467,6 +470,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
                                     "multiplier": FOOD_REWARDS[boost["food"]][1] if boost and grown else 1,
                                 }
                             log_study(game, today, {"lesson":"lesson", "exam":"weekly"}.get(quiz["kind"], "practice"))
+                            daily_reward(game, today, land=True)
                             await save_game(answers, telegram_id, game, notifications, commit=False)
                         await save_study(answers, telegram_id, quiz, commit=False)
                         await answers.db.commit()
@@ -584,7 +588,7 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             if not isinstance(body, dict):
                 raise ValueError
             i, mode, text = body.get("lesson"), body.get("mode"), body.get("text", "")
-            if type(i) is not int or not 0 <= i < len(COURSE) or mode not in ("meeting","repeat","phrase","chat"):
+            if type(i) is not int or not 0 <= i < len(COURSE) or mode not in ("meeting","repeat","phrase","chat","case"):
                 raise ValueError
             if not isinstance(text, str) or len(text)>800 or not (audio or text.strip()):
                 raise ValueError
@@ -602,6 +606,20 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             day = user_day(profile)
             if not await database.reserve_ai(uid, day, settings.gemini_daily_limit):
                 return reply_error(429, "Дневной лимит разговоров исчерпан.")
+            if mode == "case":
+                try:
+                    result = await provider.english_case(("B1","B2","C1")[i//32], CASES[i], text, audio, mime)
+                except GeminiError:
+                    return reply_error(503, "Не получилось проверить ответ. Можно собрать реплику из частей.")
+                if not result["transcript"].strip():
+                    return reply_error(409, "Не расслышал. Попробуй ещё раз или напиши ответ.")
+                if result["accepted"]:
+                    result["receipt"] = secrets.token_hex(16)
+                    sea["checkedReply"] = dict(lesson=i, receipt=result["receipt"])
+                if audio:
+                    sea["practice"]["voice"] = sea["practice"].get("voice", 0) + 1
+                await save_game(database, uid, game, notifications)
+                return web.json_response(result, headers={"Cache-Control":"no-store"})
             card = COURSE[i]
             scenario = f"{mode}:{i}"
             history = sea.get("talk", {}).get(scenario, [])
