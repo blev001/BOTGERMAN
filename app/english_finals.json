@@ -92,56 +92,96 @@
       "prompt": "I joined in April and still work here. Используй WORK в Present Perfect Simple.",
       "line": "I ___ here since April.",
       "answer": "have worked",
-      "options": [],
+      "options": [
+        "have worked",
+        "worked",
+        "had worked",
+        "am working"
+      ],
       "why": "Since связывает начало с настоящим. Для I нужна форма have."
     },
     {
       "prompt": "The printer broke in the middle of a long print job. Используй PRINT в Past Continuous.",
       "line": "The printer broke while we ___ the manual.",
       "answer": "were printing",
-      "options": [],
+      "options": [
+        "were printing",
+        "have printed",
+        "had printed",
+        "are printing"
+      ],
       "why": "Длительное действие уже шло в момент поломки."
     },
     {
       "prompt": "Will the shop open at nine? Сделай вопрос косвенным, используй WILL и THE SHOP.",
       "line": "Could you tell me whether ___ open at nine?",
       "answer": "the shop will",
-      "options": [],
+      "options": [
+        "the shop will",
+        "will the shop",
+        "the shop would",
+        "does the shop"
+      ],
       "why": "После whether вспомогательный глагол идёт после подлежащего."
     },
     {
       "prompt": "Attendance is optional. Используй HAVE TO с отрицанием.",
       "line": "You ___ attend the briefing.",
       "answer": "do not have to",
-      "options": [],
+      "options": [
+        "do not have to",
+        "must not",
+        "cannot",
+        "should not"
+      ],
       "why": "Отсутствие обязанности оставляет выбор. Must not означало бы запрет."
     },
     {
       "prompt": "I arrived after the bus left. Используй LEAVE в Past Perfect.",
       "line": "By the time I arrived, the bus ___.",
       "answer": "had left",
-      "options": [],
+      "options": [
+        "had left",
+        "has left",
+        "was leaving",
+        "would leave"
+      ],
       "why": "Автобус уехал до точки отсчёта в прошлом."
     },
     {
       "prompt": "The second route takes less time. Построй сравнение через AS и FAST.",
       "line": "The first route is not ___ the second.",
       "answer": "as fast as",
-      "options": [],
+      "options": [
+        "as fast as",
+        "as fast than",
+        "as faster as",
+        "so fast than"
+      ],
       "why": "Чтобы сохранить смысл после смены порядка маршрутов, нужна рамка not as … as."
     },
     {
       "prompt": "Someone repaired the lift yesterday. Используй REPAIR в пассиве.",
       "line": "The lift ___ yesterday.",
       "answer": "was repaired",
-      "options": [],
+      "options": [
+        "was repaired",
+        "repaired",
+        "has repaired",
+        "has been repaired"
+      ],
       "why": "Yesterday указывает на завершённое прошлое. Подлежащее в единственном числе."
     },
     {
       "prompt": "I'll ring you immediately after I get home. Используй SOON.",
       "line": "I'll ring you ___ I get home.",
       "answer": "as soon as",
-      "options": [],
+      "options": [
+        "as soon as",
+        "as soon than",
+        "so soon that",
+        "before"
+      ],
       "why": "As soon as связывает обещание с моментом возвращения."
     }
   ],
@@ -238,56 +278,96 @@
       "prompt": "We regret not consulting users sooner. Используй SHOULD и CONSULT.",
       "line": "We ___ users sooner.",
       "answer": "should have consulted",
-      "options": [],
+      "options": [
+        "should have consulted",
+        "should consult",
+        "should have been consulted",
+        "should be consulting"
+      ],
       "why": "Should have с третьей формой позволяет оценить упущенное действие."
     },
     {
       "prompt": "The team started checking at dawn and is still busy. Используй CHECK в Present Perfect Continuous.",
       "line": "They ___ the records since dawn.",
       "answer": "have been checking",
-      "options": [],
+      "options": [
+        "have been checking",
+        "are checking",
+        "had been checking",
+        "have been checked"
+      ],
       "why": "Важна длительность незавершённого процесса до настоящего момента."
     },
     {
       "prompt": "We cannot start without consent. Начни с UNLESS и используй RECEIVE в Present Simple.",
       "line": "Unless we ___ consent, we cannot start.",
       "answer": "receive",
-      "options": [],
+      "options": [
+        "receive",
+        "will receive",
+        "received",
+        "would receive"
+      ],
       "why": "Unless уже содержит отрицательный смысл. Второе отрицание изменило бы условие."
     },
     {
       "prompt": "The review will be over before you arrive. Используй FINISH в Future Perfect.",
       "line": "By the time you arrive, we ___ the review.",
       "answer": "will have finished",
-      "options": [],
+      "options": [
+        "will have finished",
+        "will be finishing",
+        "would have finished",
+        "have finished"
+      ],
       "why": "Future Perfect помещает завершение до будущего момента."
     },
     {
       "prompt": "Please reconsider the terms. Используй MIND и RECONSIDER.",
       "line": "Would you ___ the terms?",
       "answer": "mind reconsidering",
-      "options": [],
+      "options": [
+        "mind reconsidering",
+        "mind to reconsider",
+        "mind reconsider",
+        "minding reconsidering"
+      ],
       "why": "После mind требуется форма с окончанием -ing."
     },
     {
       "prompt": "We lack space, so expansion is impossible. Используй COULD и EXPAND.",
       "line": "If we had more space, we ___.",
       "answer": "could expand",
-      "options": [],
+      "options": [
+        "could expand",
+        "can expand",
+        "could have expanded",
+        "will expand"
+      ],
       "why": "Речь о нереальной возможности сейчас. После could нужен инфинитив без to."
     },
     {
       "prompt": "Someone is translating the contract right now. Используй TRANSLATE в пассиве.",
       "line": "The contract ___ as we speak.",
       "answer": "is being translated",
-      "options": [],
+      "options": [
+        "is being translated",
+        "has been translated",
+        "was being translated",
+        "is translating"
+      ],
       "why": "Пассивный процесс сейчас требует is being и третьей формы глагола."
     },
     {
       "prompt": "I prefer a delay to a rushed decision. Используй RATHER и WAIT.",
       "line": "I would ___ rush into a decision.",
       "answer": "rather wait than",
-      "options": [],
+      "options": [
+        "rather wait than",
+        "rather to wait than",
+        "rather wait to",
+        "rather waiting than"
+      ],
       "why": "Would rather связывает два действия в базовой форме через than."
     }
   ],
@@ -384,56 +464,96 @@
       "prompt": "Had the archive survived, we could verify the claim today. Используй IF, THE ARCHIVE и SURVIVE.",
       "line": "If ___, we could verify the claim today.",
       "answer": "the archive had survived",
-      "options": [],
+      "options": [
+        "the archive had survived",
+        "the archive survived",
+        "the archive would have survived",
+        "had the archive survived"
+      ],
       "why": "Условие касается утраты в прошлом, а её последствие ощущается сейчас."
     },
     {
       "prompt": "We discovered the discrepancy only after publication. Используй DID, WE и DISCOVER.",
       "line": "Only after publication ___ the discrepancy.",
       "answer": "did we discover",
-      "options": [],
+      "options": [
+        "did we discover",
+        "we discovered",
+        "we had discovered",
+        "did we discovered"
+      ],
       "why": "Начальное ограничение Only after требует инверсии в главной части."
     },
     {
       "prompt": "It is believed that the supplier understated costs. Используй UNDERSTATE и перфектный инфинитив.",
       "line": "The supplier is believed ___ costs.",
       "answer": "to have understated",
-      "options": [],
+      "options": [
+        "to have understated",
+        "to understate",
+        "to be understating",
+        "to have been understated"
+      ],
       "why": "Событие предшествует нынешней оценке. Источник уверенности остаётся неопределённым."
     },
     {
       "prompt": "The board insists on an independent review of every bid. Используй REVIEW в пассиве без модального глагола, формальное требование.",
       "line": "The board insists that every bid ___ independently.",
       "answer": "be reviewed",
-      "options": [],
+      "options": [
+        "be reviewed",
+        "reviews",
+        "has reviewed",
+        "be reviewing"
+      ],
       "why": "Сослагательная форма be не меняется в зависимости от числа подлежащего."
     },
     {
       "prompt": "If funding were withdrawn, the trial would end. Используй WERE и FUNDING, без IF.",
       "line": "___, the trial would end.",
       "answer": "Were funding withdrawn",
-      "options": [],
+      "options": [
+        "Were funding withdrawn",
+        "Were funding to withdraw",
+        "Had funding been withdrawn",
+        "Should funding withdrew"
+      ],
       "why": "Were переходит перед подлежащим. Причастие withdrawn сохраняет пассив."
     },
     {
       "prompt": "We had barely begun when the brief changed. Используй NO SOONER, WE и BEGIN.",
       "line": "No sooner ___ than the brief changed.",
       "answer": "had we begun",
-      "options": [],
+      "options": [
+        "had we begun",
+        "we had begun",
+        "have we begun",
+        "we began"
+      ],
       "why": "Начальная отрицательная конструкция требует инверсии и соотносится с than."
     },
     {
       "prompt": "After examining the records, we withdrew the allegation. Используй EXAMINE в перфектном причастном обороте.",
       "line": "___ the records, we withdrew the allegation.",
       "answer": "Having examined",
-      "options": [],
+      "options": [
+        "Having examined",
+        "Having been examined",
+        "Having to examine",
+        "Being examined by"
+      ],
       "why": "Оба действия выполняет одна группа. Анализ предшествует отзыву заявления."
     },
     {
       "prompt": "The auditor will check the totals at our request. Используй HAVE, THE AUDITOR и CHECK.",
       "line": "We will ___ the totals.",
       "answer": "have the auditor check",
-      "options": [],
+      "options": [
+        "have the auditor check",
+        "have the auditor to check",
+        "have the auditor checked",
+        "have checked the auditor"
+      ],
       "why": "После have и названного исполнителя идёт инфинитив без to. Так сохраняется различие между поручением и исполнением."
     }
   ]

@@ -1,5 +1,5 @@
 import {LevelExam} from "./learning-progress";
-import {useState,useEffect} from "react";
+import {useState,useEffect,useRef} from "react";
 import {finals as rules} from "../../app/worlds.json";
 import cases from "../../app/english_cases.json";
 import {CaseTask,type Assessment} from "./english-case";
@@ -43,6 +43,7 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  const [feedback,showFeedback]=useState(false);
  const [intro,setIntro]=useState(false);
  const [step,setStep]=useState(0),[mistakes,mark]=useState<number[]>(sea.errors??[]),[text,write]=useState(""),[busy,setBusy]=useState(false);
+ const feedbackNote=useRef<HTMLParagraphElement>(null);
  const [info,setInfo]=useState(""),[coach,reply]=useState<Tutor>(),[difficulty,setGuide]=useState<"guided"|"independent">(()=>{try{return localStorage.getItem("brezel-study-difficulty")==="independent"?"independent":"guided"}catch{return "guided"}});
  const [turns,add]=useState(0),[variant,shuffle]=useState(0),[ok,pass]=useState(false);
  const exam=mode==="exam",idx=exam?i-7+Math.min(7,step):i,card=course[idx],full=sentence(idx);
@@ -118,6 +119,9 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  function guide(value:"guided"|"independent"){
   setGuide(value);try{localStorage.setItem("brezel-study-difficulty",value)}catch{}
  }
+ useEffect(()=>{
+   if(info)feedbackNote.current?.scrollIntoView({block:"nearest"});
+ },[info]);
  useEffect(()=>{
    document.querySelector(".phone-scroll")?.scrollTo(0,0);
    if(mode==="pictures"&&step===0&&feedback)hear(visuals[visual][1]);
@@ -249,10 +253,9 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  {difficulty==="guided"&&step===0&&<p>{card.hint}</p>}
  <button onClick={()=>hear(mode==="dialogue"?card.question:full)}>▶ Слушать</button>
  <button onClick={()=>hear(mode==="dialogue"?card.question:full,true)}>Медленно</button>
- {difficulty==="independent"?<form onSubmit={e=>{e.preventDefault();void answer(text)}}><input placeholder={step===0?"Заполни пропуск":"Введи полную фразу из записи"} value={text} onChange={e=>write(e.target.value)}/><button disabled={busy||!text.trim()} className="primary-action">Проверить</button></form>:
- rotated.map(opt=><button className="choice-answer soft-action" key={opt} disabled={busy} onClick={()=>void answer(opt)}>{opt}</button>)}
+ {rotated.map(opt=><button className="choice-answer soft-action" key={opt} disabled={busy} onClick={()=>void answer(opt)}>{opt}</button>)}
  </>}
  </>}
- {info&&<p role="status">{info}</p>}
+ {info&&<p ref={feedbackNote} role="status">{info}</p>}
  </section>
 }

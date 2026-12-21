@@ -39,9 +39,10 @@ function Assembly({model,busy,submit}:{model:string;busy:boolean;submit:(value:s
 
 export function CaseTask({index,step,weekly,live,busy,guided,lock,send}:Props){
  const c=cases[index];
- const [draft,write]=useState(""),[assembly,build]=useState(!live),[error,note]=useState("");
+ const [draft,write]=useState(""),[assembly,build]=useState(true),[typing,type]=useState(false),[error,note]=useState("");
  const [assessment,report]=useState<Assessment>();
  const choices=useMemo(()=>shuffle([c.inference,...c.others]),[c]);
+ const endings=useMemo(()=>shuffle([c.key,...c.distractors]),[c]);
  async function assess(audio?:Blob){
    if(busy)return false;
    lock(true);note("");
@@ -57,13 +58,15 @@ export function CaseTask({index,step,weekly,live,busy,guided,lock,send}:Props){
    finally{lock(false)}
  }
  if(weekly||step===1)return <>
-   <strong>Впиши пропущенную часть</strong>
+   <strong>{typing?"Впиши пропущенную часть":"Что подходит на место пропуска?"}</strong>
    <div className="case-note"><b lang="en">{c.line}</b><p>{c.cue}</p></div>
-   <form onSubmit={e=>{e.preventDefault();if(draft.trim())void send(draft.trim())}}>
+   {typing?<form onSubmit={e=>{e.preventDefault();if(draft.trim())void send(draft.trim())}}>
     <input lang="en" aria-label="Пропущенная часть" autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false}
      placeholder="Только пропуск" maxLength={100} value={draft} onChange={e=>write(e.target.value)}/>
     <button className="primary-action" disabled={busy||!draft.trim()}>Проверить</button>
-   </form>
+   </form>:endings.map(option=><button lang="en" className="choice-answer soft-action" key={option}
+     disabled={busy} onClick={()=>send(option)}>{option}</button>)}
+   <button className="soft-action" disabled={busy} onClick={()=>type(!typing)}>{typing?"Выбрать из вариантов":"Ввести самостоятельно"}</button>
  </>;
  const recording=<div className="case-note">
    <div className="case-audio"><button onClick={()=>hear(c.scene)}>▶ Слушать</button><button onClick={()=>hear(c.scene,true)}>Медленно</button></div>
@@ -87,6 +90,6 @@ export function CaseTask({index,step,weekly,live,busy,guided,lock,send}:Props){
     {assessment&&!assessment.accepted&&<div role="status" className="case-note"><p lang="en">{assessment.transcript}</p><p>{assessment.tip}</p></div>}
    </>}
    {error&&<p role="alert">{error}</p>}
-   {live&&!assessment?.accepted&&<button disabled={busy} onClick={()=>{build(!assembly);note("")}}>{assembly?"Ответить своими словами":"Собрать из частей без Gemini"}</button>}
+   {live&&!assessment?.accepted&&<button disabled={busy} onClick={()=>{build(!assembly);note("")}}>{assembly?"Ответить голосом или текстом":"Собрать из частей"}</button>}
  </>;
 }

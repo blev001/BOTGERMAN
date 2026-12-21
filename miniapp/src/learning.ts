@@ -57,7 +57,7 @@ export function demoLearning(state:Snapshot,op:LearningOp){
  function question(index:number,mode:number):[Card,string]{
   if(useCases){
    const {prompt,line,options,answer}=cases[index];
-   return [line?{kind:"gap",prompt,line}:{kind:"choice",prompt,options:shuffle([...options])},answer];
+   return [{kind:line?"gap":"choice",prompt,line,options:shuffle([...options])},answer];
   }
   const [phrase,ru]=bank[index],words=phrase.split(" ");
   if(mode===2&&words.length>1){
@@ -75,7 +75,7 @@ export function demoLearning(state:Snapshot,op:LearningOp){
   return [{kind:"choice",prompt:bank[index][1-side],options:shuffle([...options,answer])},answer];
  }
  if(op.op==="startFinal"){
-  const indices=useCases?shuffle([true,false].flatMap(choice=>shuffle(cases.flatMap((item,i)=>Boolean(item.options.length)===choice?[i]:[])).slice(0,rules.total/2))):shuffle(Array.from({length:rules.total},(_,i)=>Math.floor((i+Math.random())*bank.length/rules.total)));
+  const indices=useCases?shuffle([true,false].flatMap(gap=>shuffle(cases.flatMap((item,i)=>Boolean(item.line)===gap?[i]:[])).slice(0,rules.total/2))):shuffle(Array.from({length:rules.total},(_,i)=>Math.floor((i+Math.random())*bank.length/rules.total)));
   record.attempt??={format:useCases?"cases":undefined,id:crypto.randomUUID(),indices,responses:[],card:question(indices[0],0)[0]};
   return state;
  }

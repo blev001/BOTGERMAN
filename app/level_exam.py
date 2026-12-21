@@ -24,9 +24,10 @@ def final_question(attempt, level, bank, pos):
         return question(bank, index, pos % 4)
     item = ENGLISH_FINALS[level][index]
     options = item["options"]
-    if options:
-        return dict(kind="choice", prompt=item["prompt"], options=rng.sample(options, len(options))), item["answer"]
-    return dict(kind="gap", prompt=item["prompt"], line=item["line"]), item["answer"]
+    card = dict(kind="choice", prompt=item["prompt"], options=rng.sample(options, len(options)))
+    if item["line"]:
+        card.update(kind="gap", line=item["line"])
+    return card, item["answer"]
 
 
 
@@ -123,8 +124,8 @@ def level_exam(game, progress, body, day, config, english):
                 # Unversioned attempts keep their original bank and scoring, including answers already saved.
                 attempt["format"] = "cases"
                 indices = []
-                for choice in (True, False):
-                    pool = [i for i, item in enumerate(ENGLISH_FINALS[level]) if bool(item["options"]) == choice]
+                for gap in (True, False):
+                    pool = [i for i, item in enumerate(ENGLISH_FINALS[level]) if bool(item["line"]) == gap]
                     indices.extend(rng.sample(pool, total // 2))
             else:
                 indices = [rng.randrange(i*len(bank)//total, (i+1)*len(bank)//total) for i in range(total)]

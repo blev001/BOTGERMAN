@@ -128,7 +128,7 @@ export function TextbookWeeks({weeks,completed,loading,currentWeek,setWeek,onLes
               <span className="lesson-number">{completed.has(item.id)?"✓":index+1}</span><span><strong>{item.title}</strong><small>{item.scene} · {item.questions} {item.questions===3?"задания":"заданий"}</small></span><span aria-hidden="true">›</span>
             </button>
           </li>)}<li><button className="lesson-entry" disabled={loading||done<unit.lessons.length} onClick={()=>onExam(unit.number)}>
-            <span className="lesson-number">✦</span><span><strong>{examDone?"Зачёт сдан":"Зачёт недели"}</strong><small>{done<unit.lessons.length?"Откроется после всех уроков недели":"Ситуации и самостоятельные ответы"}</small></span>
+            <span className="lesson-number">✦</span><span><strong>{examDone?"Зачёт сдан":"Зачёт недели"}</strong><small>{done<unit.lessons.length?"Откроется после всех уроков недели":"Проверка по темам недели"}</small></span>
           </button></li></ol>}
         </section>;
       })}

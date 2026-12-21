@@ -49,9 +49,10 @@ export function LevelExam({level}:{level:string}){
    {card?<section key={pos}>
     <small>Задание {pos+1} из {rules.total}</small>
     <progress max={rules.total} value={pos}/>
-    <strong>{a?.format==="cases"?(card.kind==="gap"?"Впиши пропущенную часть":"Какой вывод следует из текста?"):card.kind==="gap"?"Впиши пропущенное слово":card.kind==="order"?"Собери фразу":"Выбери перевод"}</strong>
+    <strong>{a?.format==="cases"?(card.kind==="gap"?(options.length?"Выбери пропущенную часть":"Впиши пропущенную часть"):"Какой вывод следует из текста?"):card.kind==="gap"?"Впиши пропущенное слово":card.kind==="order"?"Собери фразу":"Выбери перевод"}</strong>
     <p>{card.prompt}</p>
-    {card.kind==="choice"?options.map(v=><button className="soft-action" disabled={busy} key={v} onClick={()=>send(v)}>{v}</button>):
+    {card.kind==="gap"&&options.length>0&&<b lang="en">{card.line}</b>}
+    {card.kind==="choice"||card.kind==="gap"&&options.length>0?options.map(v=><button className="soft-action" disabled={busy} key={v} onClick={()=>send(v)}>{v}</button>):
     card.kind==="order"?<>
      <p className="final-line">{order.map(n=>options[n]).join(" ")||"…"}</p>
      <div className="final-words">{options.map((v,n)=><button className="soft-action" disabled={busy||order.includes(n)} key={n} onClick={()=>setOrder([...order,n])}>{v}</button>)}</div>
@@ -71,7 +72,7 @@ export function LevelExam({level}:{level:string}){
      {r.mistakes.length>0&&<strong>Разбор ошибок</strong>}
      {r.mistakes.map((item,n)=><div className="final-line" key={n}><b>{item.prompt}</b><p>Твой ответ · {item.answer}</p><p>Верно · {item.expected}</p>{item.phrase&&item.phrase!==item.expected&&item.phrase!==item.prompt&&<small>{item.phrase}</small>}{item.why&&<p>{item.why}</p>}</div>)}
     </>:<h2>Проверка всего уровня {level}</h2>}
-    <p>{sea?"Разбери шесть новых ситуаций и переформулируй шесть высказываний. Экзамен проверяет чтение и письменную речь в рамках курса.":"Выбери перевод, собери фразу и заполни пропуски."} Для сдачи нужно {rules.pass} верных ответов из {rules.total}.</p>
+    <p>{sea?"Разбери шесть ситуаций и выбери шесть формулировок с тем же смыслом. Экзамен проверяет понимание текста и грамматику в рамках курса.":"Выбери перевод, собери фразу и заполни пропуски."} Для сдачи нужно {rules.pass} верных ответов из {rules.total}.</p>
     <strong>{record?.paid?"Бонус уже получен. Можно улучшить личный рекорд.":"За первую сдачу получишь "+bonus+" BC сверх дневного лимита."}</strong>
     <button className="primary-action" disabled={busy} onClick={()=>send()}>{r?"Пересдать бесплатно":"Начать экзамен"}</button>
    </section>}

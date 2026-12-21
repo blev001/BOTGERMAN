@@ -13,7 +13,12 @@
     "cue": "cover · временно замещаю",
     "why": "Сравни I cover for Jo on Fridays и I'm covering for Jo this Friday. В первом случае это твоя обязанность каждую пятницу, во втором речь об одной замене.",
     "task": "Представься новому коллеге. Объясни, чем обычно занимаешься и кого временно заменяешь.",
-    "model": "I normally handle billing, but I'm looking after returns until Maya gets back."
+    "model": "I normally handle billing, but I'm looking after returns until Maya gets back.",
+    "distractors": [
+      "have been covered",
+      "covered",
+      "was covering"
+    ]
   },
   {
     "scene": "We found a way to let people sign in on the web. The mobile team is still trying to find out why the app closes.",
@@ -29,7 +34,12 @@
     "cue": "restart · уже дважды перезапустили",
     "why": "So far связывает две законченные попытки с текущей проблемой. Для процесса без результата подошло бы we're restarting it now.",
     "task": "Объясни пользователю, как войти сейчас и что ещё выясняет команда.",
-    "model": "You can sign in on the web while we investigate the crash on mobile."
+    "model": "You can sign in on the web while we investigate the crash on mobile.",
+    "distractors": [
+      "had restarted",
+      "are restarting",
+      "have been restarted"
+    ]
   },
   {
     "scene": "I sent the draft before lunch. Then Ben spotted an error, so I asked the client to ignore it. The new version is still on my desk.",
@@ -45,7 +55,12 @@
     "cue": "send · Past Perfect, полная форма",
     "why": "Мысленно остановись на звонке Бена. Отправка произошла ещё раньше, поэтому had sent. I sent it when he called меняет порядок событий.",
     "task": "Извинись за ошибку, попроси не использовать черновик и пообещай прислать замену.",
-    "model": "I'm sorry about the error. Please ignore the draft and I'll send a corrected copy today."
+    "model": "I'm sorry about the error. Please ignore the draft and I'll send a corrected copy today.",
+    "distractors": [
+      "have sent",
+      "was sending",
+      "would send"
+    ]
   },
   {
     "scene": "The build passed our checks on Friday. We've since changed the payment screen, so I wouldn't send it to customers just yet.",
@@ -63,7 +78,12 @@
     "cue": "test · ещё не проверили",
     "why": "Yet в конце отрицания оставляет дело открытым. We didn't test it on Friday говорит только о пятнице и ничего не сообщает о сегодняшнем результате.",
     "task": "Скажи, что прошло проверку, что изменилось и почему стоит подождать.",
-    "model": "Friday's build passed, but we need to test the new screen before we release it."
+    "model": "Friday's build passed, but we need to test the new screen before we release it.",
+    "distractors": [
+      "aren't testing",
+      "hadn't tested",
+      "won't test"
+    ]
   },
   {
     "scene": "The invite still says nine London time. I asked for ten, but nobody has replied. My train gets in at half past nine.",
@@ -79,7 +99,12 @@
     "cue": "start · по расписанию",
     "why": "В прямом вопросе скажешь What time does it start? После Could you check уже идёт обычный порядок слов. Окончание -s возвращается к starts.",
     "task": "Уточни, перенесли ли встречу, и объясни, почему не успеешь к девяти.",
-    "model": "Could you confirm whether we've moved the call to ten? My train arrives at nine thirty."
+    "model": "Could you confirm whether we've moved the call to ten? My train arrives at nine thirty.",
+    "distractors": [
+      "will have started",
+      "start",
+      "has started"
+    ]
   },
   {
     "scene": "I can see the totals, but I can't tell how you got them. Could we look at the sheet together after the call?",
@@ -95,7 +120,12 @@
     "cue": "show · показать",
     "why": "После mind действие называют формой на -ing. Сравни Could you show me? и Would you mind showing me? Смысл просьбы один.",
     "task": "Попроси коллегу после звонка показать таблицу и объяснить расчёт.",
-    "model": "Could you share the sheet after the call and walk me through the calculation?"
+    "model": "Could you share the sheet after the call and walk me through the calculation?",
+    "distractors": [
+      "to show",
+      "show",
+      "to have shown"
+    ]
   },
   {
     "scene": "Your picture froze just as you gave us the new date. The sound came back in time for the bit about costs.",
@@ -111,7 +141,12 @@
     "cue": "explain · в тот момент объясняли",
     "why": "Were explaining рисует фон, а lost отмечает событие внутри него. Так собеседник понимает, с какого места повторить.",
     "task": "Укажи, какую часть пропустил и какую услышал, попроси повторить только дату.",
-    "model": "I heard the part about costs, but I missed the new date. Could you repeat it?"
+    "model": "I heard the part about costs, but I missed the new date. Could you repeat it?",
+    "distractors": [
+      "have explained",
+      "will be explaining",
+      "are explaining"
+    ]
   },
   {
     "scene": "I'm free any time after two on Tuesday except from three to four. On Wednesday I have to leave by noon.",
@@ -127,7 +162,12 @@
     "cue": "meet · предложи встретиться",
     "why": "How about вводит вариант для обсуждения. После about можно поставить время или действие на -ing. Для Let's meet нужен глагол без окончания.",
     "task": "Предложи подходящее время во вторник и попроси подтвердить его.",
-    "model": "Would half past four on Tuesday work for you? I can send an invite once you confirm."
+    "model": "Would half past four on Tuesday work for you? I can send an invite once you confirm.",
+    "distractors": [
+      "to meet",
+      "meet",
+      "having met"
+    ]
   },
   {
     "scene": "The supplier can't make Thursday morning. They offered the same time on Friday or an hour later on Thursday. Our office is closed on Friday.",
@@ -143,7 +183,12 @@
     "cue": "push · сдвинуть на час позже",
     "why": "Push back сдвигает встречу на более позднее время. Bring forward — на более раннее. Назови новый час, чтобы никто не перепутал.",
     "task": "Перенеси встречу с десяти на одиннадцать в четверг и объясни, почему пятница не подходит.",
-    "model": "Could we move Thursday's call from ten to eleven? Our office is closed on Friday."
+    "model": "Could we move Thursday's call from ten to eleven? Our office is closed on Friday.",
+    "distractors": [
+      "pushing",
+      "to push",
+      "pushed"
+    ]
   },
   {
     "scene": "We've booked the release window for Friday, but the client hasn't signed off yet. If we miss that slot, the next one is on Monday.",
@@ -159,7 +204,12 @@
     "cue": "approve · если одобрит",
     "why": "Даже когда речь о будущем, в обычном условии после if достаточно Present Simple. План уже выражен в we're going to launch.",
     "task": "Опиши основной план, условие запуска и запасной день.",
-    "model": "We're aiming for Friday if the client approves the build. Otherwise we'll wait until Monday."
+    "model": "We're aiming for Friday if the client approves the build. Otherwise we'll wait until Monday.",
+    "distractors": [
+      "will approve",
+      "approved",
+      "would approve"
+    ]
   },
   {
     "scene": "A single failed payment is no reason to panic. If three fail in a row, though, switch back to the old version and call me.",
@@ -175,7 +225,12 @@
     "cue": "switch · переключимся, полная форма",
     "why": "После if описываешь условие в настоящем времени. Во второй части will switch показывает, что команда сделает при таком условии.",
     "task": "Повтори точное условие отката и оба действия после него.",
-    "model": "If three payments fail in a row, I'll switch back to the old version and call you."
+    "model": "If three payments fail in a row, I'll switch back to the old version and call you.",
+    "distractors": [
+      "would switch",
+      "switched",
+      "had switched"
+    ]
   },
   {
     "scene": "I need your comments by noon so I can finish the report by two. You can still edit the shared file until five, but I'll have sent the report by then.",
@@ -191,7 +246,12 @@
     "cue": "предлог · не позднее десяти",
     "why": "Отправка происходит в конкретный момент, поэтому send by ten. Присутствие длится, поэтому stay online until eleven.",
     "task": "Попроси дать комментарии к полудню и объясни, почему правки в пять опоздают.",
-    "model": "Please send feedback by noon because I'll send the report before the file closes at five."
+    "model": "Please send feedback by noon because I'll send the report before the file closes at five.",
+    "distractors": [
+      "until",
+      "since",
+      "during"
+    ]
   },
   {
     "scene": "I joined the company two years ago. I only moved to support in May, and I've been on nights since last Monday.",
@@ -207,7 +267,12 @@
     "cue": "work · Present Perfect Simple, полная форма",
     "why": "Since May задаёт начало периода, который продолжается сейчас. I worked here in May оставляет открытым вопрос, работаешь ли ты здесь до сих пор.",
     "task": "Расскажи о стаже в компании и уточни, когда перешёл в поддержку и на ночные смены.",
-    "model": "I joined two years ago, moved to support in May and started working nights last Monday."
+    "model": "I joined two years ago, moved to support in May and started working nights last Monday.",
+    "distractors": [
+      "worked",
+      "am working",
+      "had worked"
+    ]
   },
   {
     "scene": "The server was up all night. The test stopped because the disk was full. Restarting the server made no difference.",
@@ -223,7 +288,12 @@
     "cue": "because · перед существительным",
     "why": "После because of можно назвать причину существительным. Перед целым предложением с подлежащим нужен because, как в because the disk was full.",
     "task": "Объясни настоящую причину остановки и предложи следующий шаг.",
-    "model": "The test stopped because the disk was full. Let's free up some space and try again."
+    "model": "The test stopped because the disk was full. Let's free up some space and try again.",
+    "distractors": [
+      "because",
+      "due",
+      "although"
+    ]
   },
   {
     "scene": "Support approved my request yesterday. I still haven't received the link, though, so I can't start the import.",
@@ -239,7 +309,12 @@
     "cue": "предлог после waiting",
     "why": "Wait for называет то, чего ждёшь. Since указывает, с какого момента ждёшь. Оба предлога здесь нужны по разным причинам.",
     "task": "Сообщи об одобрении, назови препятствие и попроси прислать ссылку повторно.",
-    "model": "My request was approved yesterday, but I can't start the import. Could you resend the link?"
+    "model": "My request was approved yesterday, but I can't start the import. Could you resend the link?",
+    "distractors": [
+      "on",
+      "at",
+      "to"
+    ]
   },
   {
     "scene": "I can open the dashboard and read the figures. The export button is grey, even after I sign in again.",
@@ -255,7 +330,12 @@
     "cue": "allow · нет разрешения",
     "why": "Can't может означать и сбой, и запрет. Если точно знаешь, что дело в правах, be allowed to прямо говорит о разрешении.",
     "task": "Опиши, что работает и что нет, затем попроси проверить права на выгрузку.",
-    "model": "I can see the figures, but the export button is grey. Could you check my permissions?"
+    "model": "I can see the figures, but the export button is grey. Could you check my permissions?",
+    "distractors": [
+      "allowed for",
+      "allow to",
+      "allowing to"
+    ]
   },
   {
     "scene": "Of the ten tickets we opened, six are closed and two are waiting for review. Nobody has started the rest.",
@@ -271,7 +351,12 @@
     "cue": "leave · осталось, два слова",
     "why": "Left здесь значит «оставшиеся». Сравни How much work is left? и How many tickets are left? Число глагола зависит от того, что считаем.",
     "task": "Передай статус всех десяти задач, разделив их на три группы.",
-    "model": "We've closed six tickets, two are waiting for review and two haven't been started yet."
+    "model": "We've closed six tickets, two are waiting for review and two haven't been started yet.",
+    "distractors": [
+      "is left",
+      "are leaving",
+      "have left"
+    ]
   },
   {
     "scene": "The change itself takes an hour. Allow another two for testing, unless Lee can run the tests while I work.",
@@ -284,10 +369,15 @@
     "line": "How ___ will it take if we test separately?",
     "key": "much longer",
     "also": [],
-    "cue": "much + long · насколько дольше",
+    "cue": "much + long · сколько дополнительного времени понадобится",
     "why": "How long спрашивает обо всей длительности. How much longer просит назвать разницу между вариантами.",
     "task": "Дай оценку с учётом тестов и объясни, когда работа может занять меньше времени.",
-    "model": "Allow three hours in total. We might finish sooner if Lee can test in parallel."
+    "model": "Allow three hours in total. We might finish sooner if Lee can test in parallel.",
+    "distractors": [
+      "many more",
+      "much later",
+      "longer still"
+    ]
   },
   {
     "scene": "The new tool costs twice as much but makes fewer mistakes. Both tools take about a minute per file.",
@@ -305,7 +395,12 @@
     "cue": "accurate · сравни точность через as",
     "why": "В рамку as … as ставим обычное прилагательное. Для сравнения с than понадобилось бы less accurate.",
     "task": "Сравни цену, скорость и точность инструментов, затем порекомендуй один из них.",
-    "model": "Both tools are equally fast. I'd pay twice as much for the new one because it makes fewer mistakes."
+    "model": "Both tools are equally fast. I'd pay twice as much for the new one because it makes fewer mistakes.",
+    "distractors": [
+      "as accurate than",
+      "more accurate as",
+      "as accurately as"
+    ]
   },
   {
     "scene": "Only two customers reported the payment bug, but neither can place an order. Fifty people noticed the spelling mistake on the home page.",
@@ -321,7 +416,12 @@
     "cue": "serious · самая серьёзная",
     "why": "Сравни more serious than the typo и the most serious problem today. Во втором случае выбираем одну проблему из всей группы.",
     "task": "Назови приоритет и обоснуй его, несмотря на меньшее число жалоб.",
-    "model": "I'd fix payments first. Fewer people reported the bug, but they can't place orders."
+    "model": "I'd fix payments first. Fewer people reported the bug, but they can't place orders.",
+    "distractors": [
+      "the more serious",
+      "most seriously",
+      "more serious"
+    ]
   },
   {
     "scene": "Sam wrote the first draft. Priya will check the figures, but I'm the one who has to send the final version to the client.",
@@ -337,7 +437,12 @@
     "cue": "responsible · кто отвечает за",
     "why": "Responsible требует for. После предлога действие принимает форму sending. В ответе можно назвать только имя и роль.",
     "task": "Распредели роли между Сэмом, Прией и собой в коротком сообщении.",
-    "model": "Sam wrote the draft and Priya will check the figures. I'll send the final copy to the client."
+    "model": "Sam wrote the draft and Priya will check the figures. I'll send the final copy to the client.",
+    "distractors": [
+      "takes responsibility of",
+      "is responsible to",
+      "is in charge for"
+    ]
   },
   {
     "scene": "You don't have to join the call if you're on leave. You mustn't share the recording outside the team, even with a client.",
@@ -355,7 +460,12 @@
     "cue": "have to · нет обязанности",
     "why": "Подсказка you're welcome to join оставляет возможность прийти. You mustn't attend закрыло бы эту возможность.",
     "task": "Объясни коллеге в отпуске, можно ли подключиться и кому нельзя пересылать запись.",
-    "model": "You don't have to join while you're on leave, but please keep the recording within the team."
+    "model": "You don't have to join while you're on leave, but please keep the recording within the team.",
+    "distractors": [
+      "mustn't",
+      "can't",
+      "shouldn't"
+    ]
   },
   {
     "scene": "I'd check the logs before reinstalling anything. We lost the error messages the last time we did it the other way round.",
@@ -371,7 +481,12 @@
     "cue": "be · стандартная форма совета If I … you",
     "why": "В обороте If I were you мысленно ставишь себя на чужое место. Дальше I'd означает I would и вводит совет.",
     "task": "Дай совет о порядке действий и объясни, что случилось в прошлый раз.",
-    "model": "I'd save the logs before reinstalling anything because we lost the error messages last time."
+    "model": "I'd save the logs before reinstalling anything because we lost the error messages last time.",
+    "distractors": [
+      "am",
+      "would be",
+      "had been"
+    ]
   },
   {
     "scene": "Thanks for the lunch invite. I've already eaten, but I could join you for coffee once I've sent this file.",
@@ -387,7 +502,12 @@
     "cue": "join · пригласи присоединиться",
     "why": "После would you like можно назвать предмет или действие с to. Сравни Would you like coffee? и Would you like to join us?",
     "task": "Вежливо откажись от обеда, назови причину и предложи кофе после отправки файла.",
-    "model": "Thanks, I've already had lunch. How about coffee once I've sent this file?"
+    "model": "Thanks, I've already had lunch. How about coffee once I've sent this file?",
+    "distractors": [
+      "joining",
+      "join",
+      "joined"
+    ]
   },
   {
     "scene": "Traffic hasn't moved for twenty minutes. I can join by phone at nine, but I won't be at my desk until half past.",
@@ -403,7 +523,12 @@
     "cue": "be stuck · всё ещё стою, полная форма",
     "why": "Ты всё ещё в пробке. Отсчитай двадцать минут назад и соедини этот момент с настоящим через have been.",
     "task": "Предупреди об опоздании, предложи подключиться по телефону и назови время приезда.",
-    "model": "I'm stuck in traffic. I can dial in at nine and should be at my desk by nine thirty."
+    "model": "I'm stuck in traffic. I can dial in at nine and should be at my desk by nine thirty.",
+    "distractors": [
+      "was stuck",
+      "am stuck",
+      "had been stuck"
+    ]
   },
   {
     "scene": "I booked two nights from Tuesday. The hotel says I can cancel for free until Monday evening, but changing the dates costs extra.",
@@ -419,7 +544,12 @@
     "cue": "предлог длительности",
     "why": "For two nights отвечает на вопрос «на сколько?». From Tuesday отвечает на вопрос «с какого дня?».",
     "task": "Подтверди дни заезда и выезда и переспроси, сколько стоит перенос.",
-    "model": "I'm arriving on Tuesday and leaving on Thursday. How much would it cost to change the dates?"
+    "model": "I'm arriving on Tuesday and leaving on Thursday. How much would it cost to change the dates?",
+    "distractors": [
+      "since",
+      "by",
+      "until"
+    ]
   },
   {
     "scene": "Sorry, did you say fifteen or fifty? The line went quiet just as you gave the number. I heard the rest of the address.",
@@ -432,10 +562,15 @@
     "line": "Could you tell me what the house number ___?",
     "key": "is",
     "also": [],
-    "cue": "be · косвенный вопрос",
+    "cue": "be · спроси о нынешнем номере дома",
     "why": "Прямой вопрос звучит What is the house number? После Could you tell me поставь подлежащее перед is.",
     "task": "Уточни, было ли это 15 или 50, и попроси произнести номер по одной цифре.",
-    "model": "Was that fifteen or fifty? Could you say the number one digit at a time?"
+    "model": "Was that fifteen or fifty? Could you say the number one digit at a time?",
+    "distractors": [
+      "was",
+      "would be",
+      "are"
+    ]
   },
   {
     "scene": "The search box works, but the prices on this screen are just examples. Please don't use them to prepare a quote.",
@@ -451,7 +586,12 @@
     "cue": "show · показать вам, как",
     "why": "В let me show глагол идёт без to. После how порядок слов обычный, как в the search works.",
     "task": "Начни демонстрацию поиска и предупреди, почему нельзя брать цены для расчёта.",
-    "model": "Let me show you how search works. These prices are only examples, so please don't use them for a quote."
+    "model": "Let me show you how search works. These prices are only examples, so please don't use them for a quote.",
+    "distractors": [
+      "to show you how",
+      "show you where",
+      "show you why"
+    ]
   },
   {
     "scene": "The fault was fixed at eight, but orders placed before then are still missing. We're restoring them from a backup now.",
@@ -469,7 +609,12 @@
     "cue": "restore · пассив, процесс сейчас",
     "why": "Заказы сами ничего не восстанавливают. Are being restored оставляет их в начале фразы и показывает, что работа идёт.",
     "task": "Сообщи время устранения сбоя и уточни, какие данные ещё восстанавливаются.",
-    "model": "The fault was fixed at eight. We're still restoring orders placed before then."
+    "model": "The fault was fixed at eight. We're still restoring orders placed before then.",
+    "distractors": [
+      "were restored",
+      "have been restored",
+      "are restoring"
+    ]
   },
   {
     "scene": "I'll send the minutes as soon as Jo checks the names. If I haven't heard from her by four, I'll send a draft instead.",
@@ -485,7 +630,12 @@
     "cue": "check · как только проверит",
     "why": "После as soon as будущее событие обычно выражается настоящим временем. Обещание уже слышно в I'll send.",
     "task": "Пообещай прислать протокол после проверки и назови запасной вариант на четыре часа.",
-    "model": "I'll send the minutes once Jo checks the names. If she hasn't replied by four, I'll send a draft."
+    "model": "I'll send the minutes once Jo checks the names. If she hasn't replied by four, I'll send a draft.",
+    "distractors": [
+      "will check",
+      "checked",
+      "would check"
+    ]
   },
   {
     "scene": "We agreed to try the new schedule for a month. After that we'll vote on whether to keep it. Nobody agreed to a permanent change.",
@@ -501,7 +651,12 @@
     "cue": "review · договорились пересмотреть",
     "why": "Agree to do называет согласованное действие. Agree on a date называет предмет договорённости. Здесь команда берёт на себя действие.",
     "task": "Запиши срок эксперимента и способ принятия окончательного решения.",
-    "model": "We'll try the new schedule for a month and then vote on whether to keep it."
+    "model": "We'll try the new schedule for a month and then vote on whether to keep it.",
+    "distractors": [
+      "reviewing",
+      "review",
+      "to reviewing"
+    ]
   },
   {
     "scene": "We've covered the budget. Before we finish, is anyone still waiting for access? If so, leave your name in the chat and I'll follow up tomorrow.",
@@ -517,7 +672,12 @@
     "cue": "anyone · кто-нибудь ещё",
     "why": "Else ставят после anyone. Так можно дать слово тем, кто ещё не успел высказаться.",
     "task": "Заверши разговор о бюджете, собери имена тех, кому нужен доступ, и пообещай вернуться к вопросу завтра.",
-    "model": "That covers the budget. If you still need access, please leave your name in the chat. I'll follow up tomorrow."
+    "model": "That covers the budget. If you still need access, please leave your name in the chat. I'll follow up tomorrow.",
+    "distractors": [
+      "any other",
+      "anyone's",
+      "someone else's"
+    ]
   },
   {
     "scene": "We've already agreed to launch in June. What we haven't settled is which features we can afford to support afterwards. I'd like us to leave with a short list, even if we have to park pricing.",
@@ -533,7 +693,12 @@
     "cue": "предлог · согласовать предмет обсуждения",
     "why": "Agree with someone относится к собеседнику, agree on something — к общему решению. При переносе what в начало предлог остаётся после agree.",
     "task": "Открой встречу. Напомни, что решено, обозначь результат и отложи вопрос цены.",
-    "model": "June is settled. Let's agree on the features we can support and come back to pricing later."
+    "model": "June is settled. Let's agree on the features we can support and come back to pricing later.",
+    "distractors": [
+      "with",
+      "to",
+      "for"
+    ]
   },
   {
     "scene": "I know the roadmap comes first on paper, but our security lead has to leave in fifteen minutes. Without her we can discuss the incident, but we can't approve the response.",
@@ -549,7 +714,12 @@
     "cue": "move · предложи поменять порядок",
     "why": "Suggest moving предлагает действие без указания исполнителя. Если важен исполнитель, скажи I suggest we move it. Форма suggest us to move здесь не подходит.",
     "task": "Предложи изменить повестку и объясни, какое решение иначе придётся отложить.",
-    "model": "I suggest starting with the incident so we can approve our response before the security lead leaves."
+    "model": "I suggest starting with the incident so we can approve our response before the security lead leaves.",
+    "distractors": [
+      "to move",
+      "us to move",
+      "move"
+    ]
   },
   {
     "scene": "We have twenty minutes left. I'd promised sales ten for questions, and finance needs five to confirm the figures. If the demo runs over, one of those groups loses its slot.",
@@ -565,7 +735,12 @@
     "cue": "more · не более",
     "why": "No more than задаёт верхнюю границу. No less than задаёт нижнюю. На встрече эта разница решает, придётся ли прерывать выступающего.",
     "task": "Ограничи показ, объясни распределение времени и предложи, что делать с оставшимися слайдами.",
-    "model": "Let's keep the demo to five minutes to protect both slots. We can circulate the remaining slides afterwards."
+    "model": "Let's keep the demo to five minutes to protect both slots. We can circulate the remaining slides afterwards.",
+    "distractors": [
+      "more as",
+      "longer as",
+      "over than"
+    ]
   },
   {
     "scene": "We've spent ten minutes debating colours. I accept that the design matters, but until we know whether customers can complete a purchase, there's little point polishing the buttons.",
@@ -581,7 +756,12 @@
     "cue": "discuss · мало смысла обсуждать",
     "why": "После there's little point действие обычно идёт на -ing. Так ты объясняешь, почему разговор пока мало даст, и оставляешь возможность вернуться к нему.",
     "task": "Признай важность дизайна, верни разговор к оплате и обозначь момент возврата к цветам.",
-    "model": "Design matters, but could we check whether customers can pay first? We can revisit colours once checkout works."
+    "model": "Design matters, but could we check whether customers can pay first? We can revisit colours once checkout works.",
+    "distractors": [
+      "to discuss",
+      "in discuss",
+      "to discussing"
+    ]
   },
   {
     "scene": "Alex, you've seen both suppliers in action. Before anyone else weighs in, I'd be interested in what surprised you about the cheaper bid, particularly on support.",
@@ -597,7 +777,12 @@
     "cue": "give + us · поделиться с нами",
     "why": "Your take значит «твой взгляд». Would you mind giving us… оставляет человеку возможность отказаться и звучит мягче прямого требования.",
     "task": "Дай Алексу слово первым и задай открытый вопрос о поддержке в более дешёвом предложении.",
-    "model": "Alex, before we hear from the others, what stood out to you about support in the cheaper bid?"
+    "model": "Alex, before we hear from the others, what stood out to you about support in the cheaper bid?",
+    "distractors": [
+      "to give us",
+      "give us",
+      "giving to us"
+    ]
   },
   {
     "scene": "We've heard plenty from engineering. QA hasn't raised any objections, although their connection dropped halfway through. I wouldn't read too much into the silence.",
@@ -615,7 +800,12 @@
     "cue": "hear · от QA не было вестей",
     "why": "Hear from означает получить ответ от человека. Hear about — узнать о ком-то или о чём-то. Важно, чтобы QA сами высказались.",
     "task": "Пригласи QA в разговор без упрёка, упомяни сбой связи и проверь, остались ли опасения.",
-    "model": "We may have lost you earlier. Could we hear from QA now? Do you have any concerns about the proposal?"
+    "model": "We may have lost you earlier. Could we hear from QA now? Do you have any concerns about the proposal?",
+    "distractors": [
+      "didn't hear about",
+      "aren't hearing from",
+      "hadn't heard from"
+    ]
   },
   {
     "scene": "We can commit to a prototype next month. As for a working integration, that's another matter. We'd need access to the client's test environment before we could even estimate it.",
@@ -631,7 +821,12 @@
     "cue": "think + that · правильно ли я понимаю",
     "why": "In требует формы thinking. С помощью Am I right in thinking that… ты предлагаешь свою трактовку и приглашаешь собеседника её поправить.",
     "task": "Перефразируй обязательство, отдели его от оценки интеграции и запроси подтверждение.",
-    "model": "If I understand you correctly, only the prototype is due next month and we need access to estimate the integration. Is that right?"
+    "model": "If I understand you correctly, only the prototype is due next month and we need access to estimate the integration. Is that right?",
+    "distractors": [
+      "to think that",
+      "thinking what",
+      "think that"
+    ]
   },
   {
     "scene": "I don't want the data issue to disappear. Could we take it offline with legal, then bring a recommendation back to this group on Thursday? We're unlikely to resolve it in the next five minutes.",
@@ -647,7 +842,12 @@
     "cue": "hold · поставить на паузу",
     "why": "On hold предполагает паузу. Добавь until и событие, которое её завершит, иначе участники могут услышать вежливый отказ.",
     "task": "Отложи спор, назови участника отдельной встречи и пообещай вернуться с рекомендацией в четверг.",
-    "model": "Let's take this up with legal separately and bring a recommendation back to the group on Thursday."
+    "model": "Let's take this up with legal separately and bring a recommendation back to the group on Thursday.",
+    "distractors": [
+      "in hold",
+      "on holding",
+      "at hold"
+    ]
   },
   {
     "scene": "I see why you'd want to add the export feature. However, the contract fixes the delivery date and the team is already at capacity. What would you be prepared to drop?",
@@ -663,7 +863,12 @@
     "cue": "however или although · свяжи мысли",
     "why": "However связывает две законченные мысли. Although вводит зависимую часть и потребует продолжения, например Although I see your point, the deadline is fixed.",
     "task": "Мягко возрази, сохрани срок и предложи конкретную замену в объёме работ.",
-    "model": "I can see the value of export, but the date is fixed. Could we drop the dashboard to make room for it?"
+    "model": "I can see the value of export, but the date is fixed. Could we drop the dashboard to make room for it?",
+    "distractors": [
+      "Although",
+      "Therefore",
+      "Likewise"
+    ]
   },
   {
     "scene": "With another week we could cover older phones. As things stand, the budget expires on Friday. We could still test a small sample if we dropped one browser.",
@@ -679,7 +884,12 @@
     "cue": "have · сейчас этой недели нет",
     "why": "Had после if отдаляет ситуацию от реальности. If we have another week звучит так, будто вопрос о времени ещё открыт.",
     "task": "Сравни желаемый и доступный планы и объясни цену второго.",
-    "model": "If we had another week, we could cover every phone. For now we could test a sample by dropping one browser."
+    "model": "If we had another week, we could cover every phone. For now we could test a sample by dropping one browser.",
+    "distractors": [
+      "have",
+      "would have",
+      "had had"
+    ]
   },
   {
     "scene": "We finished twelve items last sprint, but four were tiny wording changes. This time two people are on leave and most tickets involve integration. Twelve sounds ambitious to me.",
@@ -695,7 +905,12 @@
     "cue": "commit + предлог · брать обязательство",
     "why": "Avoid требует -ing, а commit to связывает обещание с его содержанием. Just yet оставляет место для новой оценки.",
     "task": "Объясни, почему сравнение спринтов ненадёжно, и предложи оценить задачи заново.",
-    "model": "Last time four items were tiny and we had more people. Let's estimate the integration work before committing to twelve."
+    "model": "Last time four items were tiny and we had more people. Let's estimate the integration work before committing to twelve.",
+    "distractors": [
+      "to commit to",
+      "committing for",
+      "commit to"
+    ]
   },
   {
     "scene": "The migration will be complete by Friday morning. That doesn't mean the old servers can go. Finance needs a full day to reconcile the records before we switch them off.",
@@ -711,7 +926,12 @@
     "cue": "complete · Future Perfect, полная форма",
     "why": "Представь, что уже полдень пятницы и ты оглядываешься на готовую работу. Will have completed показывает результат к этому моменту.",
     "task": "Раздели срок переноса и условие отключения серверов, укажи длительность сверки.",
-    "model": "We'll have completed the migration by Friday morning, but finance needs a full day to reconcile the records before shutdown."
+    "model": "We'll have completed the migration by Friday morning, but finance needs a full day to reconcile the records before shutdown.",
+    "distractors": [
+      "will be completing",
+      "would have completed",
+      "have completed"
+    ]
   },
   {
     "scene": "We can build the screens against sample data. What we can't do without the updated API is verify that real orders arrive in the right sequence.",
@@ -727,7 +947,12 @@
     "cue": "depend · зависит от",
     "why": "Всё придаточное Whether we can verify live orders работает как одно подлежащее. Поэтому depends, хотя рядом стоит orders во множественном числе.",
     "task": "Назови работу, которую можно начать, и точно опиши зависимость оставшейся проверки.",
-    "model": "We can build the screens with sample data, but checking the order of live transactions depends on the API update."
+    "model": "We can build the screens with sample data, but checking the order of live transactions depends on the API update.",
+    "distractors": [
+      "depend on",
+      "depends of",
+      "is depending from"
+    ]
   },
   {
     "scene": "By the time monitoring flagged the outage, we'd already rolled back the patch. The first customer complaint, however, came in ten minutes before the rollback.",
@@ -743,7 +968,12 @@
     "cue": "reverse + already · уже отменили",
     "why": "Past Perfect с already указывает на завершённость к моменту сигнала. We reversed it when the alert arrived могло бы означать реакцию на сигнал.",
     "task": "Восстанови хронологию трёх событий и объясни, почему сигнал не мог вызвать откат.",
-    "model": "The complaint came first. We'd already rolled back the patch when the alert arrived, so the alert couldn't have prompted the rollback."
+    "model": "The complaint came first. We'd already rolled back the patch when the alert arrived, so the alert couldn't have prompted the rollback.",
+    "distractors": [
+      "have already reversed",
+      "were already reversing",
+      "would already reverse"
+    ]
   },
   {
     "scene": "We've been tracing the leak since Monday and have ruled out the cache. We still haven't pinned down the cause, despite what yesterday's update seemed to suggest.",
@@ -759,7 +989,12 @@
     "cue": "look into · Present Perfect Continuous, полная форма",
     "why": "Have been looking into подчёркивает длительность поиска. Для достигнутого результата переключись на have ruled out.",
     "task": "Поправь вчерашнее впечатление, назови срок расследования и исключённую причину.",
-    "model": "We've been investigating since Monday. We've ruled out the cache, but we still haven't identified the cause."
+    "model": "We've been investigating since Monday. We've ruled out the cache, but we still haven't identified the cause.",
+    "distractors": [
+      "are looking into",
+      "had been looking into",
+      "have been looked into"
+    ]
   },
   {
     "scene": "We've never seen the build fail under normal load. The concern is what happens if two regions reconnect at once. That scenario hasn't been tested.",
@@ -772,10 +1007,15 @@
     "line": "The build ___ if both regions reconnect at once.",
     "key": "might fail",
     "also": [],
-    "cue": "fail · вырази возможность через might",
+    "cue": "fail · при одновременном подключении возможен сбой в будущем",
     "why": "Might fail оставляет исход открытым. Укажи условие после if, чтобы команда знала, какой именно сценарий проверить.",
     "task": "Отдели наблюдения от риска и предложи конкретную проверку.",
-    "model": "The build has held up under normal load, but it might fail if both regions reconnect. Let's test that scenario."
+    "model": "The build has held up under normal load, but it might fail if both regions reconnect. Let's test that scenario.",
+    "distractors": [
+      "might have failed",
+      "might be failing",
+      "might be failed"
+    ]
   },
   {
     "scene": "The fix is being tested on a copy of your database. Once those checks pass, we'll ask you to approve a maintenance window. Nothing has changed in production yet.",
@@ -791,7 +1031,12 @@
     "cue": "check · пассив, прямо сейчас",
     "why": "Is being checked описывает процесс. Has been checked сообщило бы заказчику, что проверка уже завершена.",
     "task": "Обнови статус для клиента, исключи впечатление, что рабочая база меняется, и назови следующий шаг.",
-    "model": "We're testing the fix on a copy. Your live database is unchanged and we'll ask you to approve a window once testing is complete."
+    "model": "We're testing the fix on a copy. Your live database is unchanged and we'll ask you to approve a window once testing is complete.",
+    "distractors": [
+      "has been checked",
+      "was being checked",
+      "is checking"
+    ]
   },
   {
     "scene": "When I said urgent, I meant we need a price by tomorrow so we can submit the budget. The work itself can wait until next quarter.",
@@ -804,10 +1049,15 @@
     "line": "Could you clarify when you ___ rather than the finished product?",
     "key": "need the quote",
     "also": [],
-    "cue": "need · вам нужно ценовое предложение",
+    "cue": "need · спроси, к какому сроку сейчас нужна смета",
     "why": "В прямом вопросе есть do you need. После Could you clarify порядок обычный, как в you need the quote.",
     "task": "Уточни, правильно ли понял оба срока, и назови причину срочности.",
-    "model": "Just to check, you need a quote tomorrow for the budget, but the work can wait until next quarter. Is that right?"
+    "model": "Just to check, you need a quote tomorrow for the budget, but the work can wait until next quarter. Is that right?",
+    "distractors": [
+      "do you need the quote",
+      "needed the quote",
+      "the quote needs"
+    ]
   },
   {
     "scene": "We're unlikely to clear the backlog today. We should, however, be able to give you a reliable estimate by five, provided no new priority cases come in.",
@@ -823,7 +1073,12 @@
     "cue": "unlikely · вряд ли закончим, используй finish",
     "why": "We are unlikely to finish и It is unlikely that we will finish передают одну оценку. Первая форма короче и удобна для устного отчёта.",
     "task": "Сообщи плохую новость и предложи полезный промежуточный результат с оговоркой.",
-    "model": "We're unlikely to finish today, but we should have an estimate by five unless another urgent case comes in."
+    "model": "We're unlikely to finish today, but we should have an estimate by five unless another urgent case comes in.",
+    "distractors": [
+      "unlikely finishing",
+      "unlikely that we finish",
+      "unlikely to have finished"
+    ]
   },
   {
     "scene": "Unless we get written approval by noon, we'll have to involve the sponsor. A verbal go-ahead would help us prepare, but it wouldn't authorise the transfer.",
@@ -839,7 +1094,12 @@
     "cue": "receive · перепиши unless через if, полная форма",
     "why": "В unless отрицание уже заложено. При замене на if его нужно произнести явно. If we receive дало бы обратное условие.",
     "task": "Разграничь два вида согласия и сообщи, когда подключишь куратора.",
-    "model": "We can prepare on verbal approval, but unless we get written approval by noon, we'll need to involve the sponsor."
+    "model": "We can prepare on verbal approval, but unless we get written approval by noon, we'll need to involve the sponsor.",
+    "distractors": [
+      "will not receive",
+      "did not receive",
+      "would not receive"
+    ]
   },
   {
     "scene": "Hosting cost less than forecast, but the saving was almost entirely offset by overtime. We're still under budget, just not by enough to hire a contractor.",
@@ -855,7 +1115,12 @@
     "cue": "little · меньше, чем",
     "why": "Less сравнивает суммы, fewer сравнивает предметы. Здесь подразумевается money. Для оплаченных часов подошло бы fewer hours.",
     "task": "Объясни, откуда взялась экономия и почему она не позволяет нанять специалиста.",
-    "model": "Hosting was cheaper than expected, but overtime used up most of the savings. We can't afford a contractor yet."
+    "model": "Hosting was cheaper than expected, but overtime used up most of the savings. We can't afford a contractor yet.",
+    "distractors": [
+      "fewer than",
+      "less as",
+      "as little than"
+    ]
   },
   {
     "scene": "Moving the launch would give us time for analytics, but we'd lose our slot at the trade fair. I'd rather ship without the reports and add them a fortnight later.",
@@ -871,7 +1136,12 @@
     "cue": "postpone · отложить отчётность, чем…",
     "why": "После would rather ставим глагол без to. После than идёт сопоставимое действие, здесь miss. Так оба варианта слышны сразу.",
     "task": "Обоснуй компромисс, укажи потерю при переносе и срок выхода отчётов.",
-    "model": "I'd rather launch without reports than lose our slot at the fair. We can add reporting two weeks later."
+    "model": "I'd rather launch without reports than lose our slot at the fair. We can add reporting two weeks later.",
+    "distractors": [
+      "to postpone reporting than",
+      "postpone reporting to",
+      "postponing reporting rather than"
+    ]
   },
   {
     "scene": "We couldn't have predicted the power cut. We did know the backup hadn't been tested, though. That's where I'd focus the review.",
@@ -887,7 +1157,12 @@
     "cue": "do · упущенная возможность в прошлом",
     "why": "Could we do спрашивает о будущем действии. Could we have done возвращает разговор к уже упущенной возможности.",
     "task": "Отдели непредсказуемое событие от упущения и задай вопрос для ретроспективы.",
-    "model": "We couldn't have predicted the outage, but we knew the backup was untested. What could we have done to prepare?"
+    "model": "We couldn't have predicted the outage, but we knew the backup was untested. What could we have done to prepare?",
+    "distractors": [
+      "had done",
+      "be doing",
+      "have been done"
+    ]
   },
   {
     "scene": "Support found out from a customer, even though we had spotted the fault an hour earlier. By the time our message arrived, they'd already promised a refund.",
@@ -903,7 +1178,12 @@
     "cue": "notify · стоило уведомить тогда",
     "why": "Should notify предлагает действие сейчас. Should have notified признаёт, что нужный момент в прошлом упущен.",
     "task": "Признай ошибку со сроком уведомления и предложи правило на будущее.",
-    "model": "We should have alerted support sooner. Next time let's notify them as soon as we spot a fault."
+    "model": "We should have alerted support sooner. Next time let's notify them as soon as we spot a fault.",
+    "distractors": [
+      "notify",
+      "have been notified",
+      "had notified"
+    ]
   },
   {
     "scene": "Please make sure the ticket names an owner by noon. The fix can wait until Friday, but without an owner today's handover will stall.",
@@ -919,7 +1199,12 @@
     "cue": "assign · пассив, настоящее время",
     "why": "После make sure удобно назвать проверяемый результат. An owner is assigned фокусирует внимание на назначении, а исполнитель может быть любым.",
     "task": "Сформулируй поручение для команды, укажи оба срока и последствие задержки назначения.",
-    "model": "Please assign an owner by noon so the handover can proceed. The fix itself can wait until Friday."
+    "model": "Please assign an owner by noon so the handover can proceed. The fix itself can wait until Friday.",
+    "distractors": [
+      "assigns",
+      "has assigned",
+      "is assigning"
+    ]
   },
   {
     "scene": "On Monday Lena said she'd contact the vendor the following day. It's Wednesday now and I still haven't seen a reply. She may have called instead of writing.",
@@ -935,7 +1220,12 @@
     "cue": "will call · согласуй времена, полная форма",
     "why": "При пересказе прошлого will часто сдвигается в would, а tomorrow становится the next day. Фраза передаёт обещание без подтверждения результата.",
     "task": "Перескажи обещание Лены, назови день и осторожно объясни отсутствие письма.",
-    "model": "Lena said she'd contact the vendor on Tuesday. I haven't seen a reply, but she may have called."
+    "model": "Lena said she'd contact the vendor on Tuesday. I haven't seen a reply, but she may have called.",
+    "distractors": [
+      "will call",
+      "would have called",
+      "had called"
+    ]
   },
   {
     "scene": "I'd appreciate comments on the assumptions rather than the layout. We can still change the forecast today, whereas the slides won't be finalised until next week.",
@@ -951,7 +1241,12 @@
     "cue": "could · вежливая просьба, четыре слова с it",
     "why": "It занимает место дополнения после appreciate. Дальше if you could уточняет, за какую помощь ты будешь благодарен.",
     "task": "Попроси сегодня проверить допущения и объясни, почему оформление может подождать.",
-    "model": "I'd appreciate it if you could review the assumptions today while we can still change the forecast. The layout can wait until next week."
+    "model": "I'd appreciate it if you could review the assumptions today while we can still change the forecast. The layout can wait until next week.",
+    "distractors": [
+      "you could",
+      "if you would",
+      "it when you"
+    ]
   },
   {
     "scene": "Everyone's friendly and I know where the documents are. What I'm struggling with is working out who can actually approve a change when my manager is away.",
@@ -967,7 +1262,12 @@
     "cue": "get on · как продвигается, добавь предлог",
     "why": "Get on with a process спрашивает о том, как идут дела. С человеком та же фраза может быть вопросом об отношениях.",
     "task": "Ответь новичку с пониманием, уточни тип изменений и предложи найти заместителя.",
-    "model": "I can see why that's confusing. What kind of change do you need approved? Let's find out who covers for your manager."
+    "model": "I can see why that's confusing. What kind of change do you need approved? Let's find out who covers for your manager.",
+    "distractors": [
+      "getting on to",
+      "getting over with",
+      "getting along to"
+    ]
   },
   {
     "scene": "I can cover your calls while you're away, provided someone else handles invoices. My account only lets me read them, so I couldn't approve a payment even if I wanted to.",
@@ -983,7 +1283,12 @@
     "cue": "approve · кто может согласовать, используй who",
     "why": "Who связывает человека с нужным полномочием. После can ставим approve без to. В поручении важно назвать конкретное действие.",
     "task": "Подтверди частичную замену, объясни ограничение и попроси назначить второго человека.",
-    "model": "I can cover the calls, but I only have read access to invoices. Could someone else approve payments?"
+    "model": "I can cover the calls, but I only have read access to invoices. Could someone else approve payments?",
+    "distractors": [
+      "who approves of",
+      "who is approved for",
+      "whose approval of"
+    ]
   },
   {
     "scene": "We all agree that a pilot is worth running. Where we haven't reached agreement is whether to include paying customers. Legal wants staff only for the first round.",
@@ -1001,7 +1306,12 @@
     "cue": "agree · ещё предстоит договориться о",
     "why": "Have yet to do означает, что действие ещё предстоит. Сравни с have already agreed, которое означало бы готовое решение.",
     "task": "Зафиксируй достигнутое согласие и сформулируй оставшийся вопрос с учётом позиции юристов.",
-    "model": "We've agreed to run a pilot. Legal favours staff only, but we have yet to decide whether to include paying customers."
+    "model": "We've agreed to run a pilot. Legal favours staff only, but we have yet to decide whether to include paying customers.",
+    "distractors": [
+      "agreeing on",
+      "to agree with",
+      "agreed on"
+    ]
   },
   {
     "scene": "The vendor expects to ship on the tenth. Delivery normally takes three working days, and installation is a separate booking. Please don't promise the client a working system on the tenth.",
@@ -1017,7 +1327,12 @@
     "cue": "install · пассив после expect",
     "why": "После expect the equipment нужен инфинитив. Оборудование устанавливают, поэтому выбираем to be installed. Для исполнителя было бы expect the engineer to install it.",
     "task": "Исправь обещание клиенту, раздели этапы и запроси дату установки.",
-    "model": "The tenth is the expected dispatch date. Delivery takes three working days. When can we book installation?"
+    "model": "The tenth is the expected dispatch date. Delivery takes three working days. When can we book installation?",
+    "distractors": [
+      "being installed",
+      "to install",
+      "having installed"
+    ]
   },
   {
     "scene": "To recap, we'll open registration to staff on Monday. Public access depends on Friday's review. If the numbers disappoint, we'll extend the staff trial rather than cancel it.",
@@ -1033,7 +1348,12 @@
     "cue": "sum · подведи итог в трёх словах",
     "why": "To sum up сигнализирует, что дальше пойдут выводы. Сначала назови твёрдое решение, затем условие и запасной вариант.",
     "task": "Подведи итог в трёх частях. Назови дату первого этапа, условие второго и запасной план.",
-    "model": "Staff registration opens on Monday. Friday's review will determine public access. If results fall short, we'll extend the trial."
+    "model": "Staff registration opens on Monday. Friday's review will determine public access. If results fall short, we'll extend the trial.",
+    "distractors": [
+      "Summing it over",
+      "To add up",
+      "In the sum"
+    ]
   },
   {
     "scene": "Were we to defer the launch, the penalty would be capped. The same cannot be said of the reputational damage if we ship a faulty product. I'm not advocating a delay, but the comparison in the paper strikes me as incomplete.",
@@ -1049,7 +1369,12 @@
     "cue": "proceed · допустим, мы продолжим, без if",
     "why": "Убери if и переставь were перед we. Такой вопрос позволяет проверить гипотезу, не объявляя её своим предложением.",
     "task": "Признай ограничение штрафа, укажи на недостающий риск и задай гипотетический вопрос без рекомендации.",
-    "model": "The penalty is capped, but reputational damage isn't. Were we to proceed, how would we account for that exposure?"
+    "model": "The penalty is capped, but reputational damage isn't. Were we to proceed, how would we account for that exposure?",
+    "distractors": [
+      "Were we proceed",
+      "Had we proceeded",
+      "Would we proceed"
+    ]
   },
   {
     "scene": "Had the warning reached us before the freeze, we could have intervened. Whether that would have prevented the loss is another question. The figures in the report assume it would.",
@@ -1065,7 +1390,12 @@
     "cue": "warn · пассив, условие в прошлом без if",
     "why": "В If we had been warned вспомогательный had можно поставить в начало. Been сохраняет пассив, поскольку предупреждение получаем мы.",
     "task": "Оспорь уверенность отчёта, отделив возможность вмешаться от гарантии избежать потерь.",
-    "model": "Had we been warned earlier, we could have intervened. It does not follow that we would have prevented the loss."
+    "model": "Had we been warned earlier, we could have intervened. It does not follow that we would have prevented the loss.",
+    "distractors": [
+      "Were we warned",
+      "Had we warned",
+      "Should we be warned"
+    ]
   },
   {
     "scene": "We cut training last year to protect the launch budget. We met the date, yet we now depend on two contractors for routine changes. The saving looks rather different once their fees are included.",
@@ -1081,7 +1411,12 @@
     "cue": "be · смешанное условие, полная форма",
     "why": "Had trained меняет прошлое, now требует последствия в настоящем. Would have been отнесло бы и результат к прошлому.",
     "task": "Свяжи прошлое решение с нынешней зависимостью и предложи пересчитать экономию с учётом гонораров.",
-    "model": "Had we trained our staff, we might be less dependent on contractors now. I'd revisit the savings in light of their fees."
+    "model": "Had we trained our staff, we might be less dependent on contractors now. I'd revisit the savings in light of their fees.",
+    "distractors": [
+      "would have been",
+      "will be",
+      "had been"
+    ]
   },
   {
     "scene": "I appreciate how disruptive a second outage must be. Until we have the logs, though, I can't endorse the suggestion that both incidents share a cause. We can arrange temporary access in the meantime.",
@@ -1097,7 +1432,12 @@
     "cue": "must + be · предположение о прошлом",
     "why": "Must have been выражает уверенную догадку о пережитом. Had to be могло бы звучать как необходимость. Не путай сочувствие с признанием причины.",
     "task": "Вырази сочувствие, обозначь пределы известного и предложи временную помощь.",
-    "model": "I appreciate how disruptive this must have been. While we establish whether the incidents are linked, we can offer temporary access."
+    "model": "I appreciate how disruptive this must have been. While we establish whether the incidents are linked, we can offer temporary access.",
+    "distractors": [
+      "must be",
+      "must have being",
+      "must had been"
+    ]
   },
   {
     "scene": "I'm not entirely convinced the pilot tells us much about scale. Participants volunteered and had direct access to engineers, neither of which would be true of a national rollout. The gains themselves are real enough.",
@@ -1113,7 +1453,12 @@
     "cue": "extrapolate · после reservations, с предлогом",
     "why": "Reservations about выражает конкретное сомнение. После about нужен герундий. Уточнение to all users оставляет сами данные в силе.",
     "task": "Признай эффект пилота, объясни два ограничения и предложи более показательный тест.",
-    "model": "The gains are credible, but volunteers had direct engineering support. I'd test a representative group under normal conditions before extrapolating."
+    "model": "The gains are credible, but volunteers had direct engineering support. I'd test a representative group under normal conditions before extrapolating.",
+    "distractors": [
+      "to extrapolate",
+      "for extrapolating",
+      "about extrapolate"
+    ]
   },
   {
     "scene": "We have three credible estimates and no shortage of technical advice. What we lack is someone authorised to accept the residual risk. Commissioning a fourth estimate would merely defer that conversation.",
@@ -1129,7 +1474,12 @@
     "cue": "lack · выдели a clear mandate через What",
     "why": "В What we lack is… первая часть называет пробел, а после is звучит главное. Такой порядок помогает слушателю понять, какого решения ты ждёшь.",
     "task": "Смести акцент с количества оценок на полномочия и попроси назначить ответственного за принятие риска.",
-    "model": "What we need is someone authorised to accept the residual risk. Could the board name that person before commissioning another estimate?"
+    "model": "What we need is someone authorised to accept the residual risk. Could the board name that person before commissioning another estimate?",
+    "distractors": [
+      "What do we lack is",
+      "What we lack it is",
+      "What is lacking us"
+    ]
   },
   {
     "scene": "Both teams were given ten minutes, yet one had the figures a week in advance and the other saw them on the day. Only after the latter has had time to respond should we treat the exchange as conclusive.",
@@ -1145,7 +1495,12 @@
     "cue": "should + draw · укажи we, инверсия",
     "why": "После начального Only after инверсия нужна в главной части. Внутри after остаётся обычное both teams have responded.",
     "task": "Признай равное время выступлений, укажи на разницу подготовки и обусловь вывод правом ответа.",
-    "model": "Both teams had equal airtime, but only one had advance notice. Only after the other has responded should we draw a conclusion."
+    "model": "Both teams had equal airtime, but only one had advance notice. Only after the other has responded should we draw a conclusion.",
+    "distractors": [
+      "we should draw",
+      "we should have drawn",
+      "we draw"
+    ]
   },
   {
     "scene": "The chair may invite observers at her discretion. It is essential, however, that each division be represented by someone empowered to vote. An observer cannot stand in for an absent delegate.",
@@ -1161,7 +1516,12 @@
     "cue": "authorise · формальный пассив, сослагательное наклонение, британское написание",
     "why": "После requires that формальное требование можно выразить базовой формой be для любого лица. Is authorised скорее описывало бы уже имеющееся право.",
     "task": "Разъясни пределы полномочий председателя и сформулируй обязательное условие участия подразделений.",
-    "model": "The chair may invite observers, but it is essential that each division send a voting delegate. Observers cannot substitute for delegates."
+    "model": "The chair may invite observers, but it is essential that each division send a voting delegate. Observers cannot substitute for delegates.",
+    "distractors": [
+      "is authorising",
+      "authorises",
+      "be authorising"
+    ]
   },
   {
     "scene": "Our forecast assumes that anyone who opens the trial will remain active for a year. That's defensible for annual subscribers, perhaps, but trials don't even require a payment method. I'd be wary of calling this a conservative estimate.",
@@ -1177,7 +1537,12 @@
     "cue": "assume · допущение сделано раньше, perfect infinitive",
     "why": "Appear сообщает о нынешней оценке. To have assumed относит само допущение к прошлому и позволяет обсудить ошибку без обвинения.",
     "task": "Назови скрытое допущение, объясни разницу между группами и запроси фактическое удержание.",
-    "model": "We seem to have assumed equal retention despite different commitments. Could we check how many trial users actually stay for a year?"
+    "model": "We seem to have assumed equal retention despite different commitments. Could we check how many trial users actually stay for a year?",
+    "distractors": [
+      "to assume",
+      "to be assuming",
+      "having assumed"
+    ]
   },
   {
     "scene": "The estimate fell by a third following the steering meeting. The scope hasn't changed and no new productivity data have been supplied. I wouldn't infer interference from the timing alone, but the revision merits scrutiny.",
@@ -1193,7 +1558,12 @@
     "cue": "revise + the estimate · пассивный вопрос в прошедшем времени",
     "why": "On what grounds запрашивает обоснование. Пассив позволяет проверить логику пересмотра, не назначая виновного заранее.",
     "task": "Укажи на несоответствие и запроси обоснование без обвинения участников встречи.",
-    "model": "Given that scope and productivity data are unchanged, on what grounds was the estimate revised? The timing alone tells us little about the cause."
+    "model": "Given that scope and productivity data are unchanged, on what grounds was the estimate revised? The timing alone tells us little about the cause.",
+    "distractors": [
+      "the estimate was revised",
+      "did the estimate revise",
+      "has the estimate revised"
+    ]
   },
   {
     "scene": "At current uptake the licence pays for itself within a year, provided renewal rates hold. The apparent margin of safety disappears, however, if the largest customer leaves. That contract is up for review in March.",
@@ -1209,7 +1579,12 @@
     "cue": "provide · союз «при условии, что», два слова",
     "why": "Provided that ограничивает весь вывод условием. Вынеси условие вперёд, если боишься, что слушатель запомнит только обещанную выгоду.",
     "task": "Защити расчёт при текущих условиях, назови уязвимость и предложи проверку до марта.",
-    "model": "Provided renewals hold, the licence pays for itself. Before March, let's model the impact of losing our largest customer."
+    "model": "Provided renewals hold, the licence pays for itself. Before March, let's model the impact of losing our largest customer.",
+    "distractors": [
+      "even though",
+      "unless",
+      "regardless of whether"
+    ]
   },
   {
     "scene": "Much as I value a quick response, I'd hesitate to reward teams solely for closing tickets. Since the target was introduced, closures have doubled and repeat complaints have risen almost as sharply.",
@@ -1225,7 +1600,12 @@
     "cue": "value · начни уступку с Much, подлежащее I",
     "why": "Much as I value по смыслу близко к Although I value. Главный вывод оставь во второй части, чтобы уступка не затмила возражение.",
     "task": "Признай ценность скорости, оспорь единственный показатель и предложи второй без категоричного вывода о причине.",
-    "model": "Much as I value speed, rising repeat complaints suggest closures alone may mislead us. I'd track both measures."
+    "model": "Much as I value speed, rising repeat complaints suggest closures alone may mislead us. I'd track both measures.",
+    "distractors": [
+      "Much I value",
+      "As much I value",
+      "Much as do I value"
+    ]
   },
   {
     "scene": "We'd be happy to explore custom reports in a subsequent phase. Taking them on under the current fee would, in effect, displace the accessibility work we have already committed to. I'd prefer to leave that commitment intact.",
@@ -1241,7 +1621,12 @@
     "cue": "keep · Past Simple для мягкой просьбы",
     "why": "Kept после I'd prefer it if выражает дистанцию и смягчает просьбу о настоящем. For now ограничивает отказ текущим этапом.",
     "task": "Вежливо откажи в расширении текущего объёма, защити прежнее обязательство и оставь вариант на будущее.",
-    "model": "I'd prefer it if we kept the current scope to protect accessibility work. We'd be happy to discuss custom reports in a later phase."
+    "model": "I'd prefer it if we kept the current scope to protect accessibility work. We'd be happy to discuss custom reports in a later phase.",
+    "distractors": [
+      "would keep",
+      "had kept",
+      "have kept"
+    ]
   },
   {
     "scene": "The proposal, which the board broadly welcomed, bundles a reversible interface change with an irreversible data transfer. Endorsement of the former should not be taken as consent to the latter.",
@@ -1257,7 +1642,12 @@
     "cue": "which + cannot + reverse · пассив, добавочное пояснение",
     "why": "Запятые дают дополнительную информацию об уже известном переносе. В такой вставке подходит which. Без запятых определение помогало бы выбрать один перенос из нескольких.",
     "task": "Раздели предложение на две части и поясни, почему одобрение первой не распространяется на вторую.",
-    "model": "We can endorse the interface change separately. The transfer, which cannot be reversed, requires explicit consent of its own."
+    "model": "We can endorse the interface change separately. The transfer, which cannot be reversed, requires explicit consent of its own.",
+    "distractors": [
+      "that cannot be reversed",
+      "which cannot reverse",
+      "which could not have reversed"
+    ]
   },
   {
     "scene": "Having reviewed the regional figures, we favour a pilot in the north. It isn't our strongest market, but its mix of customers more closely resembles the national profile. A better headline result elsewhere might be less informative.",
@@ -1273,7 +1663,12 @@
     "cue": "compare · завершённое действие перед основной рекомендацией, причастный оборот",
     "why": "Сравнивали и рекомендуем мы. После Having compared поставь we, иначе в обороте Having compared the regions, a pilot… сравнивать пришлось бы самому пилоту.",
     "task": "Соедини проведённый анализ с рекомендацией и объясни, почему лучший показатель не главный критерий.",
-    "model": "Having reviewed the figures, we favour the north because its customer mix is more representative, even if results look less impressive."
+    "model": "Having reviewed the figures, we favour the north because its customer mix is more representative, even if results look less impressive.",
+    "distractors": [
+      "Having been compared",
+      "Having to compare",
+      "Being compared with"
+    ]
   },
   {
     "scene": "Ten accounts are thought to have been exposed. We have confirmed unusual activity on three, although that alone doesn't establish that any data were copied. The remaining seven are still under review.",
@@ -1289,7 +1684,12 @@
     "cue": "affect · перфектный пассивный инфинитив",
     "why": "To have been affected позволяет сообщить о прошлом событии через сегодняшнюю оценку. Been нужен, потому что воздействию подверглись сами аккаунты.",
     "task": "Составь осторожную сводку с обеими цифрами и пределом доказанного.",
-    "model": "Ten accounts may have been exposed. We've confirmed unusual activity on three, but there is no confirmation that data were copied."
+    "model": "Ten accounts may have been exposed. We've confirmed unusual activity on three, but there is no confirmation that data were copied.",
+    "distractors": [
+      "to be affecting",
+      "to have affected",
+      "having been affected"
+    ]
   },
   {
     "scene": "We may well have to reopen negotiations if rates stay this high. That said, the break clause carries a fee that could wipe out a year's savings. I'd sound the supplier out before serving notice.",
@@ -1305,7 +1705,12 @@
     "cue": "need · вполне возможно, придётся, усили may",
     "why": "Well усиливает вероятность по сравнению с простым may. В отличие от will need эта формулировка оставляет исход открытым.",
     "task": "Дай осторожный прогноз, назови риск расторжения и предложи обратимый первый шаг.",
-    "model": "We may well need to renegotiate, but the exit fee could erase our savings. I'd sound the supplier out before giving notice."
+    "model": "We may well need to renegotiate, but the exit fee could erase our savings. I'd sound the supplier out before giving notice.",
+    "distractors": [
+      "may as well need",
+      "may need well",
+      "may well have needed"
+    ]
   },
   {
     "scene": "No sooner had the committee endorsed the pilot than finance withdrew the contingency fund. The endorsement stands, although the assumptions on which it rested plainly no longer do.",
@@ -1321,7 +1726,12 @@
     "cue": "secure · we, инверсия и Past Perfect",
     "why": "Поставь had перед we после начального No sooner. Для второго события нужен than. У похожего оборота Hardly употребляется when.",
     "task": "Восстанови последовательность, отдели решение от его оснований и попроси повторную оценку.",
-    "model": "No sooner had we secured approval than the fund was withdrawn. The decision stands, but we should reassess its financial basis."
+    "model": "No sooner had we secured approval than the fund was withdrawn. The decision stands, but we should reassess its financial basis.",
+    "distractors": [
+      "we had secured",
+      "have we secured",
+      "we secured"
+    ]
   },
   {
     "scene": "Not only did the handover slip, but the receiving team was also working from an obsolete checklist. Restoring the original deadline would have addressed just one of those shortcomings.",
@@ -1334,10 +1744,15 @@
     "line": "Not only ___ the deadline, but we also used outdated guidance.",
     "key": "did we miss",
     "also": [],
-    "cue": "miss · we, инверсия в Past Simple",
+    "cue": "miss · мы сорвали срок, используй Past Simple",
     "why": "Did уже несёт прошедшее время, поэтому после we нужен miss. Во второй части порядок обычный и время возвращается к used.",
     "task": "Свяжи оба сбоя через усиление и предложи меру, которую не заменит восстановление срока.",
-    "model": "Not only did we miss the deadline, but we also used an obsolete checklist. We need a version check as well as a revised schedule."
+    "model": "Not only did we miss the deadline, but we also used an obsolete checklist. We need a version check as well as a revised schedule.",
+    "distractors": [
+      "we missed",
+      "had we missed",
+      "we had missed"
+    ]
   },
   {
     "scene": "Average handling time fell after simple enquiries were routed to a bot. What remains unclear is the extent to which the change reflects genuine efficiency rather than a shift in the cases included in the average.",
@@ -1353,7 +1768,12 @@
     "cue": "which · восстанови предлог и относительное местоимение",
     "why": "Оттолкнись от to some extent. При переходе к the extent to which предлог to остаётся перед which. Спор здесь о степени эффекта.",
     "task": "Признай изменение среднего, укажи альтернативное объяснение и предложи сопоставимое сравнение.",
-    "model": "Handling time fell, but the case mix may have changed. I'd compare similar enquiries before attributing the improvement to the bot."
+    "model": "Handling time fell, but the case mix may have changed. I'd compare similar enquiries before attributing the improvement to the bot.",
+    "distractors": [
+      "in which",
+      "for which",
+      "at which"
+    ]
   },
   {
     "scene": "We've arranged for the old platform to remain available in case the migration stalls. Switching back, however, requires a separate decision once new orders have been written to the target system.",
@@ -1369,7 +1789,12 @@
     "cue": "case · на случай, если",
     "why": "Keep a copy in case… означает сделай копию сейчас. If we need a copy, we'll make one откладывает действие до момента необходимости.",
     "task": "Разграничь предварительную меру и решение об откате, назови условие отдельного согласования.",
-    "model": "We'll keep the old platform available in case migration stalls. Once new orders are recorded, switching back will require separate approval."
+    "model": "We'll keep the old platform available in case migration stalls. Once new orders are recorded, switching back will require separate approval.",
+    "distractors": [
+      "unless",
+      "even though",
+      "as long as"
+    ]
   },
   {
     "scene": "Sales calls an account active the moment a contract is signed. Finance waits for the first payment. Until we reconcile those definitions, arguing over whose count is correct strikes me as premature.",
@@ -1385,7 +1810,12 @@
     "cue": "lie + in + how · причина кроется в том, как",
     "why": "Lie в значении «заключаться» даёт lies в третьем лице. После how идёт утверждение we define, даже если ты поднимаешь спорный вопрос.",
     "task": "Нейтрально переформулируй конфликт, сопоставь критерии и предложи общий следующий шаг.",
-    "model": "The discrepancy lies in when we count an account as active. Let's distinguish signatures from first payments before comparing totals."
+    "model": "The discrepancy lies in when we count an account as active. Let's distinguish signatures from first payments before comparing totals.",
+    "distractors": [
+      "lays in how",
+      "lies on how",
+      "lies in what"
+    ]
   },
   {
     "scene": "We could live with a shorter warranty if response times were guaranteed. The supplier, for its part, says a guarantee is feasible only for critical incidents. Neither side has defined critical.",
@@ -1401,7 +1831,12 @@
     "cue": "take · что потребовалось бы, три слова",
     "why": "What would it take запрашивает условия согласия и позволяет другой стороне назвать препятствия. Will you agree ограничивает её ответ выбором да или нет.",
     "task": "Сформулируй обмен уступками и задай вопрос о недостающем критерии.",
-    "model": "We could accept a shorter warranty in return for guaranteed response times on critical incidents. What would it take to agree on a definition of critical?"
+    "model": "We could accept a shorter warranty in return for guaranteed response times on critical incidents. What would it take to agree on a definition of critical?",
+    "distractors": [
+      "it would take",
+      "would take it",
+      "would it have"
+    ]
   },
   {
     "scene": "Under no circumstances should a release proceed without sign-off. In an emergency, the duty director may sign in place of the committee. That provision changes who can authorise a release, not whether authorisation is required.",
@@ -1417,7 +1852,12 @@
     "cue": "bypass · мы ни в коем случае не должны, используй should",
     "why": "Отрицание уже содержится в начале. После него поставь should перед we и избегай второго отрицания, иначе смысл запрета изменится.",
     "task": "Жёстко обозначь границу, сохранив предусмотренный экстренный путь согласования.",
-    "model": "Under no circumstances should we bypass approval. In an emergency the duty director can sign instead of the committee."
+    "model": "Under no circumstances should we bypass approval. In an emergency the duty director can sign instead of the committee.",
+    "distractors": [
+      "we should bypass",
+      "should bypass we",
+      "we should have bypassed"
+    ]
   },
   {
     "scene": "Should the assumptions change materially, we'll reopen the case. A minor fluctuation in demand would hardly qualify, whereas the loss of our distribution partner almost certainly would.",
@@ -1433,7 +1873,12 @@
     "cue": "demand + fall · формальное условие без if с should",
     "why": "Should перед подлежащим заменяет if в осторожном условии о будущем. Здесь это не совет и не прогноз неизбежного падения.",
     "task": "Назови порог пересмотра и противопоставь два примера без утверждения, что события уже произошли.",
-    "model": "Should our assumptions change materially, we'll reassess. A minor dip would hardly qualify, whereas losing our distributor almost certainly would."
+    "model": "Should our assumptions change materially, we'll reassess. A minor dip would hardly qualify, whereas losing our distributor almost certainly would.",
+    "distractors": [
+      "Should demand falls",
+      "Had demand fallen",
+      "Were demand falling"
+    ]
   },
   {
     "scene": "I'm prepared to back the acquisition subject to legal clearance. For the avoidance of doubt, my support does not extend to the proposed financing arrangement, which will need a separate vote.",
@@ -1449,7 +1894,12 @@
     "cue": "subject · при условии получения",
     "why": "После subject to ставь существительное или герундий. Если хочешь назвать действующее лицо и действие, удобнее provided that counsel agrees.",
     "task": "Поддержи сделку при условии согласования, отдельно оговори статус финансирования.",
-    "model": "I'm prepared to back the acquisition subject to legal clearance. The financing arrangement still requires a separate vote."
+    "model": "I'm prepared to back the acquisition subject to legal clearance. The financing arrangement still requires a separate vote.",
+    "distractors": [
+      "subject of",
+      "subject for",
+      "subject on"
+    ]
   },
   {
     "scene": "Both sides want the old system retired. Where we differ is on timing. Operations would keep it through the holiday peak, while finance argues that another quarter of parallel running would exhaust the reserve.",
@@ -1465,7 +1915,12 @@
     "cue": "differ · начни с Where, подлежащее we",
     "why": "Where здесь называет аспект спора. Сначала обозначь общую цель, затем выдели оставшийся вопрос с помощью is on.",
     "task": "Назови общую цель, честно изложи оба ограничения и предложи критерий выбора даты.",
-    "model": "We agree on retirement. Operations needs cover through the peak, while finance has limited reserves. Let's cost the shortest safe overlap."
+    "model": "We agree on retirement. Operations needs cover through the peak, while finance has limited reserves. Let's cost the shortest safe overlap.",
+    "distractors": [
+      "Where do we differ is",
+      "Where we disagree with",
+      "Where we are divided over"
+    ]
   },
   {
     "scene": "I'll have the audit team verify the figures independently. That shouldn't be read as a vote of no confidence in the analysts. The same safeguard applies whenever a forecast underpins a capital request.",
@@ -1481,7 +1936,12 @@
     "cue": "check · поручить аудиторам, используй have и the auditors",
     "why": "Have someone do называет исполнителя и требует check без to. Have the figures checked оставляет исполнителя за кадром. Выбирай по тому, важна ли роль аудиторов.",
     "task": "Делегируй проверку и объясни аналитикам её процедурную причину.",
-    "model": "I'll have the auditors verify the figures. This is a routine safeguard for capital requests and implies no judgement on your work."
+    "model": "I'll have the auditors verify the figures. This is a routine safeguard for capital requests and implies no judgement on your work.",
+    "distractors": [
+      "have the auditors to check",
+      "have checked the auditors",
+      "have the auditors checked"
+    ]
   },
   {
     "scene": "The supplier met the monthly average, yet missed the four-hour response target on every critical incident. The contract, inconveniently, specifies an average without distinguishing severity. Our strongest argument may therefore be commercial rather than contractual.",
@@ -1497,7 +1957,12 @@
     "cue": "meet · после failed",
     "why": "Failed to meet называет невыполненный критерий. Уточни, какой именно, иначе слушатель может принять внутреннюю цель за договорное обязательство.",
     "task": "Изложи обе метрики без обвинения в нарушении и предложи изменить условия обслуживания.",
-    "model": "The vendor met the contractual average but missed our critical response target. I'd negotiate a separate commitment for severe incidents."
+    "model": "The vendor met the contractual average but missed our critical response target. I'd negotiate a separate commitment for severe incidents.",
+    "distractors": [
+      "meeting",
+      "to meeting",
+      "meet"
+    ]
   },
   {
     "scene": "The longer we wait, the more reliable the demand figures become. Unfortunately, the same delay narrows our choice of suppliers. At some point the value of better information will be outweighed by the loss of bargaining power.",
@@ -1513,7 +1978,12 @@
     "cue": "little + leverage · вторая половина парного сравнения",
     "why": "Suppliers считаются поштучно, поэтому fewer. Leverage в значении переговорного влияния неисчисляемо, поэтому less. Повтор the связывает изменения.",
     "task": "Сопоставь выигрыш и потери от ожидания и предложи критерий остановки.",
-    "model": "The longer we wait, the better our data but the fewer our options. We should stop when better information is worth less than the leverage we lose."
+    "model": "The longer we wait, the better our data but the fewer our options. We should stop when better information is worth less than the leverage we lose.",
+    "distractors": [
+      "the fewer leverage",
+      "the lesser leverage",
+      "less the leverage"
+    ]
   },
   {
     "scene": "Before we record this as unanimous, I should point out that two members abstained. Neither voiced an objection, but both asked for their reservations about implementation to appear in the minutes.",
@@ -1529,7 +1999,12 @@
     "cue": "address · нам нужно рассмотреть, используй need",
     "why": "После anything else можно опустить that. Внутри определения остаётся порядок we need, поскольку вопрос уже оформлен в Is there…",
     "task": "Поправь формулировку об единогласии, зафиксируй воздержавшихся и уточни полноту протокола.",
-    "model": "No one voted against, but two members abstained. Have we recorded their concerns about implementation accurately?"
+    "model": "No one voted against, but two members abstained. Have we recorded their concerns about implementation accurately?",
+    "distractors": [
+      "do we need to address",
+      "we need to address it",
+      "we need addressing it"
+    ]
   },
   {
     "scene": "The review identified no shortage of expertise. What delayed the response was that each team believed another had authority to act. Adding headcount without clarifying decision rights would leave that vulnerability intact.",
@@ -1545,6 +2020,11 @@
     "cue": "be + that · введи вывод",
     "why": "После takeaway назови вывод полным предложением через is that. Для решения руководства добавь, кому передать полномочия и в какой момент.",
     "task": "Подготовь вывод для руководства. Назови причину задержки, ограничение найма и конкретное решение.",
-    "model": "The response stalled because authority was unclear. Hiring alone won't fix that. Assign one incident lead with explicit authority to act."
+    "model": "The response stalled because authority was unclear. Hiring alone won't fix that. Assign one incident lead with explicit authority to act.",
+    "distractors": [
+      "is what",
+      "is whether",
+      "being that"
+    ]
   }
 ]
