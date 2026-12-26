@@ -24,6 +24,9 @@ function render() {
     __BREZEL_PREVIEW__&&(location.hash==="#ages"||document.documentElement.dataset.review==="ages")?<AgePreview key="ages"/>:<Brezel/>);
 }
 render();
+if(!__BREZEL_PREVIEW__ && (telegram() || !new URLSearchParams(location.hash.slice(1)).has("tgWebAppData"))){
+  window.dispatchEvent(new Event("brezel-mounted"));
+}
 if(__BREZEL_PREVIEW__)window.addEventListener("hashchange",render);
 requestAnimationFrame(connectTelegram);
 import "./worlds.css";

@@ -1,6 +1,7 @@
 type Insets = {top?:number;bottom?:number;left?:number;right?:number};
 type HostButton = {setText:(text:string)=>void;show:()=>void;hide:()=>void;onClick:(handler:()=>void)=>void;offClick:(handler:()=>void)=>void};
 type Host = {
+  platform?:string;
   initData?:string;
   MainButton?:HostButton;
   BackButton?:Omit<HostButton,"setText">;

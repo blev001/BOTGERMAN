@@ -510,6 +510,27 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, expected, data)
         return data
 
+    async def test_launch_log_is_scoped_and_redacted(self):
+        headers = {"X-Telegram-Init-Data": signed(101), "X-Brezel-Platform": "android",
+                   "X-Brezel-Device": "0123456789abcdef", "X-Brezel-Session": "aaaaaaaaaaaaaaaa",
+                   "X-Brezel-Attempt": "2"}
+        with self.assertLogs("app.miniapp", level="INFO") as records:
+            self.assertEqual((await self.client.get("/api/game", headers=headers)).status, 200)
+            await self.api("/api/game")
+            headers.update({"X-Telegram-Init-Data": "invalid", "X-Brezel-Device": "private-value"})
+            self.assertEqual((await self.client.get("/api/game", headers=headers)).status, 401)
+        self.assertEqual(len(records.output), 4)
+        self.assertIn("platform=android device=0123456789abcdef", records.output[0])
+        self.assertIn("attempt=2 event=response status=200", records.output[1])
+        self.assertIn("user=anonymous platform=android device=unknown", records.output[2])
+        self.assertIn("status=401", records.output[3])
+        for secret in ("user=101 ", "Lena", "auth_date", "private-value", TOKEN):
+            self.assertNotIn(secret, str(records.output))
+        worker = await self.client.get("/launch-worker.js")
+        self.assertEqual(worker.status, 200)
+        self.assertEqual(worker.content_type, "text/javascript")
+        self.assertIn("navigate", await worker.text())
+
     async def test_worlds_separate_progress_and_shop_replay(self):
         from app.worlds import CASES
         path = "/api/game"

@@ -1,0 +1,30 @@
+<script>
+(() => {
+  if ("serviceWorker" in navigator) {
+    try { navigator.serviceWorker.register("/launch-worker.js").catch(() => {}); } catch {}
+  }
+  const key = "brezel.boot.retries";
+  let attempts = 2;
+  try { attempts = Number(sessionStorage.getItem(key) || 0); } catch {}
+  const timer = setTimeout(() => {
+    if (attempts < 2) {
+      try {
+        sessionStorage.setItem(key, String(attempts + 1));
+        location.reload();
+        return;
+      } catch {}
+    }
+    window.stop();
+    const body = document.body || document.documentElement.appendChild(document.createElement("body"));
+    const button = document.createElement("button");
+    button.textContent = "Повторить";
+    button.onclick = () => location.reload();
+    body.replaceChildren("Brezel не загрузился. Проверь связь. ", button);
+  }, 15000);
+  window.addEventListener("brezel-mounted", () => {
+    clearTimeout(timer);
+    try { sessionStorage.removeItem(key); } catch {}
+  }, {once:true});
+})();
+</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>

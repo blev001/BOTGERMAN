@@ -77,11 +77,12 @@ export class ApiError extends Error {
   constructor(message:string,readonly status:number,readonly body:unknown){super(message);}
 }
 
-export async function request<T>(path:string,body?:object|FormData):Promise<T> {
+export async function request<T>(path:string,body?:object|FormData,launch?:{headers:Record<string,string>;signal:AbortSignal}):Promise<T> {
   const form=body instanceof FormData;
   const response=await fetch(path,{
     method:body?"POST":"GET",
-    headers:{"X-Telegram-Init-Data":telegram()?.initData??"",...(!form&&body?{"Content-Type":"application/json"}:{})},
+    signal:launch?.signal,
+    headers:{...launch?.headers,"X-Telegram-Init-Data":telegram()?.initData??"",...(!form&&body?{"Content-Type":"application/json"}:{})},
     body:form?body:body===undefined?undefined:JSON.stringify(body),
   });
   const output=await response.json().catch(()=>null);
@@ -89,6 +90,33 @@ export async function request<T>(path:string,body?:object|FormData):Promise<T> {
     throw new ApiError(output?.error||(response.status>=500?"Brezel временно недоступен. Попробуй ещё раз через минуту.":"Не удалось загрузить данные."),response.status,output);
   }
   return output;
+}
+
+function randomId(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(8)),byte=>byte.toString(16).padStart(2,"0")).join("");
+}
+
+async function loadGame(){
+  const session=randomId();
+  let device="";
+  try {
+    device=localStorage.getItem("brezel.device")||randomId();
+    localStorage.setItem("brezel.device",device);
+  } catch {}
+  for(let attempt=1;attempt<=3;attempt++){
+    const controller=new AbortController();
+    const timer=window.setTimeout(()=>controller.abort(),8000);
+    try {
+      return await request<Snapshot>("/api/game",undefined,{signal:controller.signal,headers:{
+        "X-Brezel-Session":session,"X-Brezel-Device":device,"X-Brezel-Attempt":String(attempt),
+        "X-Brezel-Platform":telegram()?.platform||"other",
+      }});
+    } catch(error) {
+      if(error instanceof ApiError && error.status<500 && ![200,408].includes(error.status))throw error;
+    } finally {window.clearTimeout(timer);}
+    if(attempt<3)await new Promise(resolve=>setTimeout(resolve,attempt*750));
+  }
+  throw new Error("Не удалось подключиться к Brezel. Проверь интернет и попробуй ещё раз.");
 }
 
 function demoInitial():Snapshot {
@@ -367,7 +395,7 @@ export function useGame() {
         demoRewards(next);
         return replace(next);
       }
-      try {setError("");return replace(await request<Snapshot>("/api/game"));}
+      try {setError("");return replace(current.current?await request<Snapshot>("/api/game"):await loadGame());}
       catch(problem){setError((problem as Error).message);return null;}
     };
     const update=queue.current.then(sync);
@@ -377,9 +405,11 @@ export function useGame() {
   useEffect(()=>{
     void refresh();
     const sync=()=>{if(!document.hidden)void refresh();};
+    const reconnect=()=>{if(!current.current)sync();};
+    window.addEventListener("online",reconnect);
     document.addEventListener("visibilitychange",sync);
     const timer=setInterval(sync,60_000);
-    return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",sync);};
+    return()=>{window.removeEventListener("online",reconnect);clearInterval(timer);document.removeEventListener("visibilitychange",sync);};
   },[live,refresh]);
   const apply=useCallback((operation:Operation)=>{
     const perform=async()=>{

@@ -208,9 +208,12 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     speech_slots = asyncio.Semaphore(3)
     html = index.read_text(encoding="utf-8") if index is not None else None
     if html is not None:
-        html = html.replace(
-            "</head>", '<script src="https://telegram.org/js/telegram-web-app.js"></script></head>', 1,
-        )
+        launch = Path(__file__).with_name("launch.html").read_text(encoding="utf-8")
+        html = html.replace("</title>", "</title>" + launch, 1)
+
+    async def launch_worker(_: web.Request) -> web.Response:
+        return web.FileResponse(Path(__file__).with_name("launch-worker.js"),
+                                headers={"Cache-Control": "no-cache", "Content-Type": "text/javascript"})
 
     async def storage(app: web.Application):
         await database.connect()
@@ -863,6 +866,39 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
         return web.Response(body=audio, content_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
     @web.middleware
+    async def launch_log(request: web.Request, handler):
+        session = request.headers.get("X-Brezel-Session", "")
+        if (request.method != "GET" or request.path != "/api/game"
+                or not re.fullmatch(r"[a-f0-9]{16}", session)):
+            return await handler(request)
+        user, rejection = authorized(request)
+        identity = "anonymous"
+        if user and rejection is None:
+            identity = hmac.new(settings.bot_token.encode(), f"launch:{user['id']}".encode(),
+                                hashlib.sha256).hexdigest()[:16]
+        platform = request.headers.get("X-Brezel-Platform", "")
+        if platform not in {"android", "android_x", "ios", "macos", "tdesktop", "web", "weba", "webk", "unigram"}:
+            platform = "other"
+        device = request.headers.get("X-Brezel-Device", "")
+        attempt = request.headers.get("X-Brezel-Attempt", "")
+        context = (identity, platform, device if re.fullmatch(r"[a-f0-9]{16}", device) else "unknown",
+                   session, attempt if attempt in ("1", "2", "3") else "?")
+        fields = "brezel_launch user=%s platform=%s device=%s session=%s attempt=%s"
+        started = time.monotonic()
+        log.info(fields + " event=start", *context)
+        status = 500
+        try:
+            response = await handler(request)
+            status = response.status
+            return response
+        except asyncio.CancelledError:
+            status = 499
+            raise
+        finally:
+            log.info(fields + " event=response status=%d ms=%d", *context, status,
+                     int((time.monotonic() - started) * 1000))
+
+    @web.middleware
     async def response_headers(request: web.Request, handler):
         response = await handler(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -870,9 +906,10 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
 
-    app = web.Application(client_max_size=24 * 1024, middlewares=[response_headers])
+    app = web.Application(client_max_size=24 * 1024, middlewares=[response_headers, launch_log])
     app.cleanup_ctx.append(storage)
     app.router.add_get("/", home)
+    app.router.add_get("/launch-worker.js", launch_worker)
     app.router.add_get("/healthz", health)
     app.router.add_post("/api/speech", speech)
     app.router.add_get("/api/horse-talk/{scene}", horse_talk, allow_head=False)
