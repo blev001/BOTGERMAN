@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,7 +33,11 @@ if (offline) {
   await writeFile(join(dist, "brezel-rewards-preview.html"), preview.replace('<html lang="ru">', '<html lang="ru" data-review="new-rewards">'));
 } else {
   const outputs = Object.keys(result.metafile.outputs);
+  for (const file of outputs.filter(name => /\.(js|css)$/.test(name))) {
+    const path = join(root, file);
+    await writeFile(path + ".gz", gzipSync(await readFile(path), {level:9}));
+  }
   const script = basename(outputs.find(file => result.metafile.outputs[file].entryPoint==="src/entry.tsx"));
   const styles = basename(outputs.find(file => file.endsWith(".css")));
-  await writeFile(join(dist, "index.html"), head + `<link rel="stylesheet" href="/assets/${styles}"></head><body><div id="root"></div><script type="module" src="/assets/${script}" defer></script></body></html>`);
+  await writeFile(join(dist, "index.html"), head + `<link rel="stylesheet" href="/assets/${styles}"></head><body><div id="root"><p role="status" style="text-align:center;margin-top:35vh;font:18px system-ui">Открываем Brezel…</p></div><script type="module" src="/assets/${script}" defer></script></body></html>`);
 }

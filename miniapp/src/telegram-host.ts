@@ -10,12 +10,42 @@ type Host = {
   ready?:()=>void;expand?:()=>void;onEvent?:(event:string,handler:()=>void)=>void;
   viewportStableHeight?:number;safeAreaInset?:Insets;contentSafeAreaInset?:Insets;colorScheme?:"light"|"dark";
 };
-export function telegram() {
-  return (window as Window & {Telegram?:{WebApp?:Host}}).Telegram?.WebApp;
+const runtime=window as Window & {
+  Telegram?:{WebApp?:Host};
+  TelegramWebviewProxy?:{postEvent:(name:string,data:string)=>void};
+};
+
+// Keep the original signed string intact. Only the server validates the user.
+function launchHost():Host|undefined {
+  if(location.protocol==="file:")return;
+  const params=new URLSearchParams(location.hash.slice(1));
+  const initData=params.get("tgWebAppData");
+  if(!initData)return;
+  function post(eventType:string){
+    try {
+      if(runtime.TelegramWebviewProxy)runtime.TelegramWebviewProxy.postEvent(eventType,"{}");
+      else if(window.parent!==window)window.parent.postMessage(
+        JSON.stringify({eventType,eventData:{}}),"https://web.telegram.org");
+    } catch {}
+  }
+  return {initData,platform:params.get("tgWebAppPlatform")||"other",
+    ready:()=>post("web_app_ready"),expand:()=>post("web_app_expand")};
 }
+const launch=launchHost();
+export function telegram() {
+  const sdk=runtime.Telegram?.WebApp;
+  return sdk?.initData?sdk:launch??sdk;
+}
+export function onTelegramReady(refresh:()=>void){
+  if(!runtime.Telegram?.WebApp){
+    document.getElementById("telegram-sdk")?.addEventListener("load",refresh,{once:true});
+  }
+}
+let connected:Host|undefined;
 export function connectTelegram() {
   const app=telegram();
-  if(!app)return;
+  if(!app||app===connected)return;
+  connected=app;
   const styles=document.documentElement.style;
   function update() {
     if(!app)return;

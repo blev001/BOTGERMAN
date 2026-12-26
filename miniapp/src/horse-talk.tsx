@@ -1,3 +1,4 @@
+import {telegram} from "./telegram-host";
 import {useEffect,useRef,useState} from "react";
 import {speakGerman} from "./retro-audio";
 import {VoiceMessage} from "./voice-message";
@@ -21,8 +22,7 @@ const scenes:Record<SceneId,{title:string;goal:string;opening:Line;steps:Line[]}
 const blank=(scene:SceneId):Dialogue=>({revision:0,turns:[],opening:scenes[scene].opening});
 
 function initData(){
-  const runtime=window as Window & {Telegram?:{WebApp?:{initData?:string}}};
-  return window.location.protocol!=="file:"?runtime.Telegram?.WebApp?.initData??"":"";
+  return window.location.protocol!=="file:"?telegram()?.initData??"":"";
 }
 
 async function exchange(scene:SceneId,body?:{revision:number;text?:string;reset?:boolean;audio?:Blob},signal?:AbortSignal):Promise<Dialogue>{

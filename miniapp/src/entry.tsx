@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import Brezel from "./Brezel";
 import {AgePreview} from "./age-preview";
-import {connectTelegram,telegram} from "./telegram-host";
+import {connectTelegram,onTelegramReady,telegram} from "./telegram-host";
 import "./visual.css";
 import "./phone.css";
 import "./polish.css";
@@ -24,8 +24,9 @@ function render() {
     __BREZEL_PREVIEW__&&(location.hash==="#ages"||document.documentElement.dataset.review==="ages")?<AgePreview key="ages"/>:<Brezel/>);
 }
 render();
-if(!__BREZEL_PREVIEW__ && (telegram() || !new URLSearchParams(location.hash.slice(1)).has("tgWebAppData"))){
+if(!__BREZEL_PREVIEW__){
   window.dispatchEvent(new Event("brezel-mounted"));
+  onTelegramReady(()=>{render();connectTelegram();});
 }
 if(__BREZEL_PREVIEW__)window.addEventListener("hashchange",render);
 requestAnimationFrame(connectTelegram);
