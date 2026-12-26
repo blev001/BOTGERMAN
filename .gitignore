@@ -11,3 +11,5 @@ miniapp/node_modules/
 miniapp/dist/
 
 .codex-attachments/
+
+/deploy/backup/.layero/

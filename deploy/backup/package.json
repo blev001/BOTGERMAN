@@ -1,0 +1,6 @@
+{
+  "name": "brezel-backup",
+  "private": true,
+  "scripts": { "start": "node server.mjs" },
+  "engines": { "node": ">=20" }
+}
