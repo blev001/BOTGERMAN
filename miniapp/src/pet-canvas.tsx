@@ -23,6 +23,23 @@ export function PetCanvas(props:MotionProps){
     let disposed=false,visible=false,raf=0,previous=-Infinity,previousPose="";
     const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;});
     observer.observe(target);
+    function resize(){
+      const rect=target.getBoundingClientRect();
+      const css=Math.max(rect.width,rect.height);
+      if(css<=0)return;
+      const dpr=Math.max(1,window.devicePixelRatio||1);
+      const next=Math.min(768,Math.max(256,Math.round(css*dpr/32)*32));
+      if(target.width!==next||target.height!==next){
+        target.width=next;
+        target.height=next;
+        previous=-Infinity;
+        previousPose="";
+      }
+    }
+    resize();
+    const resizeObserver=new ResizeObserver(resize);
+    resizeObserver.observe(target);
+    window.addEventListener("resize",resize);
     function fail(error:unknown){
       if(disposed)return;
       console.warn("Brezel 3D",error);
@@ -53,7 +70,7 @@ export function PetCanvas(props:MotionProps){
       model=createPet(index,collection[index],growth,skin,paintBlanket);
       raf=requestAnimationFrame(render);
     }).catch(fail);
-    return ()=>{disposed=true;observer.disconnect();cancelAnimationFrame(raf);model?.dispose();};
+    return ()=>{disposed=true;observer.disconnect();resizeObserver.disconnect();window.removeEventListener("resize",resize);cancelAnimationFrame(raf);model?.dispose();};
   },[index,growth,skin,frameInterval]);
   return <canvas className="animated-foal" data-stage={growth} data-art="3d" ref={canvas} width={320} height={320} aria-hidden="true"/>;
 }

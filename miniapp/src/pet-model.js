@@ -701,9 +701,11 @@ function frame(ctx,dt,action,sleepingTouch,snack,yaw=0){
       row(joint.clone().lerp(ankle,.6),.11-.033*mature,.103-.024*mature),row(ankle,.102,.094),
       row(ankle.clone().add(new T.Vector3(0,-.055,0)),0,0)])
   }
+  const pixelWidth=ctx.canvas.width,pixelHeight=ctx.canvas.height
+  if(renderer.domElement.width!==pixelWidth||renderer.domElement.height!==pixelHeight)renderer.setSize(pixelWidth,pixelHeight,false)
   renderer.render(scene,camera)
-  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
-  ctx.drawImage(renderer.domElement,0,0,ctx.canvas.width,ctx.canvas.height)
+  ctx.clearRect(0,0,pixelWidth,pixelHeight)
+  ctx.drawImage(renderer.domElement,0,0,pixelWidth,pixelHeight)
 }
 function dispose(){
   const resources=new Set()
@@ -805,6 +807,7 @@ export function propView(name){
   }else{
     for(let i=0;i<3;i++)orb(0x763715,.06*i,-.69+.45*i,0,1-i*.22,.44,.78-i*.18)
   }
+  renderer.setSize(320,320,false)
   renderer.render(scene,camera)
   const icon=renderer.domElement.toDataURL()
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})

@@ -100,20 +100,27 @@ export function drawMesh(ctx:CanvasRenderingContext2D,mesh:Mesh,points:readonly 
     const bottom=Math.min(height-1,Math.floor(Math.max(ay,ay+by,ay+cy)));
     const start=Math.max(0,Math.ceil(Math.min(ax,ax+bx,ax+cx)));
     const end=Math.min(width-1,Math.floor(Math.max(ax,ax+bx,ax+cx)));
+    if(top>bottom||start>end)continue;
+    const inv=1/determinant;
+    const dux=cy*inv,duy=-cx*inv,dvx=-by*inv,dvy=bx*inv;
+    const rx=right.x-base.x,ry=right.y-base.y,lx=left.x-base.x,ly=left.y-base.y;
+    const dsx=dux*rx+dvx*lx,dsy=dux*ry+dvx*ly,dwx=-dux-dvx;
     for(let y=top;y<=bottom;y++){
-      for(let x=start;x<=end;x++){
-        const u=((x-ax)*cy-(y-ay)*cx)/determinant;
-        const v=((y-ay)*bx-(x-ax)*by)/determinant;
-        if(u<-.00001||v<-.00001||u+v>1.00001)continue;
-        const sourceX=base.x+u*(right.x-base.x)+v*(left.x-base.x);
-        const sourceY=base.y+u*(right.y-base.y)+v*(left.y-base.y);
-        const sx=Math.round(sourceX),sy=Math.round(sourceY);
+      let u=((start-ax)*cy-(y-ay)*cx)*inv;
+      let v=((y-ay)*bx-(start-ax)*by)*inv;
+      let w=1-u-v;
+      let sourceX=base.x+u*rx+v*lx,sourceY=base.y+u*ry+v*ly;
+      let dest=(y*width+start)*4;
+      for(let x=start;x<=end;x++,u+=dux,v+=dvx,w+=dwx,sourceX+=dsx,sourceY+=dsy,dest+=4){
+        if(u<-.00001||v<-.00001||w<-.00001)continue;
+        const sx=(sourceX+.5)|0,sy=(sourceY+.5)|0;
         if(sx<0||sy<0||sx>=sprite.width||sy>=sprite.height)continue;
-        const tx=Math.min(source.width-1,Math.floor((sourceX+.5)*detailX));
-        const ty=Math.min(source.height-1,Math.floor((sourceY+.5)*detailY));
-        const src=(ty*source.width+tx)*4,dest=(y*width+x)*4;
-        const color=(sy*sprite.width+sx)*4;
+        let tx=((sourceX+.5)*detailX)|0,ty=((sourceY+.5)*detailY)|0;
+        if(tx>=source.width)tx=source.width-1;
+        if(ty>=source.height)ty=source.height-1;
+        const src=(ty*source.width+tx)*4;
         if(!texture[src+3])continue;
+        const color=(sy*sprite.width+sx)*4;
         const amount=decoration[color+3]/255;
         target[dest]=texture[src]*(1-amount)+decoration[color]*amount;
         target[dest+1]=texture[src+1]*(1-amount)+decoration[color+1]*amount;
