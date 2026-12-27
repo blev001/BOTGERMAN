@@ -6,7 +6,7 @@ from pathlib import Path
 from uuid import UUID
 
 from app.level_exam import credit_daily, english_answer, level_exam, log_study, yard_task
-from app.miniapp_game import GameError, apply_game, credit_activity, credit_food, credit_coins, grant_billionaire, new_game
+from app.miniapp_game import GROWTH_THRESHOLDS, GameError, apply_game, credit_activity, credit_food, credit_coins, grant_billionaire, new_game
 
 CAT = json.loads(Path(__file__).with_name("worlds.json").read_text())
 COURSE = json.loads(Path(__file__).with_name("english.json").read_text())
@@ -40,7 +40,7 @@ def previous_earnings(game):
                 levels = ("A1","A2","B1") if target is game else ("B1","B2","C1")
                 bonuses += CAT["finals"]["bonuses"][levels.index(level)]
         if target.get("chestDate"):
-            bonuses += CAT["finals"]["daily"]
+            bonuses += target.get("chestReward") or CAT["finals"]["daily"]
     spent += max(0, money["seq"]-count) * min(FOOD.values())
     confirmed = bonuses + money["earned"] + 20 * sum(k.startswith("first:") for k in money["credits"])
     return max(confirmed, money["coins"] + spent)
@@ -182,8 +182,11 @@ def learn(game, sea, body, day):
     key = f"en:{index}"
     if mode == "exam":
         key = "test:"+str(index)
-    if credit_activity(sea, "lesson" if mode == "lesson" else "review", key, day):
-        stats[mode] = stats.get(mode, 0) + 1
+    stats[mode] = stats.get(mode, 0) + 1
+    kind = "lesson" if mode == "lesson" else "review"
+    if mode == "exam" and sea["growth"].get(str(sea["active"]), 0) >= GROWTH_THRESHOLDS[-1]:
+        kind = "exam"
+    if credit_activity(sea, kind, key, day):
         credit_food(sea, "lesson", day)
     pay(game, day, key, first=first)
     refresh_ocean(sea)
@@ -216,8 +219,9 @@ def spin_ocean(sea, body):
 
 
 def daily_reward(game, day, *, land=False):
-    target = game["ocean"] if not land and game.get("world") == "ocean" else game
-    return credit_daily(target, game, day, CAT["finals"]["daily"])
+    world = "land" if land or game.get("world") != "ocean" else "ocean"
+    target = game["ocean"] if world == "ocean" else game
+    return credit_daily(target, game, day, world=world)
 
 
 def worlds(game, progress, body, now, zone):

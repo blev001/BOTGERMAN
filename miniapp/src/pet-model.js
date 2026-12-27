@@ -32,6 +32,7 @@ export function createPet(index,entry,age,skin,paintBlanket){
 const renderer=rendererForPets()
 const kind=['ice-pony','spotted-pony','curly','zebra','camargue','jutland','akhal','sorraia','shire','unicorn'][index-67]??entry.special
 const is=(...ids)=>ids.includes(kind)
+const balloon=is('balloon-horse')
 const cat=is('wendy','casper'), thick=is('elephant','dinosaur','rhinoceros')
 const voxel=is('voxel-horse'),bones=is('skeleton'),antlers=is('moose','deer')
 const adult=Math.max(0,(age-1)/5),baby=age===0
@@ -43,8 +44,8 @@ const fullMane=is("billionaire")||[67,69,72,75,76,0,5,10,11,20,21,25,28,29,41,44
 const sport=[1,3,4,7,8,26,59].includes(index)
 const arch=is("billionaire")||[0,6,9,10,11,27,56].includes(index)
 const mature=equine?[0,.09,.29,.51,.73,.92,1][age]:0
-const [coat,mane]=(is("billionaire")?"17223c f3bb55":colours[index]??[worlds.land[index-67].color,worlds.land[index-67].accent].map(c=>c.slice(1)).join(' ')).split(' ').map(value=>parseInt(value,16))
-const ivory=0xffefcf,white=ivory,dark=0x301724,hoof=is('circus-horse','billionaire')?0xf9aa19:bones?ivory:0x664642
+const [coat,mane]=(is("billionaire")?"17223c f3bb55":balloon?"ff9abb 5fc7f4":colours[index]??[worlds.land[index-67].color,worlds.land[index-67].accent].map(c=>c.slice(1)).join(' ')).split(' ').map(value=>parseInt(value,16))
+const ivory=0xffefcf,white=ivory,dark=0x301724,hoof=balloon?0xe36590:is('circus-horse','billionaire')?0xf9aa19:bones?ivory:0x664642
 const sock=entry.mark==='socks'||[2,5,13,23,31,42,58,65].includes(index)
 const blaze=entry.mark==='blaze'||[2,5,13,31,57].includes(index)
 const length=(cat?.61:thick?.83:pony?.87:1)*(equine?[.82,.93,1.08,1.16,1.19,1.21,1.225][age]*(lightBreed?1.06:index===21?.91:1):baby?.82:1+adult*.18)
@@ -97,9 +98,15 @@ function coatFinish(shader){
     #include <opaque_fragment>
   `)
 }
+const balloonColors=new Set([coat,mane,hoof,0xffc3d5,0xfff2d0,0xff85ad,0xffccd9,0x4fb8e6,0xe8b6a0])
 function mesh(p,geo,color,...v){
-  if(!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:color===dark?.21:.73,side:T.DoubleSide}))
-  if(color===coat || color===0xffce96)materials.get(color).onBeforeCompile=coatFinish
+  if(!materials.has(color)){
+    const glossy=balloon&&balloonColors.has(color)
+    materials.set(color,glossy
+      ?new T.MeshPhysicalMaterial({color,roughness:.2,metalness:0,clearcoat:1,clearcoatRoughness:.14,side:T.DoubleSide})
+      :new T.MeshStandardMaterial({color,roughness:color===dark?.21:.73,side:T.DoubleSide}))
+  }
+  if(!balloon&&(color===coat || color===0xffce96))materials.get(color).onBeforeCompile=coatFinish
   return add(p,new T.Mesh(geo,materials.get(color)),...v)
 }
 function oval(p,c,x,y,z,a,b,d,tilt=0){
@@ -187,21 +194,23 @@ throat.visible=!bones&&!cat&&!voxel
 const head=group(neck,cat?.275:.31,reach)
 const face=baby?1.13:1-adult*(cat?.11:.26)
 if(equine){
-  head.scale.set(1.17-.105*mature+(lightBreed?-.05:0),1.26-.485*mature,1.22-.48*mature)
+  if(balloon){
+    head.scale.set(1.16-.055*mature,1.24-.37*mature,1.2-.36*mature)
+  }else head.scale.set(1.17-.105*mature+(lightBreed?-.05:0),1.26-.485*mature,1.22-.48*mature)
 }else head.scale.set(1.09*face*(1+adult*.19),1.14*face,1.115*face)
 if(cat)oval(head,coat,0,0,0,.485,.47,.473)
 else if(voxel)oval(head,coat,.032,0,0,.422,.406,.39)
 else loft(head,coat,[[-.466,.02,0,0,0],[-.405,.03,0,.267,.265],[-.24,.02,0,.438,.392],[0,0,0,.47,.439],[.206,-.024,0,.423,.406],[.363,-.081,0,.336,.326],[.483,-.156,0,.235,.251],[.584,-.218,0,.136,.174],[.64,-.23,0,0,0]],'x')
 if(blaze&&!voxel)loft(head,white,[[.13,.418,0,0,0],[.236,.368,0,.03,.098],[.35,.265,0,.034,.067],[.443,.132,0,.034,.05],[.513,.025,0,.038,.058],[.575,-.07,0,.024,.083],[.59,-.116,0,0,0]],'x')
 if(!cat&&!voxel){
-oval(head,thick?coat:antlers?0x53382e:is("zebra","donkey","mule","przewalski")?0x574039:index===2?0xffc28e:new T.Color(coat).lerp(new T.Color(0xf4be89),.34).getHex(),.525,-.211,0,.189,.177,.239)
+oval(head,balloon?0xffc3d5:thick?coat:antlers?0x53382e:is("zebra","donkey","mule","przewalski")?0x574039:index===2?0xffc28e:new T.Color(coat).lerp(new T.Color(0xf4be89),.34).getHex(),.525,-.211,0,.189,.177,.239)
 const smile=Array.from({length:25},(_,i)=>{
   const a=(i-12)*.093
   const y=-.306+.083*(1-cos(a))
   const radius=Math.sqrt(1-((y+.211)/.177)**2)
   return [.525+.189*radius*cos(a),y,.239*radius*sin(a)]
 })
-stroke(head,0x793c2c,smile,.009)
+stroke(head,balloon?0xb84b73:0x793c2c,smile,.009)
 }
 const eyes=[],ears=[]
 function stroke(p,c,points,r){
@@ -214,32 +223,40 @@ for(const side of [-1,1]){
   loft(ear,coat,[[0,-.04,0,0,0],[0,.078,0,.102,.127],[.012,.202,0,.093,.109],[.036,.327,0,.047,.051],[.05,.374,0,0,0]])
   const inner=group(ear,.066,.015,.037*side)
   inner.rotation.y=-.44*side
-  loft(inner,0x8e4228,[[0,.01,0,0,0],[.017,.11,0,.032,.085],[.019,.2,0,.026,.067],[.004,.305,0,0,0]])
+  loft(inner,balloon?0xffccd9:0x8e4228,[[0,.01,0,0,0],[.017,.11,0,.032,.085],[.019,.2,0,.026,.067],[.004,.305,0,0,0]])
   const eye=group(head,cat?.393:.244,.017,side*(cat?.221:.37))
   ear.scale.y=is('donkey','mule')?1.72:cat?.77:thick?.61:1
   ear.scale.z=cat?1.36:1
   if(index===27||kind==='marwari')ear.rotation.y=side*1.35
   eye.rotation.y=side*(cat?1.13:.525)
-  eye.scale.set(equine?1-.59*mature:1-.24*adult,1,.63-.21*mature)
+  eye.scale.set(balloon?1.18-.16*mature:equine?1-.59*mature:1-.24*adult,1,balloon?.74-.12*mature:.63-.21*mature)
   eyes.push(eye)
-  oval(eye,0x421a21,0,.012,0,.163,.184,.076)
-  oval(eye,0xfff6e8,.003,-.009,.021*side,.152,.169,.073)
-  oval(eye,cat?0x428848:0x663121,.027,.001,.067*side,.125,.15,.062)
-  oval(eye,cat?0x98d572:0xbb6730,.028,-.057,.082*side,.11,.092,.057)
-  oval(eye,dark,.026,.025,.089*side,.108,.122,.069)
-  oval(eye,0xffffff,-.014,.087,.151*side,.037,.039,.016)
-  oval(eye,0xffecd4,.086,-.043,.149*side,.016,.017,.008)
+  if(balloon){
+    oval(eye,0x3d1916,0,.012,0,.166,.188,.078)
+    oval(eye,0x7a3d25,.012,-.02,.055*side,.14,.16,.071)
+    oval(eye,0x24100d,.028,.025,.09*side,.112,.136,.068)
+    oval(eye,0xffffff,-.025,.088,.153*side,.044,.047,.018)
+    oval(eye,0xffe9dc,.08,-.05,.145*side,.02,.022,.01)
+  }else{
+    oval(eye,0x421a21,0,.012,0,.163,.184,.076)
+    oval(eye,0xfff6e8,.003,-.009,.021*side,.152,.169,.073)
+    oval(eye,cat?0x428848:0x663121,.027,.001,.067*side,.125,.15,.062)
+    oval(eye,cat?0x98d572:0xbb6730,.028,-.057,.082*side,.11,.092,.057)
+    oval(eye,dark,.026,.025,.089*side,.108,.122,.069)
+    oval(eye,0xffffff,-.014,.087,.151*side,.037,.039,.016)
+    oval(eye,0xffecd4,.086,-.043,.149*side,.016,.017,.008)
+  }
   for(let i=0;i<3;i++){
     const y=.023+.046*i
-    stroke(eye,0x36141c,[[-.118,y,.03*side],[-.167+i*.017,y+.005,.022*side],[-.198+i*.015,y+.035,.008*side]],.009)
+    stroke(eye,balloon?0x3d1916:0x36141c,[[-.118,y,.03*side],[-.167+i*.017,y+.005,.022*side],[-.198+i*.015,y+.035,.008*side]],.009)
   }
-  stroke(head,0x92401d,[[.093,.218,.38*side],[.168,.278,.325*side],[.24,.277,.268*side]],.022)
+  stroke(head,balloon?0xc45b80:0x92401d,[[.093,.218,.38*side],[.168,.278,.325*side],[.24,.277,.268*side]],.022)
   if(!cat&&!voxel){
-  const cheek=oval(head,0xff9865,.113,-.176,.372*side,.142,.095,.051,.08)
-  cheek.scale.multiplyScalar(1-.88*mature)
+  const cheek=oval(head,balloon?0xff7aa2:0xff9865,.113,-.176,.372*side,.142,.095,.051,.08)
+  cheek.scale.multiplyScalar(balloon?.8-.18*mature:1-.88*mature)
   cheek.rotation.y=.31*side
   cheek.rotation.x=.39*side
-  const nostril=oval(head,0x622925,.661,-.144,side*.137,.028,.022,.012,-.68)
+  const nostril=oval(head,balloon?0xd86188:0x622925,.661,-.144,side*.137,.028,.022,.012,-.68)
   nostril.rotation.y=.79*side
   }
 }
@@ -272,7 +289,7 @@ function curl(parent,points,widths,tint,flat=.78){
 }
 const hairMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide})
 const shades=index===2?[0xffd69a,0xffedc4,0xffcc89,0xffe6b6]:[.86,1.23,.71,1].map(f=>new T.Color(mane).multiplyScalar(f).getHex())
-const naturalHair=!(cat||thick||antlers||bones||voxel||is('hairless','dragon','camel'))
+const naturalHair=!(cat||thick||antlers||bones||voxel||balloon||is('hairless','dragon','camel'))
 const cropped=[19,33,35,36,39,40,55].includes(index)
 if(naturalHair&&!cropped){
 // The crown follows the head. Overlapping neck locks keep the roots covered on turns.
@@ -314,6 +331,65 @@ for(let i=-2;i<=2;i++){
 curl(head,[[.243,.401,.03],[.216,.41,.186],[.116,.38,.301],[-.009,.324,.361],[-.081,.341,.373]],[0,.078,.073,.038,0],0xffeac3)
 }
 const tail=group(body,-.69,1.56)
+if(balloon){
+  const twist=0xff85ad,blueDark=0x4fb8e6,neckH=reach/.858,mScale=.86+.14*age/6
+  // Sky-blue twisted balloon mane along the neck and a puffy forelock.
+  const maneRows=[
+    [-.35,.30,-.02,.12,.14,.155,-.18],
+    [-.37,.44, .03,.155,.175,.19,-.12],
+    [-.36,.57,-.03,.17,.19,.205,-.06],
+    [-.32,.70, .03,.17,.19,.20, .02],
+    [-.25,.82,-.02,.16,.185,.195, .10],
+    [-.16,.92, .02,.145,.17,.18, .17],
+    [-.05,1.00,-.01,.12,.15,.16, .24],
+  ]
+  maneRows.forEach(([x,f,z,a,b,d,tilt],i)=>{
+    oval(neck,mane,x,reach*f,z,a*mScale,b*mScale,d*mScale,tilt)
+    if(i%2===0&&i<maneRows.length-1){
+      const next=maneRows[i+1]
+      oval(neck,blueDark,(x+next[0])/2,reach*(f+next[1])/2,(z+next[2])/2,.048,.055,.06,tilt)
+    }
+  })
+  for(let i=0;i<4;i++){
+    const z=-.21+.14*i,center=Math.abs(i-1.5)
+    oval(head,mane,.105-.025*center,.405-.025*center,z,.155-.015*center,.118,.122,i%2?.14:-.08)
+  }
+  oval(head,blueDark,.215,.35,0,.094,.078,.115,-.12)
+  // Pinched twist collar where the neck meets the body and above each hoof.
+  const collar=mesh(neck,new T.TorusGeometry(.405,.038,12,40),twist,.006,.035*neckH,0)
+  collar.rotation.x=PI/2
+  collar.scale.set(1,.84,1)
+  // Small tied balloon knot on the muzzle.
+  oval(head,twist,.697,-.163,.036,.04,.047,.04)
+  oval(head,twist,.697,-.163,-.036,.04,.047,.04)
+  oval(head,0xffccd9,.737,-.163,0,.03,.038,.038)
+  // Twisted sky-blue balloon tail loop cluster.
+  const balloonTail=group(tail)
+  balloonTail.scale.setScalar([.68,.77,.86,.94,1,1.04,1.08][age])
+  const tailSegs=[
+    [ .00, .00,0,.12,.125,.13, 0],
+    [-.14, .10,0,.18,.19,.17, .5],
+    [-.32, .19,.02,.19,.21,.18,-.1],
+    [-.52, .08,.03,.19,.215,.18,-.55],
+    [-.57,-.15,.02,.185,.21,.175,-1.0],
+    [-.46,-.36,0,.18,.20,.17,-.5],
+    [-.29,-.31,0,.15,.17,.15, .15],
+  ]
+  tailSegs.forEach(([x,y,z,a,b,d,tilt],i)=>{
+    oval(balloonTail,mane,x,y,z,a,b,d,tilt)
+    if(i&&i<tailSegs.length-1)oval(balloonTail,blueDark,x+.06,y+.08,z,.04,.045,.05)
+  })
+  // Cream-white star repair patch on both flanks.
+  const star=new T.Shape()
+  for(let j=0;j<10;j++){
+    const rr=j%2?.075:.17
+    star[j?'lineTo':'moveTo'](rr*sin(j*PI/5),rr*cos(j*PI/5))
+  }
+  for(const side of [-1,1]){
+    const patch=mesh(body,new T.ShapeGeometry(star),0xfff2d0,-.47,1.43,.382*side)
+    patch.rotation.y=side>0?-.1:PI+.1
+  }
+}
 if(naturalHair&&!cropped)for(let i=-4;i<=4;i++){
   const a=i*PI/4.5,y=.161*cos(a),z=.154*sin(a)
   curl(tail,[[.075,-.104,0],[-.142,.111+y*.62,z*.71],[-.411,.134+y,z],[-.602,-.044+y*.61,z],[-.604-y,-.236,z],[-.499-y*.72,-.34-y*.42,z*.84],[-.459,-.366-y*.63,z*.65]],
@@ -557,6 +633,12 @@ for(const front of [false,true])for(const side of [-1,1]){
   else if(voxel)oval(foot,hoof,0,.08,0,.13,.08,.115)
   else loft(foot,hoof,[[.02,0,0,0,0],[.02,.006,0,.149,.124],[.022,.052,0,.146,.122],[0,.143,0,.116,.107],[0,.15,0,0,0]])
   loft(foot,sock?0xffce96:coat,[[0,.106,0,0,0],[0,.14,0,.154,.139],[-.016,.226,0,.155,.14],[-.017,.338,0,.122,.108],[-.012,.43,0,0,0]])
+  if(balloon){
+    for(const [y,r,tube] of [[.152,.154,.024],[.335,.124,.021]]){
+      const band=mesh(foot,new T.TorusGeometry(r,tube,10,32),0xff85ad,0,y,0)
+      band.rotation.x=PI/2
+    }
+  }
   if(sock&&!voxel)for(let i=0;i<9;i++){
     const a=tau*i/9, x=cos(a),z=sin(a)
     curl(foot,[[.085*x,.39,.083*z],[.103*x,.311,.105*z],[.114*x,.247,.111*z],[.151*x-.018,.152+.035*sin(i*3),.138*z]],
@@ -701,9 +783,11 @@ function frame(ctx,dt,action,sleepingTouch,snack,yaw=0){
       row(joint.clone().lerp(ankle,.6),.11-.033*mature,.103-.024*mature),row(ankle,.102,.094),
       row(ankle.clone().add(new T.Vector3(0,-.055,0)),0,0)])
   }
+  const pixelWidth=ctx.canvas.width,pixelHeight=ctx.canvas.height
+  if(renderer.domElement.width!==pixelWidth||renderer.domElement.height!==pixelHeight)renderer.setSize(pixelWidth,pixelHeight,false)
   renderer.render(scene,camera)
-  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
-  ctx.drawImage(renderer.domElement,0,0,ctx.canvas.width,ctx.canvas.height)
+  ctx.clearRect(0,0,pixelWidth,pixelHeight)
+  ctx.drawImage(renderer.domElement,0,0,pixelWidth,pixelHeight)
 }
 function dispose(){
   const resources=new Set()
@@ -805,6 +889,7 @@ export function propView(name){
   }else{
     for(let i=0;i<3;i++)orb(0x763715,.06*i,-.69+.45*i,0,1-i*.22,.44,.78-i*.18)
   }
+  renderer.setSize(320,320,false)
   renderer.render(scene,camera)
   const icon=renderer.domElement.toDataURL()
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})

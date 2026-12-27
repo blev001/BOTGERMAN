@@ -1,5 +1,6 @@
-import {finals as rules} from "../../app/worlds.json";
 import {LearningContext,LearningProgress} from "./learning-progress";
+import {Icon,Journey} from "./adventure";
+import {dailyProgress} from "./learning";
 import {Market} from "./market";
 import {Ocean,NewOcean} from "./ocean";
 import type {Sea} from "./game-client";
@@ -10,7 +11,7 @@ import {destinations,locationGoal,YardLocation,placeUnlocked} from "./places";
 import {StableScene,type Care} from "./stable-scene";
 import {HorseArt} from "./horse-art";
 import {EggVisual} from "./egg-visual";
-import {billionaire,collection,lessonGate,ordinaryPetCount,petEggRequirement,practiceMet,practiceStatus,rareGoals} from "./catalog";
+import {balloonHorse,billionaire,collection,lessonGate,petEggRequirement,practiceMet,practiceStatus,rareGoals,rarePetId} from "./catalog";
 import {defaultNeeds,foodRewards,goalCounts,lessonTotals,useGame} from "./game-client";
 import {StudyPane} from "./study-pane";
 import {telegram} from "./telegram-host";
@@ -25,11 +26,37 @@ import {StudyMark} from "./study-celebration";
 import {WheelCelebration,WheelPane} from "./wheel-pane";
 import {collectionPetOrigin,type WheelPrize} from "./wheel";
 
-const tabs=[["Домик","Двор","♞"],["Учебник","Учебник","Aa"],["Коллекция","Коллекция","◈"],["Прогресс","Прогресс","▤"],["Колесо","Колесо","◉"]] as const;
+const tabs=[["Домик","Двор","home"],["Учебник","Учебник","book"],["Коллекция","Коллекция","album"],["Прогресс","Прогресс","trail"],["Колесо","Колесо","wheel"]] as const;
 type View=typeof tabs[number][0];
 type CollectionNotice={items:import("react").ReactNode[];tab:CollectionTab};
+type LayoutPreference="auto"|"portrait"|"landscape";
+const layoutPreferenceKey="brezel-layout";
+function readLayoutPreference():LayoutPreference{
+  try{const value=localStorage.getItem(layoutPreferenceKey);return value==="portrait"||value==="landscape"?value:"auto";}
+  catch{return "auto";}
+}
 export default function Brezel() {
   const session=useGame();
+  const [layoutPref,setLayoutPref]=useState<LayoutPreference>(readLayoutPreference);
+  const [viewport,setViewport]=useState(()=>({width:window.innerWidth,height:window.innerHeight}));
+  useEffect(()=>{
+    const update=()=>setViewport({width:window.innerWidth,height:window.innerHeight});
+    window.addEventListener("resize",update);
+    window.addEventListener("orientationchange",update);
+    window.visualViewport?.addEventListener("resize",update);
+    return()=>{
+      window.removeEventListener("resize",update);
+      window.removeEventListener("orientationchange",update);
+      window.visualViewport?.removeEventListener("resize",update);
+    };
+  },[]);
+  const desktop=viewport.width>=960;
+  const orientationLandscape=viewport.width>viewport.height&&viewport.width>=560;
+  const layout:"portrait"|"landscape"=desktop?(layoutPref==="auto"?(orientationLandscape?"landscape":"portrait"):layoutPref):(orientationLandscape?"landscape":"portrait");
+  function chooseLayout(next:LayoutPreference){
+    setLayoutPref(next);
+    try{if(next==="auto")localStorage.removeItem(layoutPreferenceKey);else localStorage.setItem(layoutPreferenceKey,next);}catch{}
+  }
   const [switching,setSwitching]=useState(false);
   const [view,setView]=useState<View>("Домик");
   const [studyTopic,setStudyTopic]=useState<WeeklySkill>();
@@ -68,7 +95,10 @@ export default function Brezel() {
     const seaPaid=sea?.chestDate===data?.game.wallet?.day&&old?.chestDate!==sea?.chestDate;
     previousLandChest.current=data?.game.chestDate;
     if(data?.paidDaily||previousBalance.current!==undefined&&(landPaid||seaPaid)){
-      setToast("🎁 Задания дня выполнены! Начислено "+rules.daily+" BC");
+      const paidTarget=landPaid?data?.game:seaPaid?sea:data?.game.world==="ocean"?data?.game.ocean:data?.game;
+      const paidWorld: "land"|"ocean"=landPaid?"land":seaPaid?"ocean":data?.game.world==="ocean"?"ocean":"land";
+      const amount=paidTarget?.chestReward??(paidTarget&&data?.game.wallet?dailyProgress(paidTarget,paidWorld,data.game.wallet.day).total:0);
+      setToast("🎁 Задания дня выполнены! Начислено "+amount+" BC");
     }else if(coins!==undefined&&previousBalance.current!==undefined&&coins>previousBalance.current)setToast("🥨 +"+(coins-previousBalance.current)+" BC");
     previousBalance.current=coins;
     if(!ocean||!sea||!old)return;
@@ -82,13 +112,16 @@ export default function Brezel() {
       }else gift({old,sea});
     }
   },[data,ocean]);
-  const settings=<>
+  const settings=<details className="travel-stats"><summary>Настройки игры</summary>
+            {desktop&&<div className="notify-setting layout-setting"><span>Вид приложения</span><div className="segmented layout-segmented" role="group" aria-label="Вид приложения">
+              {(["auto","portrait","landscape"] as const).map(mode=><button type="button" key={mode} aria-pressed={layoutPref===mode} onClick={()=>chooseLayout(mode)}>{mode==="auto"?"Авто":mode==="portrait"?"Вертикально":"Горизонтально"}</button>)}
+            </div></div>}
             <label className="notify-setting"><span>Звуки игры</span><input type="checkbox" checked={soundOn} onChange={event=>{setSoundOn(soundPreference(event.currentTarget.checked));playCue("tap");}}/></label>
             <label className="notify-setting"><span>Фоновая музыка</span><input type="checkbox" checked={musicOn} onChange={event=>setMusicOn(musicPreference(event.currentTarget.checked))}/></label>
             <label className="notify-setting"><span>Громкость · {Math.round(volume*100)}%</span><input type="range" min="0" max="100" value={Math.round(volume*100)} onChange={event=>setVolume(soundVolume(event.currentTarget.valueAsNumber/100))}/></label>
             <label className="notify-setting"><span>Музыка · {Math.round(mix*100)}%</span><input type="range" min="0" max="100" value={Math.round(mix*100)} onChange={event=>setMix(musicLevel(event.currentTarget.valueAsNumber/100))}/></label>
             <label className="notify-setting"><span>Уведомления Brezel в Telegram</span><input type="checkbox" checked={!!data?.notifications} onChange={event=>notify(event.currentTarget.checked)}/></label>
-  </>;
+  </details>;
   const current=data?.game.active??null;
   const egg=data?.game.eggs[0];
   const eggCount=(ocean?data?.game.ocean:data?.game)?.eggs.length??0;
@@ -96,8 +129,6 @@ export default function Brezel() {
   const growthPoints=current!==null?(data?.game.growth?.[current]??0):0;
   const growth=lifeIndex(growthPoints);
   const foodBoost=current!==null?data?.game.foodBoosts?.[current]:undefined;
-  const nextLocation=data?destinations.filter(place=>Number.isFinite(place[1])&&place[1]>data.study.completed)
-    .reduce<(typeof destinations)[number]|undefined>((next,place)=>!next||place[1]<next[1]?place:next,undefined):undefined;
 
   function change(next:View,openFeed=false) {
     if(next===view)return;
@@ -122,7 +153,7 @@ export default function Brezel() {
       telegram()?.HapticFeedback?.notificationOccurred("success");
     }
   }
-  useEffect(()=>{scroll.current?.scrollTo({top:0});},[view,tab]);
+  useEffect(()=>{scroll.current?.scrollTo({top:0});},[view,tab,layout]);
   useEffect(()=>{
     const control=telegram()?.BackButton;
     if(!control)return;
@@ -140,7 +171,10 @@ export default function Brezel() {
     unlocks.current={eggs:data.game.eggs,locations,owned:data.game.owned,
       growth:data.game.growth,blankets:data.game.blankets??[]};
     if(ocean&&before&&data.game.eggs.includes(billionaire.id)&&!before.eggs.includes(billionaire.id)){
-      setToast("🎩 В Land появилось яйцо «"+billionaire.name+"» за "+billionaire.target+" BC"+(data.paidDaily?" · Задания дня +"+rules.daily+" BC":""));
+      setToast("🎩 В Land появилось яйцо «"+billionaire.name+"» за "+billionaire.target+" BC"+(data.paidDaily?" · Задания дня +"+(data.game.ocean?.chestReward??dailyProgress(data.game.ocean!,"ocean",data.game.wallet!.day).total)+" BC":""));
+    }
+    if(ocean&&before&&data.game.eggs.includes(balloonHorse.id)&&!before.eggs.includes(balloonHorse.id)){
+      setToast("🎈 В Land появилось яйцо «"+balloonHorse.name+"» за "+balloonHorse.target+" ежедневных заданий в Land");
     }
     if(ocean||!before||view==="Колесо")return;
     const eggs=data.game.eggs.filter(id=>!before.eggs.includes(id));
@@ -179,7 +213,7 @@ export default function Brezel() {
     void session.apply({op:"notify",enabled});
   }
 
-  return <main className="brezel-preview phone-preview" onPointerDownCapture={()=>primeAudio()}>
+  return <main className="brezel-preview phone-preview" data-layout={layout} onPointerDownCapture={()=>primeAudio()}>
     <div className="preview-layout"><section className="app-screen" aria-label="Brezel">
       <header className="app-header worlds-head">
         <button type="button" className="world-toggle" role="switch" aria-label="Мир Ocean" aria-checked={ocean} aria-busy={switching} data-ocean={switching?!ocean:ocean}
@@ -192,7 +226,12 @@ export default function Brezel() {
             }finally{setSwitching(false)}
           }}><span>Land</span><span>Ocean</span></button>
         {view==="Домик"?<PetMode/>:<b>{view}</b>}
-        <button className="wallet" disabled={!data?.game.wallet||modalOpen||switching} aria-label="Магазин" onClick={()=>store(true)}>🛍️ {data?.game.wallet?.coins??0} BC</button>
+        {desktop&&<button type="button" className="layout-toggle" onClick={()=>chooseLayout(layout==="landscape"?"portrait":"landscape")}
+          aria-label={layout==="landscape"?"Включить вертикальный вид":"Включить горизонтальный вид"}
+          title={layout==="landscape"?"Вертикальный вид":"Горизонтальный вид"}>
+          <span aria-hidden="true">{layout==="landscape"?"▯":"▭"}</span><span className="layout-toggle-label">{layout==="landscape"?"Вертикально":"Горизонтально"}</span>
+        </button>}
+        <button className="wallet" disabled={!data?.game.wallet||modalOpen||switching} aria-label={`Магазин · ${data?.game.wallet?.coins??0} BC`} onClick={()=>store(true)}><Icon name="shop"/> {data?.game.wallet?.coins??0} BC</button>
       </header>
       {switching&&<span className="world-loading" role="status">Открываем {ocean?"Land":"Ocean"}…</span>}
       <div className="phone-scroll" ref={scroll} inert={modalOpen||switching}>
@@ -240,12 +279,15 @@ export default function Brezel() {
           {data&&view==="Колесо"&&<WheelPane data={data} apply={session.apply} live={session.live} onWin={setWheelWin}
             openCollection={section=>{setTab(section);change("Коллекция");}}/>}
           {data&&view==="Прогресс"&&<section className="page-panel progress-page">
-            {nextLocation&&<p className="next-reward"><strong>Ближайшая локация</strong><span>{nextLocation[0]} · {data.study.completed}/{nextLocation[1]} уроков</span></p>}
+            <Journey/>
+            <LearningProgress/>
+            <details className="travel-stats"><summary>Статистика курса · {data.study.completed}/{data.study.total}</summary>
             <div className="section-kicker">ТВОЙ КУРС</div><h2>{data.study.completed} из {data.study.total}</h2>
             <progress value={data.study.completed} max={data.study.total} aria-label="Прогресс курса"/>
             <div className="level-strip">{Object.entries(lessonTotals).map(([level,total])=><div key={level}><strong>{level}</strong><small>{data.study.levels[level]}/{total}</small></div>)}</div>
-            <div className="level-strip"><div><strong>{data.study.exams}</strong><small>зачёты</small></div><div><strong>{data.study.streak}</strong><small>дни подряд</small>{data.study.bestStreak!==undefined&&<small>Рекорд: {data.study.bestStreak}</small>}</div><div><strong>{data.study.due}</strong><small>на повторение</small></div></div>
-            <LearningProgress/>
+            <div className="level-strip"><div><strong>{data.study.exams}</strong><small>зачётов сдано</small></div><div><strong>{data.study.streak}</strong><small>дней подряд</small>{data.study.bestStreak!==undefined&&<small>Рекорд: {data.study.bestStreak}</small>}</div><div><strong>{data.study.due}</strong><small>на повторение</small></div></div>
+            </details>
+            {settings}
             <StudySkills live={session.live} onPractice={skill=>{change("Учебник");setStudyTopic(skill);}}/>
             <h3>Взросление{current!==null?" · "+collection[current].name.split(" · ")[0]:""}</h3>
             <ol className="achievement-list">
@@ -260,20 +302,19 @@ export default function Brezel() {
               const count=goalCounts(data.game,data.study)[i];
               const required=lessonGate(goal);
               const done=count>=goal.target&&data.study.completed>=required&&practiceMet(data.study.practice,goal.practice);
-              const entry=collection[ordinaryPetCount+i];
+              const entry=collection[rarePetId(goal,i)];
               return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":[`${Math.min(count,goal.target)} из ${goal.target}`,...(required?[`${Math.min(data.study.completed,required)}/${required} уроков`]:[]),...practiceStatus(data.study.practice,goal.practice??{})].join(" · ")}</small><small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
             })}</ol>
-            {settings}
           </section>}
           </>}
           </LearningContext.Provider>
         </div>
       </div>
-      {shop&&data&&<Market game={data.game} apply={session.apply} close={()=>store(false)}/>}
+      {shop&&data&&<Market game={data.game} apply={session.apply} close={()=>store(false)} earn={()=>{store(false);change("Учебник")}}/>}
       {oceanGift&&!shop&&<div className="reward-layer"><section className="reward-card" role="dialog" aria-modal="true">
         <strong>Новое в Ocean!</strong><NewOcean {...oceanGift}/><button className="primary-action" onClick={()=>gift(undefined)}>Продолжить</button>
       </section></div>}
-      {toast&&<div className="game-toast" role="status">{toast}</div>}
+      {toast&&!modalOpen&&<div className="game-toast" role="status">{toast}</div>}
       {data&&petPreview!==null&&<PetCollectionPreview key={petPreview} id={petPreview} origin={collectionPetOrigin(data.game,petPreview)} points={data.game.growth?.[petPreview]??0}
         career={data.game.mastery?.[petPreview]??{}} mentor={data.game.mentor===petPreview} skin={data.game.skins[petPreview]} close={()=>setPetPreview(null)}
         activate={async()=>{if(await session.apply({op:"selectPet",pet:petPreview})){setPetPreview(null);change("Домик");}}}
@@ -290,9 +331,11 @@ export default function Brezel() {
         openFood={()=>{setWheelWin(null);change("Домик",current!==null);}}/>}
       {!wheelWin&&notice&&lessonReward&&<div className="reward-layer"><section className="reward-card celebration" role="dialog" aria-modal="true" aria-label="Награды за занятие">
         <StudyMark kind={lessonReward.growth>0?"growth":"food"}/><strong>Занятие пройдено!</strong>
-        <ul>{!!lessonReward.coins&&<li>🥨 +{lessonReward.coins} BC</li>}{lessonReward.growth>0&&<li>Очки роста: +{lessonReward.growth}{lessonReward.multiplier>1?` · угощение ×${lessonReward.multiplier}`:""}</li>}
+        <ul>{!!lessonReward.coins&&<li>+{lessonReward.coins} BC</li>}{lessonReward.growth>0&&<li>Очки роста: +{lessonReward.growth}{lessonReward.multiplier>1?` · угощение ×${lessonReward.multiplier}`:""}</li>}
           {lessonReward.foods.map(food=><li key={food}>{food==="hay"?"Сено · +1 порция":`${foodRewards[food].name} · рост ×${foodRewards[food].multiplier}`}</li>)}</ul>
-        <button autoFocus className="primary-action" onClick={()=>setLessonReward(null)}>К уроку</button>
+        {collectionNotice&&<ul>{collectionNotice.items.map((item,index)=><li key={index}>{item}</li>)}</ul>}
+        <button autoFocus className="primary-action" onClick={()=>{setCollectionNotice(null);setLessonReward(null);change("Домик",current!==null&&lessonReward.foods.length>0)}}>{current===null?"К яйцу":lessonReward.foods.length?"Угостить питомца":"К питомцу"}</button>
+        <button className="soft-action" onClick={()=>setLessonReward(null)}>К уроку</button>
       </section></div>}
       {!wheelWin&&notice&&!lessonReward&&collectionNotice&&<div className="reward-layer"><section className="reward-card celebration" role="dialog" aria-modal="true" aria-label="Открытие в коллекции">
         <StudyMark kind="collection"/><strong>Новое в коллекции!</strong>
@@ -302,7 +345,7 @@ export default function Brezel() {
       </section></div>}
       <nav className="app-nav" aria-label="Разделы Brezel" inert={modalOpen||switching}>{tabs.map(([item,label,icon])=><button key={item} aria-current={view===item?"page":undefined} aria-label={item==="Коллекция"&&eggCount?`Коллекция, яиц к вылуплению: ${eggCount}`:undefined}
         onClick={()=>{if(item==="Коллекция"&&view!==item&&eggCount)setTab("pets");change(item);}}>
-        <span className="tab-icon" aria-hidden="true">{ocean&&item==="Домик"?"🐠":icon}
+          <span className="tab-icon" aria-hidden="true"><Icon name={ocean&&item==="Домик"?"fish":icon}/>
           {item==="Коллекция"&&eggCount>0&&<span className="egg-count">{eggCount}</span>}
         </span><span>{ocean&&item==="Домик"?"Океан":label}</span>
       </button>)}</nav>

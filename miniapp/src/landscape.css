@@ -1,0 +1,288 @@
+/* Landscape / desktop layout. Loaded last so it wins over the portrait rules. */
+.wheel-left,.wheel-right{display:contents}
+
+/* Desktop-only layout switch and settings control (shown when width >= 960). */
+.phone-preview .app-header .layout-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;
+  min-height:40px;height:40px;padding:0 11px;border:0;border-radius:24px;
+  background:var(--wash);color:var(--ink);font:800 12px/1 var(--ui);white-space:nowrap;cursor:pointer;
+}
+.phone-preview .app-header .layout-toggle>span:first-child{font-size:17px;line-height:1}
+.phone-preview[data-layout="portrait"] .app-header .layout-toggle{width:40px;padding:0}
+.phone-preview[data-layout="portrait"] .app-header .layout-toggle-label{display:none}
+.phone-preview .layout-setting{display:grid;gap:8px}
+.phone-preview .layout-setting .layout-segmented{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.phone-preview .layout-setting .layout-segmented button{min-height:38px;padding:6px 8px;font-size:13px}
+
+/* Full-viewport app shell: header on top, navigation as a left sidebar, content on the right. */
+.brezel-preview.phone-preview[data-layout="landscape"]{padding:0!important;display:block}
+.phone-preview.phone-preview[data-layout="landscape"] .preview-layout{width:100%;height:100%}
+.phone-preview.phone-preview[data-layout="landscape"] .app-screen{
+  height:var(--telegram-height,100dvh);max-height:100dvh;width:100%;max-width:none;aspect-ratio:auto!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"head head" "nav main";
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-screen>header,
+.phone-preview.phone-preview[data-layout="landscape"] .app-screen>.app-header.worlds-head{
+  grid-area:head;display:flex;align-items:center;justify-content:flex-start;gap:10px;
+  padding:6px max(14px,var(--safe-right)) 6px max(14px,var(--safe-left))!important;
+  min-height:48px;border-bottom:1px solid var(--stroke)!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-header.worlds-head>b{
+  flex:1;min-width:0;text-align:center;font:900 17px/1.1 var(--ui);letter-spacing:-.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .worlds-head .world-toggle{flex:0 0 auto;min-width:132px}
+.phone-preview.phone-preview[data-layout="landscape"] .app-header.worlds-head>.pet-mode{margin-inline:auto}
+.phone-preview.phone-preview[data-layout="landscape"] .app-screen>.phone-scroll{
+  grid-area:main;height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-screen>.app-nav{
+  grid-area:nav;display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  gap:6px!important;width:clamp(86px,8.6vw,132px);min-width:0;height:100%;min-height:0;
+  padding:10px max(8px,var(--safe-left)) 10px max(8px,var(--safe-right))!important;
+  background:var(--paper)!important;border:0;border-right:1px solid var(--stroke);box-shadow:none!important;
+  overflow-y:auto;scrollbar-width:none;z-index:3;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-nav::-webkit-scrollbar{display:none}
+.phone-preview.phone-preview[data-layout="landscape"] .app-nav button{
+  display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px!important;
+  width:100%;min-height:64px!important;height:auto!important;padding:8px 4px!important;margin:0;
+  border-radius:14px!important;font:800 11px/1.15 var(--ui)!important;white-space:normal;text-align:center;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-nav button[aria-current=page]{
+  background:var(--tile)!important;color:var(--ink)!important;box-shadow:0 2px 6px #00000012!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content{
+  padding:18px clamp(16px,2.4vw,32px) 24px!important;gap:16px!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content>.page-panel{
+  width:100%;max-width:1000px;justify-self:center;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .game-toast{
+  left:50%;right:auto;bottom:18px;transform:translateX(-50%);width:min(92%,460px);
+}
+
+/* Home (Land). Scene on the left, care panel on the right. */
+.phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]:has(>.live-stable,>.ocean-yard){
+  display:flex!important;flex-direction:column;height:100%;padding:0!important;gap:0!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]>:is(.live-stable,.ocean-yard){
+  position:relative;display:grid;flex:1;min-height:0;min-width:0;
+  grid-template-columns:minmax(0,1fr) clamp(280px,30vw,430px);
+  grid-template-rows:auto minmax(0,1fr);
+  gap:0!important;padding:0!important;align-items:stretch;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .live-stable>.stable-scene,
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .ocean-yard>div:first-child{
+  grid-column:1!important;grid-row:1/3!important;align-self:stretch;justify-self:stretch;
+  width:auto!important;height:100%!important;min-height:0!important;max-height:none!important;
+  aspect-ratio:auto!important;margin:0!important;border-radius:0!important;overflow:hidden;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .ocean-yard .tank{
+  height:100%!important;width:100%!important;border-radius:0!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .live-stable:has(>.yard-trick-dock[open])>.stable-scene{
+  min-height:0!important;max-height:none!important;height:100%!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .horse-actor,
+.phone-preview.phone-preview[data-layout="landscape"] [data-art=atlas] .horse-actor{
+  width:min(38%,260px);
+}
+.phone-preview.phone-preview[data-layout="landscape"] .egg-scene .illustrated-pet{width:min(36%,230px)}
+
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .live-stable>.stable-toolbar,
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .ocean-yard>.sea-tools{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:stretch;
+  grid-column:2!important;grid-row:2!important;gap:8px!important;min-width:0;min-height:0;
+  padding:10px 10px 14px!important;margin:0!important;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--paper);border-left:1px solid var(--stroke);border-radius:0!important;z-index:2;
+  scrollbar-width:thin;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content :is(.live-stable:not(:has(>.yard-trick-dock)),.ocean-yard:not(:has(>.yard-trick-dock)))>.stable-toolbar{
+  grid-row:1/3!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .live-stable:has(>.yard-trick-dock[open])>.stable-toolbar,
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .ocean-yard:has(>.yard-trick-dock[open])>.stable-toolbar{
+  display:none!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.yard-quest,
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.care-buttons.care-primary,
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.sea-acts{
+  grid-column:1/-1!important;grid-row:auto!important;width:100%;min-width:0;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.yard-quest{
+  display:flex;align-items:center;gap:10px;padding:5px 6px!important;border-radius:18px;
+  min-height:0;font-size:14px;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .stable-toolbar .yard-quest b{padding:9px 12px;font-size:13px}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.care-buttons.care-primary{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;padding:0!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.care-buttons.care-primary>button{
+  min-height:46px!important;padding:4px!important;gap:5px!important;font-size:13px!important;border-radius:14px!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content :is(.live-stable,.ocean-yard)>.stable-toolbar :is(.talk-entry,.pet-status){
+  grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;align-self:stretch!important;justify-self:stretch!important;
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%!important;max-width:none!important;
+  min-height:44px!important;margin:0!important;padding:6px 8px!important;border-radius:14px!important;
+  font:800 12px/1.15 var(--ui)!important;text-align:center;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .live-stable>.yard-trick-dock:not([open]),
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .ocean-yard>.yard-trick-dock:not([open]){
+  grid-column:2!important;grid-row:1!important;align-self:stretch!important;justify-self:stretch!important;
+  width:auto!important;min-height:44px!important;margin:8px 10px 0!important;padding:0 10px!important;
+  display:flex;align-items:center;border-radius:15px!important;z-index:4;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content :is(.live-stable,.ocean-yard)>.yard-trick-dock:not([open]) summary{
+  width:100%;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;
+  gap:8px!important;min-height:40px!important;padding:0;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content :is(.live-stable,.ocean-yard)>.yard-trick-dock:not([open]) summary small{display:inline;float:none}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content :is(.live-stable,.ocean-yard)>.yard-trick-dock[open]{
+  grid-column:2!important;grid-row:1/3!important;align-self:stretch;justify-self:stretch;z-index:7;
+  margin:8px 10px 10px!important;padding:4px 12px 12px!important;min-height:0;max-height:none;
+  overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--stroke);border-radius:18px;
+  background:var(--tile);color:var(--ink);
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .yard-trick-dock[open] summary{padding-block:8px}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .yard-trick-picker{grid-template-columns:repeat(2,minmax(0,1fr))}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .arena-levels{flex-wrap:wrap}
+
+/* First egg: scene on the left, hatch button on the right. */
+.phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]:has(>.pet-figure>.egg-scene){
+  display:grid!important;grid-template-columns:minmax(0,1fr) clamp(220px,26vw,340px);grid-template-rows:minmax(0,1fr);
+  padding:0!important;height:100%;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]>.pet-figure:has(.egg-scene){
+  position:relative;grid-column:1;grid-row:1;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;margin:0;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .pet-figure>.egg-scene{
+  width:auto!important;margin:0!important;border-radius:0!important;height:100%!important;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]>.pet-figure>figcaption{
+  position:absolute;left:16px;bottom:14px;z-index:3;margin:0;
+  padding:6px 12px;border-radius:16px;background:var(--tile);box-shadow:0 2px 8px #19271824;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]:has(>.pet-figure>.egg-scene)>button.primary-action{
+  grid-column:2;grid-row:1;align-self:center;justify-self:stretch;height:52px;margin:20px 18px;
+}
+
+/* Shared panels and cards on wide screens. */
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .study-today,
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .study-resume,
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .study-style,
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .study-course-intro{max-width:none}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .study-modes{container-type:normal}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .study-practice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .study-practice-grid .study-mode-card{
+  grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto auto;gap:7px 10px;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .study-practice-grid .study-mode-reward{grid-column:2}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .study-practice-grid .study-mode-action{grid-column:2;grid-row:auto}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .textbook-weeks{max-width:none}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .theory-page{max-width:920px}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .theory-cover{min-height:190px}
+
+/* Collection: dense auto-filling grid. */
+.phone-preview.phone-preview[data-layout="landscape"] .app-content>.page-panel.collection-pane{max-width:1360px}
+.phone-preview.phone-preview[data-layout="landscape"] .collection-toolbar{margin:0;padding:4px 0 2px;background:transparent}
+.phone-preview.phone-preview[data-layout="landscape"] .collection-grid{
+  grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:11px;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .collection-pane .collection-image{aspect-ratio:4/3}
+.phone-preview.phone-preview[data-layout="landscape"] .tier-filter{margin:2px 0}
+.phone-preview.phone-preview[data-layout="landscape"] .album-goals>div{grid-template-columns:repeat(6,minmax(0,1fr))}
+
+/* Progress: two columns on wide landscape. */
+.phone-preview.phone-preview[data-layout="landscape"] .app-content>.page-panel.progress-page{max-width:1180px}
+@media(min-width:1000px){
+  .phone-preview.phone-preview[data-layout="landscape"] .progress-page{display:block!important;column-count:2;column-gap:24px}
+  .phone-preview.phone-preview[data-layout="landscape"] .progress-page>*{break-inside:avoid;margin-bottom:12px}
+  .phone-preview.phone-preview[data-layout="landscape"] .progress-page>.journey{column-span:all}
+  .phone-preview.phone-preview[data-layout="landscape"] .progress-page .journey{min-height:170px}
+}
+
+/* Wheel: wheel on the left, spin and goals on the right. */
+.phone-preview.phone-preview[data-layout="landscape"] .app-content>.page-panel.wheel-page{
+  max-width:1040px;display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  gap:12px 22px;align-items:start;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .wheel-page>.wheel-left,
+.phone-preview.phone-preview[data-layout="landscape"] .wheel-page>.wheel-right{
+  display:flex;flex-direction:column;gap:12px;min-width:0;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .wheel-show .wheel-stage{
+  width:min(60vw,300px,46dvh);min-width:min(170px,48vw);
+}
+.phone-preview.phone-preview[data-layout="landscape"] .wheel-page{padding-block:6px 18px}
+
+/* Talk overlay: centered readable column over the whole app. */
+.phone-preview.phone-preview[data-layout="landscape"] .talk-overlay{
+  position:fixed!important;inset:0!important;z-index:30;width:auto;height:auto;
+  padding:0 max(16px,calc(50vw - 390px)) var(--safe-bottom)!important;
+  background:var(--paper);color:var(--ink);
+}
+.phone-preview.phone-preview[data-layout="landscape"] .talk-lines{padding-block:10px}
+
+/* Dialogs and overlays centered and sized for landscape. */
+.phone-preview.phone-preview[data-layout="landscape"] .reward-layer{z-index:28;padding:18px}
+.phone-preview.phone-preview[data-layout="landscape"] .reward-card{width:min(calc(100% - 24px),360px);max-height:calc(100dvh - 36px);overflow:auto}
+.phone-preview.phone-preview[data-layout="landscape"] .reward-card.pet-showcase{width:min(calc(100% - 24px),460px)}
+.phone-preview.phone-preview[data-layout="landscape"] .pet-showcase .showcase-stage{height:min(34dvh,250px)}
+.phone-preview.phone-preview[data-layout="landscape"] .market[open]{
+  width:min(100vw,900px);height:min(100dvh,860px);grid-template-rows:auto minmax(0,1fr);
+  border-radius:22px;box-shadow:0 20px 60px #0c0a2a66;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .market .market-body{
+  padding:16px 20px max(28px,var(--safe-bottom));
+}
+.phone-preview.phone-preview[data-layout="landscape"] .market .stock{
+  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+}
+.phone-preview.phone-preview[data-layout="landscape"] .market .receipt section{
+  width:min(100%,480px);border-radius:24px;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content dialog.feed-menu[open]{
+  width:min(92vw,480px);margin:auto;max-height:86dvh;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .yard-sheet[open]{
+  width:min(92vw,480px);margin:auto;max-height:88dvh;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .final-sheet{
+  width:min(92vw,480px);max-height:86dvh;
+}
+.phone-preview.phone-preview[data-layout="landscape"] .sea-feed{width:min(92vw,420px)}
+
+/* Compact spacing for phones turned sideways. */
+@media(max-height:520px) and (orientation:landscape){
+  .phone-preview.phone-preview[data-layout="landscape"] .app-screen>header,
+  .phone-preview.phone-preview[data-layout="landscape"] .app-screen>.app-header.worlds-head{min-height:42px;padding-block:4px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .worlds-head .world-toggle{min-height:36px}
+  .phone-preview.phone-preview[data-layout="landscape"] .worlds-head .world-toggle span{padding-block:6px}
+  .phone-preview.phone-preview[data-layout="landscape"] .worlds-head .wallet{min-height:36px;height:36px}
+  .phone-preview.phone-preview[data-layout="landscape"] .worlds-head .pet-mode button[role=switch]{min-height:36px}
+  .phone-preview.phone-preview[data-layout="landscape"] .app-nav{gap:4px!important;padding-block:6px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .app-nav button{min-height:50px!important;padding:5px 2px!important;gap:1px!important;font-size:10px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .app-nav .tab-icon{width:38px;height:24px}
+  .phone-preview.phone-preview[data-layout="landscape"] .app-content{padding:10px 14px 14px!important;gap:10px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .page-panel h2{font-size:25px}
+  .phone-preview.phone-preview[data-layout="landscape"] .page-panel h3{font-size:18px}
+  .phone-preview.phone-preview[data-layout="landscape"] .stable-toolbar{padding:8px 8px 10px!important;gap:6px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .stable-toolbar .yard-quest{padding:4px 5px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .stable-toolbar .yard-quest .journey-art{width:42px;height:38px}
+  .phone-preview.phone-preview[data-layout="landscape"] .stable-toolbar .yard-quest b{padding:7px 10px}
+  .phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.care-buttons.care-primary>button{min-height:42px!important;font-size:12px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .app-content :is(.live-stable,.ocean-yard)>.stable-toolbar :is(.talk-entry,.pet-status){min-height:40px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .wheel-show .wheel-stage{width:min(44vw,270px,40dvh);min-width:min(150px,40vw);margin:6px auto 2px}
+  .phone-preview.phone-preview[data-layout="landscape"] .wheel-show{padding:6px 8px 10px}
+  .phone-preview.phone-preview[data-layout="landscape"] .wheel-show .wheel-header{padding:2px 6px 4px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .wheel-show .wheel-header h2{font-size:20px}
+  .phone-preview.phone-preview[data-layout="landscape"] .wheel-page{gap:8px 16px;padding-block:2px 10px}
+  .phone-preview.phone-preview[data-layout="landscape"] .wheel-page>.wheel-left{gap:8px}
+  .phone-preview.phone-preview[data-layout="landscape"] .wheel-page .wheel-spin{min-height:46px;font-size:16px}
+  .phone-preview.phone-preview[data-layout="landscape"] .talk-portrait-head{padding-block:6px 4px}
+  .phone-preview.phone-preview[data-layout="landscape"] .reward-card{padding:16px 12px;gap:7px}
+  .phone-preview.phone-preview[data-layout="landscape"] .reward-card strong{font-size:22px}
+}

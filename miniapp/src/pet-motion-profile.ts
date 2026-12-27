@@ -14,5 +14,6 @@ const profiles:Record<string,typeof normal>={
   "robot-horse":{...normal,tempo:1.09,stride:.92,head:.68,ears:.71,tail:.76,mane:.55},
   elephant:{...normal,tempo:.71,stride:.73,head:.42,ears:1.47,tail:.69,mane:0,travel:.68},
   rhinoceros:{...normal,tempo:.84,stride:.74,head:.66,ears:1.17,tail:.63,mane:0,travel:.76},
+  "balloon-horse":{...normal,tempo:1.04,stride:.96,head:1.04,ears:1.08,tail:1.18,mane:1.12,travel:.94},
 };
 export const petMotionProfile=(species?:string)=>profiles[species??""]??normal;

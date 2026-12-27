@@ -8,7 +8,7 @@ export const tiers=["Обычная","Необычная","Редкая","Эпи
 const symbols=["●","◆","✦","✧","♛"];
 export const byCost=(points:number)=>[12,40,90,180].filter(min=>points>=min).length;
 const weights:Record<string,number>={lessons:1,A1:1,studyDays:3,streak:5,drinks:1,cleans:1,games:1.5,balls:1.5,sleeps:2,grooms:1,
-  foods:4,exams:6,perfectExams:11,pets:5,adults:60,dirtyCleanups:6,careRecoveries:12,pictures:.9,reviews:1.4,dialogues:5,voice:5,errors:2,tricks:13};
+  foods:4,exams:6,perfectExams:11,pets:5,adults:60,dirtyCleanups:6,careRecoveries:12,pictures:.9,reviews:1.4,dialogues:5,voice:5,errors:2,tricks:13,dailyTasks:10};
 export function effort(metric:string,count:number){
   if(metric==="A2")return 72+count;
   if(!(metric in weights))throw Error("Unknown reward metric "+metric);
@@ -27,7 +27,8 @@ function grade(goal:Goal){
 export function rarity(tab:string,id:string|number){
   const n=Number(id);
   if(tab==="pets"&&n===rewards.billionaire.id)return 4;
-  if(tab==="pets"&&n>=67)return byCost(worlds.land[n-67].price/6);
+  if(tab==="pets"&&n===rewards["balloon-horse"].id)return 4;
+  if(tab==="pets"&&n>=67&&n<67+worlds.land.length)return byCost(worlds.land[n-67].price/6);
   if(tab==="places"&&n>=59)return n===69?2:byCost((120+(n-59)*55)/6);
   if(tab==="blankets"&&String(id).startsWith("solid"))return byCost(worlds.solids[+String(id).slice(5)].price/6);
   if(tab==="blankets")return grade(outfits.find(x=>x.id===id)!);

@@ -360,6 +360,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
     async def record_practice(db, uid, day, *, commit=True):
         game, notifications = await read_game(db, uid)
         log_study(game, day, "practice")
+        wallet(game, day)
+        daily_reward(game, day, land=True)
         await save_game(db, uid, game, notifications, commit=commit)
 
     async def study_route(request: web.Request) -> web.Response:
@@ -646,6 +648,8 @@ def create_app(settings: Settings, *, index: Path | None = None, gemini: Gemini 
             if mode == "meeting" and len(history) >= 2 and i not in sea.setdefault("meetings", []):
                 sea["meetings"].append(i)
             log_study(sea, day, "practice")
+            wallet(game, day)
+            daily_reward(game, day)
             await save_game(database, uid, game, notifications)
             return web.json_response(reply, headers={"Cache-Control":"no-store"})
 

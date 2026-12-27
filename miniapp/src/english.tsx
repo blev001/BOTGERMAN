@@ -1,9 +1,8 @@
-import {LevelExam} from "./learning-progress";
-import {useState,useEffect,useRef} from "react";
-import {finals as rules} from "../../app/worlds.json";
+import {LevelExam,LearningContext} from "./learning-progress";
+import {useState,useEffect,useRef,useContext} from "react";
 import cases from "../../app/english_cases.json";
 import {CaseTask,type Assessment} from "./english-case";
-import {cleanEnglish} from "./learning";
+import {cleanEnglish,dailyProgress} from "./learning";
 import course from "../../app/english.json";
 import {request,type Sea} from "./game-client";
 import {VoiceMessage} from "./voice-message";
@@ -11,7 +10,7 @@ import {ModeCard,StudyHome,TextbookWeeks,StudyDifficulty} from "./study-home";
 import {playCue,speakEnglish as hear,stopSpeech} from "./retro-audio";
 import {StudyMark} from "./study-celebration";
 import {lifeIndex} from "./growth";
-import {Fish,type Apply} from "./market";
+import {Fish,feeds,type Apply} from "./market";
 
 const names={lesson:"Урок",review:"Повторение",errors:"Разбор ошибок",words:"Мои слова",pictures:"Слова по картинкам",dialogue:"Переписки",listening:"На слух",theory:"Теория",exam:"Зачёт",meeting:"Вести встречу",repeat:"Произношение",phrase:"Как сказать",chat:"Разговор с рыбкой"};
 type Mode=keyof typeof names;
@@ -69,6 +68,8 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
    }catch(e){setInfo((e as Error).message);return false}finally{setBusy(false)}
  }
  const [award,reward]=useState(0);
+ const [gains,setGains]=useState<string[]>([]);
+ const {go}=useContext(LearningContext)!;
  const total=exam?8:practice?3:2;
  function correct(){
    playCue("correct");write("");setInfo("");showFeedback(true);
@@ -91,7 +92,11 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
    setBusy(false);
    if(saved){
      const ocean=saved.game.ocean!;
-     const dailyBonus=sea.chestDate!==today&&ocean.chestDate===today?rules.daily:0;
+     const id=sea.active;
+     const growth=id===null?0:(ocean.growth[id]??0)-(sea.growth[id]??0);
+     const treats=(Object.keys(feeds) as (keyof typeof feeds)[]).filter(k=>ocean.inventory[k]>(sea.inventory[k]??0));
+     setGains([...(growth>0?[`Рост +${growth}`]:[]),...treats.map(k=>feeds[k]+" +1")]);
+     const dailyBonus=sea.chestDate!==today&&ocean.chestDate===today?ocean.chestReward??dailyProgress(ocean,"ocean",today).total:0;
      reward(Math.max(0,(saved.game.wallet?.coins??balance)-balance-dailyBonus));
      write("");report(result);pass(true);mark(ocean.errors??[]);playCue("milestone")
    }else setInfo("Занятие не сохранилось. Попробуй ещё раз.");
@@ -219,7 +224,9 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  <input type="search" aria-label="Поиск по фразам" placeholder="Тема, слово или перевод" value={query} onChange={e=>search(e.target.value)}/>
  {!list.length&&<p>{query?"Ничего не найдено.":"Нажми «☆ В мои слова» в уроке или справочнике. Здесь появятся сохранённые фразы."}</p>}
  {list.map(k=><details key={k}><summary>{level(k)} · {mode==="words"?sentence(k):course[k].title}</summary>{mode!=="words"&&<p>{sentence(k)}</p>}<p>{course[k].ru}</p><p>{course[k].hint}</p><p>{cases[k].why}</p><p>{course[k].example.en} · {course[k].example.ru}</p><button onClick={()=>hear(sentence(k))}>▶ Слушать</button>{bookmark(k)}<button onClick={()=>{origin(mode);start("review",k)}}>Повторить</button></details>)}
- </>:ok?<><h2>{exam?"Зачёт сдан":"Готово!"}</h2>{award>0&&<p className="growth-bonus">🥨 +{award} BC</p>}{reaction}
+ </>:ok?<><h2>{exam?"Зачёт сдан":"Готово!"}</h2>
+ {(award>0||gains.length>0)&&<p className="growth-bonus">{[...(award>0?[`+${award} BC`]:[]),...gains].join(" · ")}</p>}{reaction}
+ {!initial&&<button className="soft-action" onClick={()=>go("Домик")}>В аквариум</button>}
  <button onClick={()=>start("repeat",idx)}>Произнести фразу из правила</button>
  {bookmark(idx)}
  <button className="primary-action" onClick={()=>{

@@ -42,7 +42,7 @@ export function marketList(ocean:boolean,day:string,target:Game){
 }
 type Item=ReturnType<typeof marketList>[number];
 export type Apply=(op:Operation)=>Promise<Snapshot|null>;
-export function Market({game,apply,close}:{game:Game;apply:Apply;close:()=>void}){
+export function Market({game,apply,close,earn}:{game:Game;apply:Apply;close:()=>void;earn:()=>void}){
  const [group,select]=useState(""),[query,search]=useState(""),[item,pick]=useState<Item>(),[busy,lock]=useState(false),[note,set]=useState("");
  const key="brezel.store.hideGuide";
  const [hidden,hide]=useState(()=>{try{return localStorage.getItem(key)==="1"}catch{return false}});
@@ -109,7 +109,7 @@ export function Market({game,apply,close}:{game:Game;apply:Apply;close:()=>void}
  {item&&<dialog className="receipt" ref={receipt} aria-label="Подтверждение покупки" onCancel={e=>{e.preventDefault();if(!busy)pick(undefined)}} onClick={e=>{if(!busy&&e.target===e.currentTarget)pick(undefined)}}><section><span className="product" data-mask={item.tier>=0}>{art(item)}</span>
  <b>{item.name}</b>{item.tier>=0&&<Badge level={item.tier}/>}<p>{item.kind==="pet"?"Яйцо появится в коллекции":item.kind==="ticket"?"Одно вращение в этом мире":item.kind==="food"?"Одна порция":"Навсегда в коллекции"}</p>
  {wallet.coins>=item.price?<small>Останется {wallet.coins-item.price} BC</small>:<small>Пройди новый урок в «Учебнике» и получи 20 BC.</small>}
- <button disabled={busy||wallet.coins<item.price} onClick={()=>void buy(item)}>{wallet.coins<item.price?"Не хватает "+(item.price-wallet.coins)+" BC":"Купить за "+item.price+" BC"}</button>
+ <button disabled={busy} onClick={()=>wallet.coins<item.price?earn():void buy(item)}>{wallet.coins<item.price?"Не хватает "+(item.price-wallet.coins)+" BC · К урокам":"Купить за "+item.price+" BC"}</button>
  <button disabled={busy} onClick={()=>pick(undefined)}>Назад</button>{note&&<p>{note}</p>}</section></dialog>}
  </dialog>
 }

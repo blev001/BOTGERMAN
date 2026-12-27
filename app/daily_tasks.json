@@ -1,0 +1,107 @@
+{
+  "rewards": {"easy": 8, "medium": 12, "hard": 16},
+  "difficultyLabels": {"easy": "Лёгкое", "medium": "Среднее", "hard": "Сложное"},
+  "pools": [
+    ["study_any", "study_lesson", "study_practice"],
+    ["care_any", "care_drink", "care_pet", "care_checkup", "care_wash", "care_groom", "care_walk", "care_play"],
+    ["trick_any", "care_play", "care_walk", "care_pet", "care_checkup", "care_wash", "care_groom", "care_drink"]
+  ],
+  "tasks": {
+    "study_any": {
+      "category": "study",
+      "difficulty": "easy",
+      "icon": "📚",
+      "label": "Позанимайся сегодня",
+      "hint": "Урок, практика, зачёт или экзамен",
+      "target": "Учебник"
+    },
+    "study_lesson": {
+      "category": "study",
+      "difficulty": "medium",
+      "icon": "📖",
+      "label": "Пройди урок",
+      "hint": "Пройди урок в Учебнике",
+      "target": "Учебник"
+    },
+    "study_practice": {
+      "category": "study",
+      "difficulty": "easy",
+      "icon": "🔁",
+      "label": "Потренируйся",
+      "hint": "Повторение, слова, ошибки или диалог",
+      "target": "Учебник"
+    },
+    "care_any": {
+      "category": "care",
+      "difficulty": "easy",
+      "icon": "🐾",
+      "label": "Позаботься о питомце",
+      "hint": "Любое действие с питомцем во дворе",
+      "target": "Домик"
+    },
+    "care_drink": {
+      "category": "care",
+      "difficulty": "easy",
+      "icon": "💧",
+      "label": "Напои питомца",
+      "hint": "Дай воды во дворе",
+      "target": "Домик"
+    },
+    "care_pet": {
+      "category": "care",
+      "difficulty": "easy",
+      "icon": "💗",
+      "label": "Погладь питомца",
+      "hint": "Прикоснись к питомцу во дворе",
+      "target": "Домик"
+    },
+    "care_checkup": {
+      "category": "care",
+      "difficulty": "easy",
+      "icon": "🩺",
+      "label": "Осмотри питомца",
+      "hint": "Проверь состояние во дворе",
+      "target": "Домик"
+    },
+    "care_wash": {
+      "category": "care",
+      "difficulty": "medium",
+      "icon": "🫧",
+      "label": "Искупай питомца",
+      "hint": "Помой питомца во дворе",
+      "target": "Домик"
+    },
+    "care_groom": {
+      "category": "care",
+      "difficulty": "medium",
+      "icon": "🪮",
+      "label": "Расчеши питомца",
+      "hint": "Почисти шёрстку во дворе",
+      "target": "Домик"
+    },
+    "care_walk": {
+      "category": "care",
+      "difficulty": "medium",
+      "icon": "🐾",
+      "label": "Погуляй с питомцем",
+      "hint": "Отправься на прогулку во дворе",
+      "target": "Домик"
+    },
+    "care_play": {
+      "category": "care",
+      "difficulty": "hard",
+      "icon": "⚽",
+      "label": "Поиграй с питомцем",
+      "hint": "Брось или покати мяч во дворе",
+      "target": "Домик"
+    },
+    "trick_any": {
+      "category": "trick",
+      "difficulty": "hard",
+      "icon": "🏆",
+      "label": "Потренируй или покажи трюк",
+      "hint": "Открой «Трюки» во дворе",
+      "target": "Домик"
+    }
+  }
+}

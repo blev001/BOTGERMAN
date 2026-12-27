@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node build.mjs",
     "check": "tsc --noEmit",
-    "preview": "node build.mjs --offline"
+    "preview": "node build.mjs --offline",
+    "dev": "node dev.mjs"
   },
   "dependencies": {
     "react": "19.2.8",

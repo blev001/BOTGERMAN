@@ -1,4 +1,5 @@
 import {LearningProgress} from "./learning-progress";
+import {AlbumGoals,Icon,Journey} from "./adventure";
 import {useEffect,useRef,useState,type ReactNode,type CSSProperties} from "react";
 import {PetCollectionPreview} from "./pet-collection";
 import type {CollectionTab} from "./collection-pane";
@@ -148,15 +149,16 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
  if(view==="Учебник"||chat&&view==="Домик")return <>{chat&&<button className="soft-action" onClick={()=>talk(false)}>‹ Аквариум</button>}<English key={String(chat)} today={data.game.wallet!.day} balance={data.game.wallet?.coins??0} sea={sea} apply={apply} live={live} refresh={refresh} initial={chat?"chat":undefined}/></>;
  if(view==="Колесо")return <Pearls sea={sea} send={send}/>;
  if(view==="Прогресс"){
-  const next=cat.sea.findIndex((_,i)=>i<28&&!has(sea,i)),points=sea.growth[id??0]??0;
+  const points=sea.growth[id??0]??0;
   return <section className="page-panel progress-page">
-   {next>=0&&<p className="next-reward"><strong>Ближайшая локация</strong><span>{cat.sea[next]} · {sea.done.length}/{next*3} уроков</span></p>}
+   <Journey/><LearningProgress/>
+   <details className="travel-stats"><summary>Статистика курса · {sea.done.length}/96</summary>
    <div className="section-kicker">ТВОЙ КУРС · {level(sea.done.at(-1)??0)}</div><h2>{sea.done.length} из 96</h2>
    <progress value={sea.done.length} max={96} aria-label="Прогресс курса"/>
    <div className="level-strip">{["B1","B2","C1"].map((n,i)=><div key={n}><strong>{n}</strong><small>{sea.done.filter(k=>Math.floor(k/32)===i).length}/32</small></div>)}</div>
    <div className="level-strip"><div><strong>{sea.exams.length}/12</strong><small>зачёты</small></div><div><strong>{sea.foodStudyDays??0}</strong><small>учебные дни</small></div><div><strong>{sea.meetings?.length??0}</strong><small>встречи</small></div></div>
-   <LearningProgress/>
    <p>Голосовые ответы · {sea.practice.voice??0}</p>
+   </details>
    {id!==null&&<><h3>Взросление · {cat.fish[id].name}</h3>
    <ol className="achievement-list">{thresholds.map(([n],i)=><li key={n} data-done={n<=points}><span>{age===i?"◆":n<points?"✓":"◇"}</span><div><strong>{stages[i]}</strong><small>{n?Math.min(n,points)+" / "+n+" очков роста":"С рождения"}</small></div></li>)}</ol></>}
    {settings}</section>
@@ -214,6 +216,9 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
    {category==="skin"&&<section className="egg-shelf blanket-shelf"><h3>Украшения</h3>
    <p>{id===null?"Вылупи питомца, чтобы примерить украшение.":"Примеряет "+cat.fish[id].name}</p></section>}
    {!!eggs.length&&<section className="egg-shelf"><h3>Готовы к вылуплению <span className="egg-count">{eggs.length}</span></h3><div className="collection-grid">{eggs.map(card)}</div></section>}
+   {pet&&<AlbumGoals goals={locked.filter(i=>cat.fish[i].need!=null).slice(0,3).map(i=>({
+     id:i,description:`Уроки: ${cat.fish[i].need}`,care:sea.done.length>=cat.fish[i].need!,art:<Fish id={i} age={3}/>
+   }))}/>}
    {!!owned.length&&<section className="egg-shelf"><h3>Открытые {group.name.toLowerCase()}</h3><div className="collection-grid">{owned.map(card)}</div></section>}
    {!!locked.length&&<details key={category} className="collection-locked"><summary>Закрытые {group.name.toLowerCase()} <small>{locked.length}</small></summary><div className="collection-grid">{locked.map(card)}</div></details>}
    {!ids.length&&<p>В этой категории нет наград выбранной редкости.</p>}
@@ -231,8 +236,9 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
  </>;
  const actions=(Object.keys(titles) as CareAction[]).filter(k=>k!==(sleep?"sleep":"wake"));
  const actionButton=(k:CareAction)=><button key={k} aria-pressed={k==="play"?!!ball:undefined} disabled={pending||!!trick||k==="clean"&&!debris||k==="play"&&(data.careVisit?.ballPaused||effect==="play")||sleep&&!["wake","pet"].includes(k)||k==="wake"&&(data.nightStartsAt??Infinity)<=data.serverTime&&data.serverTime<(data.nightEndsAt??0)}
-   onClick={()=>{more.current?.close();if(k==="play")setBall(ball?undefined:"ready");else void act(k)}}><i className="care-icon" aria-hidden="true">{icons[k]}</i>{k==="feed"?"Корм":titles[k]}{k==="clean"&&debris>0&&<b>{debris}</b>}</button>;
- const quick:CareAction[]=["feed","drink","pet","play",sleep?"wake":"clean"];
+   onClick={()=>{more.current?.close();if(k==="play")setBall(ball?undefined:"ready");else void act(k)}}><Icon name={k}/>{k==="feed"?"Корм":k==="groom"?"Почистить":titles[k]}{k==="clean"&&debris>0&&<b>{debris}</b>}</button>;
+ const quick:CareAction[]=["feed","play"];
+ const weak=(Object.keys(stats) as (keyof typeof stats)[]).reduce((a,b)=>needs[a]<=needs[b]?a:b);
  return <div className="ocean-yard" data-active={id!==null}>
  <div onClick={()=>{if(!contact&&!ball&&!trick&&effect!=="play"&&id!==null){touch(true);void act("pet");window.setTimeout(()=>touch(false),1400)}}}>
  <Tank sea={sea} food={food} effect={sleep&&effect!=="pet"?"sleep":effect} trick={trick}>
@@ -246,16 +252,19 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
  <button onClick={()=>{if(ball==="caught")setBall("ready");else{setBall(undefined);void act("play")}}}>{ball==="ready"?"🏐 Бросить мяч":"Ещё бросок"}</button>
  <button aria-label="Закончить игру" onClick={()=>setBall(undefined)}>×</button></div>}</div>
  <section className="stable-toolbar sea-tools">
+ <Journey compact/>
+ <div className="sea-acts care-buttons care-primary">{quick.map(actionButton)}
+   <button onClick={()=>more.current?.showModal()}><Icon name="pet"/>Уход{(needs[weak]<40||debris>0)&&<sup>!</sup>}</button>
+ </div>
+ <button className="pet-status" onClick={()=>more.current?.showModal()}>{sleep?"Спит":needs[weak]<40?stats[weak]+" · "+needs[weak]+"%":debris?"Пора убрать":data.careVisit?.ballPaused?"Нужна забота":stages[age]}</button>
+ <button className="talk-entry" aria-label="Поговорить по-английски" onClick={()=>talk(true)}><Icon name="chat"/>Чат</button>
+ <dialog ref={more} className="yard-sheet" aria-label="Уход и игры" onClick={e=>{if(e.target===e.currentTarget)more.current?.close()}}>
+ <header>Уход и игры<button aria-label="Закрыть" onClick={()=>more.current?.close()}>×</button></header>
  <div className="care-meters">{Object.entries(stats).map(([k,v])=>{
    const value=needs[k as keyof typeof stats];
    return <label key={k}><span className="care-meter-title">{v}<small>{value}%</small></span><meter min={0} max={100} data-severity={value<40?"critical":value<=60?"low":"good"} value={value}/></label>
  })}<div className="growth-chip">{stages[age]}</div></div>
- <div className="sea-acts care-buttons care-primary">{quick.map(actionButton)}</div>
- {data.careVisit?.ballPaused&&!effect&&!speech&&<small className="ocean-feedback">Питомец соскучился. Сначала напои или погладь его.</small>}
- <button className="talk-entry" aria-label="Поговорить по-английски" onClick={()=>talk(true)}><span aria-hidden="true">•••</span> Поговорить</button>
- <button className="yard-more" onClick={()=>more.current?.showModal()}>Ещё ▴</button>
- <dialog ref={more} className="yard-sheet" aria-label="Ещё действия" onClick={e=>{if(e.target===e.currentTarget)more.current?.close()}}>
- <header>Уход и игры<button aria-label="Закрыть" onClick={()=>more.current?.close()}>×</button></header>
+ {data.careVisit?.ballPaused&&<small>Питомец соскучился. Сначала напои или погладь его.</small>}
  <div className="sea-acts">{actions.filter(k=>!quick.includes(k)).map(actionButton)}</div>
  <strong>{cat.fish[id].name} · {stages[age]}</strong>
  <small>Рост · {sea.growth[id]}/126 {sea.foodBoosts?.[id]&&" · "+feeds[sea.foodBoosts[id]!.food]+" ×"+foodRewards[sea.foodBoosts[id]!.food].multiplier}</small>
@@ -290,17 +299,21 @@ function Pearls({sea,send}:{sea:Sea;send:Apply}){
   setTimeout(()=>{say(["Яйцо","Украшение","Локация","Зелье роста","Три брецеля","Три брецеля"][index]);lock(false);playCue("milestone")},3600)
  }
  return <section className="page-panel wheel-page sea-wheel">
+ <div className="wheel-left">
  <div className="wheel-show" data-spinning={busy}>
  <header className="wheel-header"><h2 className="wheel-heading">Колесо прилива</h2><span className="wheel-balance">◉ <b>{tokens}</b></span></header>
  <div className="wheel-stage" aria-hidden="true">
  <div className="show-lights">{Array.from({length:42},(_,i)=><i key={i} style={{"--lamp":i} as CSSProperties}/>)}</div>
  <div className="wheel-pointer"/>
  <div className="wheel-disk" style={{background:"conic-gradient(from -36deg,#05a8ce 20%,#663ad4 20% 40%,#10c6ab 40% 60%,#ea5177 60% 80%,#ffc842 80%)",transform:"rotate("+angle+"deg)"}}>
- {["🥚","💎","🏝️","🧪","🥨"].map((v,i)=><span className="wheel-sector" key={v} style={{"--sector-turn":i*72+"deg"} as CSSProperties}><span>{v}</span></span>)}
+ {(["egg","gem","trail","potion","pretzel"] as const).map((v,i)=><span className="wheel-sector" key={v} style={{"--sector-turn":i*72+"deg"} as CSSProperties}><span><Icon name={v}/></span></span>)}
  </div><div className="wheel-hub">★</div></div></div>
  <button className="primary-action wheel-spin" disabled={busy||!tokens} onClick={spin}>{busy?"Колесо крутится…":"Крутить · 1 жетон"}</button>
+ </div>
+ <div className="wheel-right">
  {won&&<div className="wheel-result" role="status">{won}</div>}
  <details className="wheel-prizes"><summary>Что можно выиграть</summary><p>Яйцо, украшение, локация, зелье роста или три брецеля. Все доступные категории равновероятны.</p></details>
  <section className="wheel-goals"><h3>Как получить жетоны</h3><p>Первый жетон в подарок. За каждый новый зачёт — ещё один. Дополнительные билеты есть в магазине.</p></section>
+ </div>
  </section>
 }

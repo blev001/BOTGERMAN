@@ -1,5 +1,6 @@
 {
   "billionaire": {"id": 77, "target": 1000, "name": "Лошадь-миллиардер"},
+  "balloon-horse": {"id": 78, "target": 30, "name": "Лошадка из шариков"},
   "locations": [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 84, 90, 102, 108, 120, 126, 144, 162, 180, 216, 48, 78, 96, 114, 132, 150, 168, 198, 156, 92, 104, 138, 36, 174, 26, 58, 112, 146, 34, 64, 82, 46, 70, 100, 154, 176, 190, 204, 216, 184],
   "locationGoals": {
     "53": {"label": "Узнать 8 разных слов по картинкам и пройти 3 повторения", "practice": {"pictures": 8, "reviews": 3}},
@@ -52,6 +53,7 @@
     {"id": "robot-horse", "metric": "careRecoveries", "target": 3, "label": "Трижды вернуть питомца к игре после пропуска ухода", "lessons": 18},
     {"id": "rhinoceros", "metric": "errors", "target": 50, "label": "Успешно пройти 50 разборов ошибок"},
     {"id": "voxel-horse", "wheel": true, "label": "Выиграть яйцо на колесе фортуны"},
-    {"id":"circus-horse","metric":"tricks","target":15,"label":"Выучить все 15 разных трюков с любыми питомцами"}
+    {"id":"circus-horse","metric":"tricks","target":15,"label":"Выучить все 15 разных трюков с любыми питомцами"},
+    {"id":"balloon-horse","metric":"dailyTasks","target":30,"label":"Выполнить 30 ежедневных заданий в Land","pet":78}
   ]
 }

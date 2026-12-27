@@ -89,9 +89,12 @@ const specialEntries: Entry[] = [
 export const shopHorses:Entry[]=worlds.land.map((e,i)=>({name:e.name,coat:"orange",accent:"yellow",mark:e.shape as Mark,special:"market-"+i,
   description:["Густая грива цвета серебра и мягкий четырёхтактный ход.","Пятнистый пони с россыпью тёмных пятен.","Завитки на шее и тёплая медная масть.","Полосы постепенно исчезают на спине.","Светлая лошадь из болот Камарга.","Тяжеловоз с золотистой гривой.","Стройная лошадь с атласным блеском шерсти.","Дымчатая шерсть и тёмная грива.","Мощный тяжеловоз с белыми чулками.","Мерцающая грива цвета полярного сияния."][i]}));
 export const billionaire=rewardCatalog.billionaire;
+export const balloonHorse=rewardCatalog["balloon-horse"];
 const billionaireHorse:Entry={name:billionaire.name,coat:"blue",accent:"yellow",mark:"waves",special:"billionaire",
   description:"Вороной жеребёнок с золотой гривой, изумрудной бабочкой и маленьким цилиндром. Повзрослев, носит очки в золотой оправе."};
-export const collection = [...ordinary,...specialEntries,...shopHorses,billionaireHorse];
+const balloonHorsePet:Entry={name:balloonHorse.name,coat:"pink",accent:"cyan",mark:"patches",special:"balloon-horse",
+  description:"Лошадка из глянцевых розовых шариков с голубой скрученной гривой, звёздочкой-заплаткой на боку и мягкими шариками-копытами. Любит покачиваться и легко подпрыгивать."};
+export const collection = [...ordinary,...specialEntries,...shopHorses,billionaireHorse,balloonHorsePet];
 export const isCat=(special?:string)=>special==="wendy"||special==="casper";
 type CareMetric="balls"|"drinks"|"cleans"|"grooms";
 export const practiceNames={pictures:"Слова по картинкам",reviews:"Повторения",errors:"Разборы ошибок",dialogues:"Переписки",voice:"Голосовые задания"} as const;
@@ -102,12 +105,13 @@ export const practiceMet=(counts:PracticeCounts|undefined,required:PracticeCount
 export const practiceStatus=(counts:PracticeCounts|undefined,required:PracticeCounts)=>
   (Object.keys(required) as PracticeMode[]).map(mode=>`${practiceNames[mode]}: ${Math.min(counts?.[mode]??0,required[mode]??0)}/${required[mode]}`);
 export type RecoveryMetric="careRecoveries"|"dirtyCleanups";
-type RareGoal={id:string;label:string;lessons?:number;practice?:PracticeCounts} & (
+type RareGoal={id:string;label:string;lessons?:number;practice?:PracticeCounts;pet?:number} & (
   {wheel:true;target?:never;metric?:never}
-  | {wheel?:false;target:number;metric:"tricks"|RecoveryMetric|CareMetric|"lessons"|"foods"|"exams"|"perfectExams"|PracticeMode}
+  | {wheel?:false;target:number;metric:"tricks"|RecoveryMetric|CareMetric|"lessons"|"foods"|"exams"|"perfectExams"|"dailyTasks"|PracticeMode}
 );
 export const rareGoals=rewardCatalog.rare as readonly RareGoal[];
 export const ordinaryPetCount=rewardCatalog.ordinary.count;
+export const rarePetId=(goal:{pet?:number},index:number)=>goal.pet??ordinaryPetCount+index;
 export const lessonGate=(goal:RareGoal)=>goal.lessons??0;
 export function ordinaryEggGoal(id:number) {
   const spec=rewardCatalog.ordinary;
@@ -118,8 +122,9 @@ export function ordinaryEggGoal(id:number) {
 }
 
 export function petEggRequirement(id:number) {
+  if(id===balloonHorse.id)return rareGoals.find(goal=>goal.pet===id)?.label??"Выполнить "+balloonHorse.target+" ежедневных заданий в Land";
   if(id===billionaire.id)return "Заработать "+billionaire.target+" BC в Land и Ocean суммарно";
-  if(id>=67)return "Магазин · "+worlds.land[id-67].price+" BC";
+  if(id>=67&&id<67+worlds.land.length)return "Магазин · "+worlds.land[id-67].price+" BC";
   const rare=rareGoals[id-ordinaryPetCount];
   if(!rare)return ordinaryEggGoal(id).label;
   const lessons=lessonGate(rare);

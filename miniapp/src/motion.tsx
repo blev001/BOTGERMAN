@@ -1,6 +1,6 @@
 import {PetCanvas,type MotionProps} from "./pet-canvas";
 import {usePet3D} from "./pet-mode";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ages } from "./age-art";
 import { clearMatte, loadSprite } from "./sprite-image";
 import { horseArt } from "./horse-art";
@@ -127,10 +127,30 @@ export function HorseMotion(props:MotionProps){
 
 function SpriteMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=false,playback=1,showJoints=false,frameInterval=30}:MotionProps) {
   const canvas=useRef<HTMLCanvasElement>(null);
-  const pixelRatio=Math.min(collection[index]?.special==="pegasus"?2.25:1.5,Math.max(1,window.devicePixelRatio||1));
-  const resolution=Math.round(size*pixelRatio);
+  const [resolution,setResolution]=useState(size*1.5);
+  const pixelRatio=resolution/size;
   const inputs=useRef({action,snack,skin,sleepingTouch,playback,showJoints});
   inputs.current={action,snack,skin,sleepingTouch,playback,showJoints};
+  // Match the canvas backing store to its real on-screen size so phones at 2x-3x
+  // DPR do not upscale a small sprite buffer.
+  useEffect(()=>{
+    const element=canvas.current;
+    if(!element)return;
+    const measure=()=>{
+      const rect=element.getBoundingClientRect();
+      const css=Math.max(rect.width,rect.height);
+      if(css<=0)return;
+      const dpr=Math.max(1,window.devicePixelRatio||1);
+      const wanted=clamp(css*dpr,size*1.5,size*3);
+      const next=clamp(Math.round(wanted/36)*36,size*1.5,size*3);
+      setResolution(previous=>previous===next?previous:next);
+    };
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(element);
+    window.addEventListener("resize",measure);
+    return ()=>{observer.disconnect();window.removeEventListener("resize",measure);};
+  },[]);
   useEffect(()=>{
     const element=canvas.current;
     const ctx=element?.getContext("2d");

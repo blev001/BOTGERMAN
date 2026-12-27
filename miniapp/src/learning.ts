@@ -1,9 +1,17 @@
 import {finals as rules} from "../../app/worlds.json";
+import daily from "../../app/daily_tasks.json";
 import english from "../../app/english.json";
 import curriculum from "./course-index.json";
 import type {Game,Snapshot,World} from "./game-client";
 
 export type Day=Partial<Record<"lesson"|"practice"|"weekly"|"final"|"archive",number>>;
+export type DailyDifficulty=keyof typeof daily.rewards;
+export type DailyTask={id:string;category:"study"|"care"|"trick";difficulty:DailyDifficulty;icon:string;label:string;hint:string;target:"Учебник"|"Домик"};
+const dailyTaskCatalog=daily.tasks as unknown as Record<string,Omit<DailyTask,"id">>;
+export const dailyRewards=daily.rewards as Record<DailyDifficulty,number>;
+export const dailyDifficultyLabels=daily.difficultyLabels as Record<DailyDifficulty,string>;
+const dailyCareActions=["pet","feed","drink","wash","groom","clean","walk","play","checkup"];
+const dailyCareTargets:Record<string,string[]>={care_drink:["drink"],care_pet:["pet"],care_checkup:["checkup"],care_wash:["wash"],care_groom:["groom"],care_walk:["walk"],care_play:["play"]};
 type Card={kind:"choice"|"order"|"gap";prompt:string;line?:string;options?:string[]};
 type Mistake={prompt:string;answer:string;expected:string;phrase:string;why?:string};
 export type Final={
@@ -12,19 +20,55 @@ export type Final={
  result?:{day:string;score:number;award:number;mistakes:Mistake[]};
 };
 export type Learning={
- history?:Record<string,Day>;finals?:Record<string,Final>;careDate?:string;trickDate?:string;chestDate?:string;
+ history?:Record<string,Day>;finals?:Record<string,Final>;careDate?:string;trickDate?:string;chestDate?:string;chestReward?:number;
+ dailyActions?:Record<string,string[]>;
 };
 export type LearningOp={op:"startFinal";world:World;level:string}|
  {op:"answerFinal";world:World;level:string;id:string;position:number;answer:string};
 export const courseLevels=(ocean:boolean)=>ocean?["B1","B2","C1"]:["A1","A2","B1"];
-export function tasks(target:Game,day:string){
- const row=target.history?.[day];
- return [!!(row?.lesson||row?.weekly||row?.final),target.careDate===day,target.trickDate===day];
+export function dailyTasks(world:World,day:string){
+ const ordinal=Math.floor(Date.parse(day+"T00:00:00Z")/86400000)+719163,offset=world==="land"?0:4,chosen:string[]=[];
+ daily.pools.forEach((pool,slot)=>{
+  let id=pool[(ordinal+offset+slot*2)%pool.length];
+  if(slot===2&&(id===chosen[1]||chosen[1]==="care_any"&&dailyTaskCatalog[id].category==="care"))id="trick_any";
+  chosen.push(id);
+ });
+ return chosen.map(id=>({...dailyTaskCatalog[id],id}));
+}
+export function dailyTaskDone(target:Game,day:string,taskId:string){
+ const row=target.history?.[day]??{},actions=target.dailyActions?.[day]??[],careActions=actions.filter(action=>dailyCareActions.includes(action));
+ if(taskId==="study_any")return Boolean(row.lesson||row.practice||row.weekly||row.final);
+ if(taskId==="study_lesson")return Boolean(row.lesson);
+ if(taskId==="study_practice")return Boolean(row.practice);
+ if(taskId==="care_any")return target.careDate===day||careActions.length>0;
+ const required=dailyCareTargets[taskId];
+ if(required)return careActions.length?careActions.some(action=>required.includes(action)):target.careDate===day;
+ if(taskId==="trick_any")return target.trickDate===day||actions.some(action=>action==="trainTrick"||action==="showTrick");
+ return false;
+}
+export function dailyProgress(target:Game,world:World,day:string){
+ const tasks=dailyTasks(world,day),done=tasks.map(task=>dailyTaskDone(target,day,task.id));
+ return {tasks,done,total:tasks.reduce((sum,task)=>sum+dailyRewards[task.difficulty],0),allDone:done.every(Boolean)};
+}
+export function creditDemoDailyTasks({game}:Snapshot){
+ const days=game.dailyTaskDays??={},day=game.wallet?.day;
+ let total=game.dailyTasksDone??0;
+ if(day){
+  for(const world of ["land","ocean"] as const){
+   const target=world==="ocean"?game.ocean:game;
+   if(!target)continue;
+   const done=dailyProgress(target,world,day).done.filter(Boolean).length;
+   const key=world+":"+day,previous=days[key]??0;
+   if(done>previous){days[key]=done;if(world==="land")total+=done-previous;}
+  }
+ }
+ game.dailyTasksDone=total;
 }
 export function creditDemoDaily({game}:Snapshot){
- const target=game.world==="ocean"?game.ocean!:game,w=game.wallet!;
- if((target.chestDate??"")>=w.day||!tasks(target,w.day).every(Boolean))return false;
- target.chestDate=w.day;w.coins+=rules.daily;
+ const world=game.world??"land",target=world==="ocean"?game.ocean!:game,w=game.wallet!;
+ const progress=dailyProgress(target,world,w.day);
+ if((target.chestDate??"")>=w.day||!progress.allDone)return false;
+ target.chestDate=w.day;target.chestReward=progress.total;w.coins+=progress.total;
  return true;
 }
 export function logDemo(target:Game,day:string,kind:keyof Day){

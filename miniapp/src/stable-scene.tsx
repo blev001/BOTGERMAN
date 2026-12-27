@@ -7,6 +7,7 @@ import { HorseTalk } from "./horse-talk";
 import { FoodArt } from "./egg-visual";
 import {foodBoostUses,foodRewards,type CareAction,type CareVisit,type Dropping,type FoodBoost,type Needs,type Snapshot,type Trick,type TrickCue,type Yard} from "./game-client";
 import {YardTricks} from "./yard-tricks";
+import {Journey,Icon} from "./adventure";
 import yardActivities from "../../app/yard_activities.json";
 import { findPlace, locationGround, YardLocation } from "./places";
 import {playCue} from "./retro-audio";
@@ -460,6 +461,21 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       {ball.phase==="caught"&&<button className="soft-action" onClick={()=>openBall()}>Ещё бросок</button>}
       <button className="soft-action" onClick={()=>setGameBall(null)} aria-label="Закончить игру">×</button>
     </div>}
+    <Journey compact/>
+    <div className="care-buttons care-primary">
+      <button type="button" disabled={sleeping&&!growthPotions} onClick={()=>setFeedMenu(!feedMenu)} aria-expanded={feedMenu}><Icon name="feed"/>Корм</button>
+      <button type="button" disabled={sleeping||visit?.ballPaused} aria-pressed={Boolean(ball)} onClick={()=>{if(ball)setGameBall(null);else{openBall();showYardReaction();}}}><Icon name="play"/>Играть</button>
+      <button type="button" onClick={()=>more.current?.showModal()}><Icon name="pet"/>Уход{(needs[weak]<40||localDroppings.length>0)&&<sup>!</sup>}</button>
+    </div>
+    <button type="button" className="talk-entry" disabled={nightSleep} onClick={()=>onTalk(true)}><Icon name="chat"/>Чат</button>
+    {talkOpen&&<HorseTalk horse={horse} breed={breed} growth={growth} close={()=>onTalk(false)}/>}
+    <button type="button" className="pet-status" onClick={()=>more.current?.showModal()}>
+      {sleeping?"Спит":needs[weak]<40?advice[weak]:localDroppings.length?"Пора убрать":visit?.ballPaused?"Нужна забота":growthLabel}
+    </button>
+    <dialog ref={more} className="yard-sheet" aria-label="Уход и игры" onClick={e=>{
+      if(e.target===e.currentTarget||(e.target as HTMLElement).closest("button"))more.current?.close();
+    }}>
+    <header>Уход и игры<button aria-label="Закрыть">×</button></header>
     <div className="care-meters">
       {careMeters.map(([key,label])=>{
         const value=needs[key];
@@ -471,27 +487,16 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
       <div className="growth-chip">{growthLabel}</div>
     </div>
     <div className="care-buttons care-primary">
-      <button type="button" disabled={sleeping&&!growthPotions} onClick={()=>setFeedMenu(!feedMenu)} aria-expanded={feedMenu}><i className="care-icon" data-icon="food" aria-hidden="true">{depth?<FoodArt name="carrot"/>:"🥕"}</i>Корм</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("drink")}><i className="care-icon" aria-hidden="true">{depth?<FoodArt name="water"/>:"💧"}</i>Напоить</button>
-      <button type="button" onClick={()=>interact("pet")}><i className="care-icon" data-icon="pet" aria-hidden="true">💗</i>Гладить</button>
-      <button type="button" disabled={sleeping||visit?.ballPaused} aria-pressed={Boolean(ball)} onClick={()=>{if(ball)setGameBall(null);else{openBall();showYardReaction();}}}><i className="care-icon" data-icon="play" aria-hidden="true">{depth?<FoodArt name="ball"/>:"⚽"}</i>Играть</button>
-      <button type="button" disabled={sleeping||!localDroppings.length} onClick={()=>interact("clean")}><i className="care-icon" data-icon="clean" aria-hidden="true">{depth?<FoodArt name="broom"/>:"🧹"}</i>Убрать{localDroppings.length>0&&<b aria-label={String(localDroppings.length)}>{localDroppings.length}</b>}</button>
-    </div>
-    <button type="button" className="talk-entry" disabled={nightSleep} onClick={()=>onTalk(true)}><span aria-hidden="true">•••</span> Поговорить</button>
-    {talkOpen&&<HorseTalk horse={horse} breed={breed} growth={growth} close={()=>onTalk(false)}/>}
-    <button type="button" className="yard-more" onClick={()=>more.current?.showModal()}>Ещё ▴</button>
-    <dialog ref={more} className="yard-sheet" aria-label="Ещё действия" onClick={e=>{
-      if(e.target===e.currentTarget||(e.target as HTMLElement).closest("button"))more.current?.close();
-    }}>
-    <header>Уход и игры<button aria-label="Закрыть">×</button></header>
-    <div className="care-buttons care-primary">
-      <button type="button" disabled={sleeping} onClick={()=>interact("shake","wash")}><i className="care-icon" aria-hidden="true">🫧</i>Помыть</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("groom")}><i className="care-icon" aria-hidden="true">{depth?<FoodArt name="brush"/>:"🪮"}</i>Расчесать</button>
-      <button type="button" disabled={nightSleep} onClick={()=>sleeping?interact("perk","wake"):interact("nap")}><i className="care-icon" aria-hidden="true">🌙</i>{nightSleep?"До 08:00":sleeping?"Разбудить":"Сон"}</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("walk")}><i className="care-icon" data-icon="walk" aria-hidden="true">🐾</i>Гулять</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("gallop")}><i className="care-icon" aria-hidden="true">💨</i>Бежать</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("call")}><i className="care-icon" aria-hidden="true">📣</i>Позвать</button>
-      <button type="button" disabled={sleeping} onClick={()=>interact("look","checkup")}><i className="care-icon" aria-hidden="true">🩺</i>Осмотреть</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("drink")}><Icon name="drink"/>Напоить</button>
+      <button type="button" onClick={()=>interact("pet")}><Icon name="pet"/>Гладить</button>
+      <button type="button" disabled={sleeping||!localDroppings.length} onClick={()=>interact("clean")}><Icon name="clean"/>Убрать · {localDroppings.length}</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("shake","wash")}><Icon name="wash"/>Помыть</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("groom")}><Icon name="groom"/>Расчесать</button>
+      <button type="button" disabled={nightSleep} onClick={()=>sleeping?interact("perk","wake"):interact("nap")}><Icon name={sleeping?"wake":"sleep"}/>{nightSleep?"До 08:00":sleeping?"Разбудить":"Сон"}</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("walk")}><Icon name="walk"/>Гулять</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("gallop")}><Icon name="trail"/>Бежать</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("call")}><Icon name="call"/>Позвать</button>
+      <button type="button" disabled={sleeping} onClick={()=>interact("look","checkup")}><Icon name="checkup"/>Осмотреть</button>
     </div>
     <div className="care-summary">
       <div className="pet-id"><strong>{horse.split(" · ")[0]}</strong>{horse.includes(" · ")&&<small>{horse.split(" · ")[1]}</small>}</div>

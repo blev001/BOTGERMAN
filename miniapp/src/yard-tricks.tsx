@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {Icon} from "./adventure";
 import yardActivities from "../../app/yard_activities.json";
 import {trickSequence,type Trick,type TrickCue,type Yard} from "./game-client";
 
@@ -56,7 +57,7 @@ export function YardTricks({ocean,yard,hint,sleeping,onOpen,onCue,onPerform}:Pro
     if(event.currentTarget.open)onOpen();
     else{setStep(null);setMessage("");}
   }}>
-    <summary><strong>🏆 Трюки</strong><small>{learnedCount}/{tricks.length} выучено</small></summary>
+    <summary><strong><Icon name="star"/>Трюки</strong><small>{learnedCount}/{tricks.length} выучено</small></summary>
     <div className="arena-levels" aria-label="Сложность">
       {[1,2,3,4,5].map(n=><button type="button" key={n} disabled={pending} aria-pressed={level===n}
         onClick={()=>{setSelected(tricks.find(t=>yardActivities.levels[t]===n)!);setStep(null);setMessage("")}}>★ {n}</button>)}

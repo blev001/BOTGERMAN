@@ -11,15 +11,16 @@ import {telegram} from "./telegram-host";
 import {StudyMark} from "./study-celebration";
 import {wheelPrizes,type WheelPrize} from "./wheel";
 import "./wheel.css";
+import {Icon} from "./adventure";
 
 const sectors={
-  horse:{label:"Лошадь",icon:"🐴",color:"#ff8927"},
-  location:{label:"Локация",icon:"🏞️",color:"#03bba3"},
-  blanket:{label:"Попона",icon:"🎀",color:"#ee3476"},
-  potion:{label:"Зелье роста",icon:"🧪",color:"#6254e2"},
-  brezels:{label:"3 брецеля",icon:"🥨",color:"#f7b21b"},
-  secretHorse:{label:"Секретная лошадь",icon:"🦄",color:"#1284db"},
-  secretLocation:{label:"Секретная локация",icon:"🌌",color:"#8427cf"},
+  horse:{label:"Лошадь",icon:<Icon name="egg"/>,color:"#da793b"},
+  location:{label:"Локация",icon:<Icon name="trail"/>,color:"#158472"},
+  blanket:{label:"Попона",icon:<Icon name="blanket"/>,color:"#bc536c"},
+  potion:{label:"Зелье роста",icon:<Icon name="potion"/>,color:"#6462a8"},
+  brezels:{label:"3 брецеля",icon:<Icon name="pretzel"/>,color:"#d38c26"},
+  secretHorse:{label:"Секретная лошадь",icon:<Icon name="star"/>,color:"#327a92"},
+  secretLocation:{label:"Секретная локация",icon:<Icon name="gem"/>,color:"#894e86"},
 };
 const goalNames:Record<string,string>={
   welcome:"Первый жетон",A1:"Пройти A1",A2:"Пройти A2",B1:"Пройти B1",
@@ -122,6 +123,7 @@ export function WheelPane({data,apply,openCollection,live,onWin}:{
     }
   }
   return <section className="page-panel wheel-page" aria-label="Колесо фортуны">
+    <div className="wheel-left">
     <div className="wheel-show" data-spinning={busy}>
     <header className="wheel-header">
       <h2 className="wheel-heading" tabIndex={-1}>Колесо фортуны</h2><span className="wheel-balance" aria-label={`Жетонов: ${tokens}`}>◉ <b>{tokens}</b></span>
@@ -140,6 +142,8 @@ export function WheelPane({data,apply,openCollection,live,onWin}:{
     <button className="primary-action wheel-spin" disabled={busy||(!tokens&&!retrying)} onClick={()=>void spin()}>
       {busy?"Колесо крутится…":retrying?"Проверить вращение":"Крутить · 1 жетон"}
     </button>
+    </div>
+    <div className="wheel-right">
     {prize&&<div className="wheel-result" role="status">
       <span className="wheel-result-art" aria-hidden="true">{prize.art}</span>
       <div><small>Последний выигрыш</small><strong>{prize.title}</strong></div>
@@ -156,5 +160,6 @@ export function WheelPane({data,apply,openCollection,live,onWin}:{
         {count<target&&<progress value={count} max={target} aria-label={goalNames[id]}/>}
       </li>)}</ul>
     </section>
+    </div>
   </section>;
 }

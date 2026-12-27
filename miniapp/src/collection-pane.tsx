@@ -1,6 +1,7 @@
 import {Badge,rarity,TierFilter} from "./rarity";
 import {useEffect,useRef,useState} from "react";
-import {billionaire,collection,ordinaryPetCount,petEggRequirement,practiceStatus} from "./catalog";
+import {balloonHorse,billionaire,collection,ordinaryEggGoal,ordinaryPetCount,petEggRequirement,practiceStatus} from "./catalog";
+import {AlbumGoals} from "./adventure";
 import {AtlasImage,EggVisual} from "./egg-visual";
 import type {Snapshot,useGame} from "./game-client";
 import {lifeIndex,stageName} from "./growth";
@@ -134,13 +135,17 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
             <span className="collection-image pet-image"><EggVisual index={id} opening={opening===id} eager/></span>
             <span className="tile-copy">
               <strong>{opening===id?"Скорлупа трещит…":won?eggName:"Открыть яйцо"}</strong><Badge level={rarity(tab,id)}/>
-              {id===billionaire.id&&<small>{eggName} · {petEggRequirement(id)}</small>}
+              {(id===billionaire.id||id===balloonHorse.id)&&<small>{eggName} · {petEggRequirement(id)}</small>}
               {won&&<small className="collection-origin"><b>Как получено</b><span>{wheelEggOrigin}</span></small>}
               {won&&opening!==id&&<small>Открыть яйцо ↗</small>}
             </span>
           </button>;
         })}
       </div></section>}
+      <AlbumGoals goals={lockedPets.filter(({id})=>id<ordinaryPetCount&&match(id)).slice(0,3).map(({id})=>({
+        id,description:petEggRequirement(id),care:study.completed>=ordinaryEggGoal(id).lessons,
+        art:<HorseArt index={id} stage={2} thumbnail/>
+      }))}/>
       {owned.length>0&&<section className="egg-shelf"><h3>Открытые питомцы</h3><div className="collection-grid">
         {owned.filter(match).sort((a,b)=>Number(b===active)-Number(a===active)).map(id=>{
           const selected=active===id;
@@ -170,6 +175,10 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
             <span className="tile-copy"><strong>{entry.special==="voxel-horse"?"Секретная лошадь":secret?"Секретный питомец":entry.name}</strong><Badge level={rarity(tab,id)}/>
               <small>{entry.special==="voxel-horse"?wheelUnlockHint:petEggRequirement(id)}</small>
               {id===billionaire.id&&<small>{game.wallet?.lifetime??0} / {billionaire.target} BC · Покупки не уменьшают прогресс</small>}
+              {id===balloonHorse.id&&<div className="blanket-progress">
+                <progress value={Math.min(game.dailyTasksDone??0,balloonHorse.target)} max={balloonHorse.target} aria-label={petEggRequirement(id)}/>
+                <small>{Math.min(game.dailyTasksDone??0,balloonHorse.target)}/{balloonHorse.target} заданий в Land</small>
+              </div>}
               {id<ordinaryPetCount&&<small>{wheelUnlockHint}</small>}
             </span>
           </article>;

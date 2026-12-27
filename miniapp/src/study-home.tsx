@@ -1,4 +1,5 @@
 import type {ReactNode} from "react";
+import {Journey,Icon} from "./adventure";
 import {blankets} from "./blankets";
 import {foodRewards,type StudyProgress} from "./game-client";
 import type {Difficulty,Lesson} from "./study-data";
@@ -23,7 +24,7 @@ type CardProps={name:string;icon:string;tone:"violet"|"rose"|"blue"|"amber"|"min
   status?:string;reward?:string;action:string;onOpen:()=>void;disabled?:boolean};
 export function ModeCard({name,icon,tone,children,status,reward,action,onOpen,disabled}:CardProps){
   return <article className="study-mode-card" data-tone={tone}>
-    <span className="study-mode-icon" aria-hidden="true">{icon}</span>
+    <span className="study-mode-icon" aria-hidden="true"><Icon name={icon==="Aa"?"book":icon==="☆"?"star":icon==="↻"?"trail":icon==="▧"?"album":"chat"}/></span>
     <div className="study-mode-copy">
       <h4>{name}</h4>
       <p>{children}</p>
@@ -47,11 +48,7 @@ export function StudyHome({ocean,progress,studyDays,resume,live,loading,difficul
     .map(food=>food.name.toLocaleLowerCase("ru")).join(", ");
   const reviewEmpty=(live||ocean)&&progress.due===0;
   return <>
-    <header className="study-home-header">
-      <div><h2>Учебник</h2><p>{progress.level} · {progress.completed} из {progress.total} уроков</p></div>
-      <span className="study-home-emblem" aria-hidden="true">Aa</span>
-      <progress value={progress.completed} max={progress.total} aria-label="Прогресс учебника"/>
-    </header>
+    <Journey/>
 
     {resume&&<section className="study-resume">
       <div><strong>{resume.title}</strong><small>Незавершённое занятие · {resume.position}/{resume.total}</small></div>
@@ -59,9 +56,9 @@ export function StudyHome({ocean,progress,studyDays,resume,live,loading,difficul
     </section>}
     <section className="study-today" aria-labelledby="study-today-title">
       <div>
-        <h3 id="study-today-title">Занятие на сегодня</h3>
+        <h3 id="study-today-title">{progress.level} · Занятие на сегодня</h3>
         <p>{progress.completed===progress.total&&ocean?"Курс завершён. Можно повторять темы и сдавать зачёты.":progress.dailyComplete?"Выполнено. Новое занятие появится завтра.":
-          progress.due>0&&!progress.dailyReviewDone?"Сначала короткое повторение, затем урок дня.":"Короткий урок из твоего курса."}</p>
+          progress.due>0&&!progress.dailyReviewDone?"Сначала короткое повторение, затем урок дня.":"Пройди урок, чтобы приблизиться к следующей остановке."}</p>
       </div>
       {!progress.dailyComplete&&<>
         <p className="study-today-reward"><span aria-hidden="true">✦</span>За новый урок +20 BC{!ocean&&nextTreats?" · "+nextTreats:""}</p>
@@ -119,12 +116,12 @@ export function TextbookWeeks({weeks,completed,loading,currentWeek,setWeek,onLes
       {weeks.map(unit=>{
         const done=unit.lessons.filter(item=>completed.has(item.id)).length;
         const examDone=unit.passed;
-        return <section className="textbook-week" key={unit.number}>
+        return <section className="textbook-week" key={unit.number} data-complete={examDone}>
           <button className="week-title" aria-expanded={currentWeek===unit.number} onClick={()=>setWeek(currentWeek===unit.number?null:unit.number)}>
             <span><small>Неделя {unit.number}</small><strong>{unit.lessons[0].scene}</strong></span><b>{done}/{unit.lessons.length} {currentWeek===unit.number?"↑":"↓"}</b>
           </button>
           {currentWeek===unit.number&&<ol>{unit.lessons.map((item,index)=><li key={item.id}>
-            <button type="button" className="lesson-entry" disabled={loading||item.locked} onClick={()=>onLesson(item.id)}>
+            <button type="button" className="lesson-entry" data-complete={completed.has(item.id)} disabled={loading||item.locked} onClick={()=>onLesson(item.id)}>
               <span className="lesson-number">{completed.has(item.id)?"✓":index+1}</span><span><strong>{item.title}</strong><small>{item.scene} · {item.questions} {item.questions===3?"задания":"заданий"}</small></span><span aria-hidden="true">›</span>
             </button>
           </li>)}<li><button className="lesson-entry" disabled={loading||done<unit.lessons.length} onClick={()=>onExam(unit.number)}>

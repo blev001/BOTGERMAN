@@ -3,9 +3,10 @@ import {finals as rules} from "../../app/worlds.json";
 import {billionaire} from "./catalog";
 import type {Snapshot} from "./game-client";
 import type {Apply} from "./market";
-import {courseLevels,tasks,type Day} from "./learning";
+import {courseLevels,dailyDifficultyLabels,dailyProgress,dailyRewards,type Day} from "./learning";
 import {playCue} from "./retro-audio";
 import "./learning.css";
+import {Icon} from "./adventure";
 
 export const LearningContext=createContext<{data:Snapshot|null;apply:Apply;go:(view:"Домик"|"Учебник")=>void}|null>(null);
 function useCourse(){
@@ -15,12 +16,13 @@ function useCourse(){
 }
 
 export function LevelExam({level}:{level:string}){
- const {eggs,target,done,levels,world,study,apply}=useCourse();
+ const {eggs,target,done,levels,world,study,apply,day}=useCourse();
  const rank=levels.indexOf(level),bonus=rules.bonuses[rank],sea=world==="ocean";
  const count=sea?new Set(done.filter(n=>Math.floor(n/32)===rank)).size:study.levels[level]??0;
  const total=sea?32:72,record=target.finals?.[level],a=record?.attempt,r=record?.result;
  const [egg,earnedEgg]=useState(false);
- const [daily,earnedDaily]=useState(false);
+ const [daily,earnedDaily]=useState(0);
+ const dailyTotal=dailyProgress(target,world,day).total;
  const dialog=useRef<HTMLDialogElement>(null);
  const [busy,lock]=useState(false),[error,note]=useState(""),[text,write]=useState(""),[order,setOrder]=useState<number[]>([]);
  const card=a?.card,options=card?.options??[],pos=a?.responses.length??0;
@@ -32,7 +34,7 @@ export function LevelExam({level}:{level:string}){
    if(!next){note("Не удалось сохранить ответ. Закрой экзамен и открой его заново.");return}
    write("");setOrder([]);dialog.current?.scrollTo(0,0);
    if(pos===rules.total-1){
-    earnedDaily(!!next.paidDaily);
+    earnedDaily(next.paidDaily?dailyTotal:0);
     earnedEgg(!eggs.includes(billionaire.id)&&next.game.eggs.includes(billionaire.id));
     playCue("milestone")
    }
@@ -42,7 +44,7 @@ export function LevelExam({level}:{level:string}){
   <div><strong>🏆 {sea?"Экзамен курса":"Экзамен"} {level}</strong><b>{record?.paid?"✓ Сдан":"+"+bonus+" BC"}</b></div>
   {count<total?<small>Пройди все уроки уровня · {count}/{total}</small>:<>
     <small>{record?.paid?"Лучший результат "+record.best+"/"+rules.total+" · Бонус получен":rules.pass+" из "+rules.total+" верных ответов · Бонус за первую сдачу"}</small>
-    <button className="soft-action" onClick={()=>{note("");earnedDaily(false);earnedEgg(false);dialog.current?.showModal()}}>{a?"Продолжить · "+(pos+1)+"/"+rules.total:r?"Итоги и пересдача":"К экзамену"}</button>
+    <button className="soft-action" onClick={()=>{note("");earnedDaily(0);earnedEgg(false);dialog.current?.showModal()}}>{a?"Продолжить · "+(pos+1)+"/"+rules.total:r?"Итоги и пересдача":"К экзамену"}</button>
   </>}
   <dialog ref={dialog} className="final-sheet" aria-label={"Экзамен "+level}>
    <header><strong>{sea?"Ocean":"Land"} · Экзамен {level}</strong><button aria-label="Закрыть экзамен" onClick={()=>dialog.current?.close()}>×</button></header>
@@ -66,7 +68,7 @@ export function LevelExam({level}:{level:string}){
    </section>:<section>
     {r?<>
      <h2>{r.score>=rules.pass?"Экзамен сдан!":"Пока не сдан"} · {r.score}/{rules.total}</h2>
-     {daily&&<strong role="status">Задания дня выполнены! +{rules.daily} BC в кошельке</strong>}
+     {daily>0&&<strong role="status">Задания дня выполнены! +{daily} BC в кошельке</strong>}
      {egg&&<strong role="status">🎩 В коллекции Land появилось яйцо «{billionaire.name}»!</strong>}
      {r.award>0&&<b className="final-prize">+{r.award} BC в кошельке магазина</b>}
      {r.mistakes.length>0&&<strong>Разбор ошибок</strong>}
@@ -87,7 +89,7 @@ function offset(day:string,n:number){return new Date(+asDate(day)+n*86400000).to
 function title(day:string){return asDate(day).toLocaleDateString("ru",{day:"numeric",month:"long",timeZone:"UTC"})}
 export function LearningProgress(){
  const {target,day,levels,world,go}=useCourse();
- const checks=tasks(target,day),claimed=target.chestDate===day;
+ const daily=dailyProgress(target,world,day),claimed=target.chestDate===day;
  const [page,flip]=useState(0),[picked,pick]=useState("");
  const days=Array.from({length:30},(_,n)=>offset(day,n-29-30*page));
  const history=target.history??{},active=days.filter(d=>history[d]);
@@ -96,10 +98,14 @@ export function LearningProgress(){
  const lessons=active.reduce((sum,d)=>sum+(history[d].lesson??0)+(history[d].archive??0),0);
  return <>
   <section className="daily-box">
-   <div><h3>Задания дня</h3><b>{checks.filter(Boolean).length}/3</b></div>
-   {["Заверши урок, зачёт или экзамен","Позаботься о питомце","Потренируй или покажи трюк"].map((label,i)=>
-    <button key={i} disabled={checks[i]} onClick={()=>go(i?"Домик":"Учебник")}><span>{checks[i]?"✓":"○"}</span>{label}{!checks[i]&&<b>›</b>}</button>)}
-   <strong>{claimed?"✓ Начислено "+rules.daily+" BC":"🎁 За все три задания автоматически получишь "+rules.daily+" BC"}</strong>
+   <div><h3>Задания дня</h3><b>{daily.done.filter(Boolean).length}/3</b></div>
+   {daily.tasks.map((task,i)=>
+    <button key={task.id} disabled={daily.done[i]} onClick={()=>go(task.target)}>
+     <span>{daily.done[i]?"✓":<Icon name={task.category==="study"?"book":task.category==="care"?"pet":"star"}/>}</span>
+     <span className="daily-task-copy"><strong>{task.label}</strong><small>{task.hint} · {dailyDifficultyLabels[task.difficulty]} · +{dailyRewards[task.difficulty]} BC</small></span>
+     {!daily.done[i]&&<b>›</b>}
+    </button>)}
+   <strong>{claimed?"✓ Начислено "+(target.chestReward??rules.daily)+" BC":"За весь набор · "+daily.total+" BC"}</strong>
   </section>
   <section className="study-log">
    <h3>История обучения</h3>

@@ -7,7 +7,9 @@
 .level-exam>div>b,.final-prize{background:#ffdf88;color:#492d16;border-radius:12px;padding:5px 9px;font-size:14px}
 .phone-preview .level-exam small,.daily-box,.study-log small{line-height:1.35;font-size:14px}
 .phone-preview .daily-box button:not(.primary-action){display:flex;align-items:center;gap:8px;background:transparent;color:inherit;text-align:left;border:0;font:inherit;font-weight:700;min-height:37px;padding:0}
-.daily-box button span{font-size:20px}.daily-box button b{margin-left:auto;font-size:20px}
+.daily-box button>span:first-child{font-size:20px;flex:none}.daily-box button b{margin-left:auto;font-size:20px}
+.daily-task-copy{display:grid;gap:2px;min-width:0;font-size:14px;line-height:1.25}
+.daily-task-copy small{font-size:12px;font-weight:600;opacity:.72}
 .phone-preview .daily-box button:disabled:not(.primary-action){opacity:.78}
 .phone-preview .study-log button,.phone-preview .final-sheet header button{background:var(--paper-edge);color:var(--ink);border:0;border-radius:10px;font:800 21px var(--ui);min-height:36px;min-width:36px}
 .study-log>div:nth-child(2){font-size:14px;text-align:center}

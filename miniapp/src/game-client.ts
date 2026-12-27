@@ -1,8 +1,8 @@
-import {creditDemoDaily,demoLearning,logDemo,type Learning,type LearningOp} from "./learning";
+import {creditDemoDaily,creditDemoDailyTasks,demoLearning,logDemo,type Learning,type LearningOp} from "./learning";
 import worlds from "../../app/worlds.json";
 import {useCallback, useEffect, useRef, useState} from "react";
 import yardActivities from "../../app/yard_activities.json";
-import {billionaire,lessonGate,ordinaryEggGoal,ordinaryPetCount,practiceMet,rareGoals,type PracticeCounts,type PracticeMode} from "./catalog";
+import {balloonHorse,billionaire,lessonGate,ordinaryEggGoal,ordinaryPetCount,practiceMet,rareGoals,rarePetId,type PracticeCounts,type PracticeMode} from "./catalog";
 import {masteredCount,awardDemoBlankets} from "./blankets";
 import {placeUnlocked} from "./places";
 import {telegram} from "./telegram-host";
@@ -37,6 +37,7 @@ export type Game = Learning & {
   hayRestockAt?:number;hayLessons?:number;
   petYard?:Record<number,Pick<DemoYard,"tricks">>;
   careDay?:string;careSteps?:number;careRecoveries?:number;dirtyCleanups?:number;
+  dailyTasksDone?:number;dailyTaskDays?:Record<string,number>;
   previewPractice?:Partial<Record<PracticeMode,string[]>>;
   previewYards?:Record<number,DemoYard>;
   wheelSpins?:Record<string,WheelPrize>;wheelLocations?:number[];growthPotions?:number;
@@ -147,10 +148,10 @@ function demoSave(state:Snapshot) {
 export function goalCounts(game:Game,study:StudyProgress) {
   const counts={tricks:masteredCount(game),lessons:study.completed,perfectExams:study.perfectExams,exams:study.exams,
     foods:game.foods.length,cleans:game.cleans,balls:game.balls,drinks:game.drinks,grooms:game.grooms,
-    careRecoveries:game.careRecoveries??0,dirtyCleanups:game.dirtyCleanups??0,
+    careRecoveries:game.careRecoveries??0,dirtyCleanups:game.dirtyCleanups??0,dailyTasks:game.dailyTasksDone??0,
     pictures:0,reviews:0,errors:0,dialogues:0,voice:0,...study.practice};
   return rareGoals.map((goal,index)=>goal.wheel?
-    Number([...game.eggs,...game.owned].includes(index+ordinaryPetCount)):counts[goal.metric]);
+    Number([...game.eggs,...game.owned].includes(rarePetId(goal,index))):counts[goal.metric]);
 }
 function demoYard(game:Game){
   if(game.active===null)return null;
@@ -177,6 +178,7 @@ function demoRewards(state:Snapshot) {
   game.wallet??={coins:location.hash==="#motion"?400:0,day:today,earned:0,seq:0,credits:[]};
   game.wallet.lifetime??=game.wallet.coins;
   if(game.wallet.day!==today)Object.assign(game.wallet,{day:today,earned:0,credits:[]});
+  creditDemoDailyTasks(state);
   if(game.active!==null)game.careDay??=today;
   updateDemoWheel(state,today);
   const delta=game.careDay?Math.round((Date.parse(today)-Date.parse(game.careDay))/86400000):0;
@@ -201,7 +203,7 @@ function demoRewards(state:Snapshot) {
       .filter(prize=>prize.kind==="horse"||prize.kind==="secretHorse").map(prize=>prize.item));
     const starters=Array.from({length:ordinaryPetCount},(_,id)=>id).filter(id=>!won.has(id));
     const starter=game.eggs.find(id=>starters.includes(id))??starters[Math.floor(Math.random()*starters.length)];
-    game.eggs=[starter,...game.eggs.filter(id=>won.has(id)||id===billionaire.id)];
+    game.eggs=[starter,...game.eggs.filter(id=>won.has(id)||id===billionaire.id||id===balloonHorse.id)];
     game.location=0;
     return;
   }
@@ -212,7 +214,7 @@ function demoRewards(state:Snapshot) {
   }
   goalCounts(game,study).forEach((value,idx)=>{
     const goal=rareGoals[idx];
-    const pet=idx+ordinaryPetCount;
+    const pet=rarePetId(goal,idx);
     if(!goal.wheel&&value>=goal.target&&study.completed>=lessonGate(goal)&&practiceMet(study.practice,goal.practice)&&!reserved.has(pet))game.eggs.push(pet);
   });
 }
@@ -225,6 +227,27 @@ function earn(game:Game,key:string,first:boolean){
  else if(!w.credits.includes(key))w.credits.push(key);
  return inc;
 }
+function demoGrowth(game:Game,credit:string,kind:string,today:string){
+  const pet=game.active;
+  if(pet===null)return;
+  if(game.creditDay!==today){game.creditDay=today;game.credits=[]}
+  const before=game.growth[pet]??0;
+  if(game.credits?.includes(credit)||before<126&&kind==="exam")return;
+  (game.credits??=[]).push(credit);
+  if(before>=126){
+    const badges=(game.mastery??={})[pet]??={};
+    badges[kind]=(badges[kind]??0)+1;
+    return {growth:0,multiplier:1};
+  }
+  const bonus=game.mentor!=null&&game.owned.includes(game.mentor)&&game.mentor!==pet&&game.mentorDay!==today;
+  const boost=game.foodBoosts?.[pet];
+  const multiplier=boost?foodRewards[boost.food].multiplier:1;
+  game.growth[pet]=Math.min(126,before+multiplier+Number(bonus));
+  if(boost&&(--boost.uses===0||game.growth[pet]===126))delete game.foodBoosts?.[pet];
+  if(bonus)game.mentorDay=today;
+  return {growth:game.growth[pet]-before,multiplier};
+}
+
 function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
   const state=structuredClone(previous);
   state.serverTime=time();
@@ -260,18 +283,25 @@ function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
     }else if(cmd.op==="mistake"){
       (fish.errors??=[]).push(cmd.lesson);
     }else if(cmd.op==="learn"){
-      fish.errors=fish.errors?.filter(i=>i!==cmd.lesson);
+      if(["lesson","review","errors"].includes(cmd.mode))fish.errors=fish.errors?.filter(i=>i!==cmd.lesson);
       const i=cmd.lesson;
       const first=cmd.mode==="lesson"&&!fish.done.includes(i);
       if(cmd.mode==="exam"&&(i%8!==7||Array.from({length:8},(_,n)=>i-n).some(n=>!fish.done.includes(n))))throw Error("Сначала закончи раздел.");
       if(first){fish.done.push(i);fish.dailyDay=todayKey()}
       if(cmd.mode==="exam"&&!fish.exams.includes(i))fish.exams.push(i);
-      if(!game.wallet!.credits.includes("en:"+i)&&fish.active!==null){
-        fish.growth[fish.active]=Math.min(126,(fish.growth[fish.active]??0)+1);
-        fish.practice[cmd.mode]=(fish.practice[cmd.mode]??0)+1;
+      fish.practice[cmd.mode]=(fish.practice[cmd.mode]??0)+1;
+      const adult=fish.active!==null&&fish.growth[fish.active]>=126;
+      const kind=cmd.mode==="lesson"?"lesson":cmd.mode==="exam"&&adult?"exam":"review";
+      const key=(cmd.mode==="exam"?"test:":"en:")+i;
+      if(demoGrowth(fish,key,kind,todayKey())&&fish.foodStudyDay!==todayKey()){
+        fish.foodStudyDay=todayKey();
+        fish.foodStudyDays=(fish.foodStudyDays??0)+1;
+        for(const food of Object.keys(foodRewards) as Treat[]){
+          if(fish.foodStudyDays%foodRewards[food].days===0)fish.inventory[food]=(fish.inventory[food]??0)+1;
+        }
       }
       logDemo(fish,todayKey(),cmd.mode==="lesson"?"lesson":cmd.mode==="exam"?"weekly":"practice");
-      earn(game,(cmd.mode==="exam"?"test:":"en:")+i,first);
+      earn(game,key,first);
       worlds.fish.forEach(({need},id)=>{if(need!==undefined&&need<=fish.done.length&&![...fish.owned,...fish.eggs].includes(id))fish.eggs.push(id)});
       worlds.gems.forEach((_,id)=>{if(2+id*4<=fish.done.length&&!fish.blankets!.includes(String(id)))fish.blankets!.push(String(id))});
     }else if(cmd.op==="selectLocation")fish.location=cmd.location;
@@ -292,7 +322,7 @@ function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
   }
   if(op.op==="selectPet"&&game.owned.includes(op.pet))game.active=op.pet;
   if(op.op==="selectLocation"&&placeUnlocked(op.location,state))game.location=op.location;
-  if(op.op==="mentor"&&(op.pet===null||(game.mastery?.[op.pet]?.lesson??0)>=6))game.mentor=op.pet;
+  if(op.op==="mentor"&&(op.pet===null||game.owned.includes(op.pet)&&(game.mastery?.[op.pet]?.lesson??0)>=6))game.mentor=op.pet;
   if(op.op==="notify")state.notifications=op.enabled;
   if(op.op==="spinWheel")demoSpin(state,op.spin);
   if(op.op==="useGrowthPotion")demoPotion(state,op.pet);
@@ -365,8 +395,19 @@ function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
       for(const key of ["mood","satiety","hygiene","energy","hydration"] as const)needs[key]=Math.min(100,Math.max(0,needs[key]));
     }
   }
-  if(op.op==="trainTrick"||op.op==="showTrick")game.trickDate=todayKey();
-  if(op.op==="care"&&["pet","drink","feed","wash","groom","clean"].includes(op.action))game.careDate=todayKey();
+  if(op.op==="trainTrick"||op.op==="showTrick"){
+    const day=todayKey();game.trickDate=day;
+    const actions=game.dailyActions??={},list=actions[day]??=[];
+    if(!list.includes(op.op))list.push(op.op);
+  }
+  if(op.op==="care"){
+    const day=todayKey();
+    if(["pet","drink","feed","wash","groom","clean"].includes(op.action))game.careDate=day;
+    if(["pet","feed","drink","wash","groom","clean","walk","play","checkup"].includes(op.action)){
+      const actions=game.dailyActions??={},list=actions[day]??=[];
+      if(!list.includes(op.action))list.push(op.action);
+    }
+  }
   if(!water)demoRewards(state);
   return state;
 }
@@ -383,6 +424,7 @@ export function useGame() {
       const game=next.game,w=game.wallet!,old=current.current?.game.wallet;
       w.lifetime=(old?.lifetime??old?.coins??0)+Math.max(0,w.coins-(old?.coins??0));
       if(w.lifetime>=billionaire.target&&![...game.owned,...game.eggs].includes(billionaire.id))game.eggs.push(billionaire.id);
+      if((game.dailyTasksDone??0)>=balloonHorse.target&&![...game.owned,...game.eggs].includes(balloonHorse.id))game.eggs.push(balloonHorse.id);
     }
     current.current=next;setData(next);if(!live)demoSave(next);
     return next;
@@ -468,27 +510,8 @@ export function useGame() {
         }
       }
     }
-    if(pet!==null){
-      const growth=game.growth??={};
-      if(game.creditDay!==today){game.creditDay=today;game.credits=[];}
-      const credit=lessonId??lesson.kind+":"+lesson.id;
-      if(!game.credits?.includes(credit)&&((growth[pet]??0)>=126||lesson.kind!=="exam")){
-        (game.credits??=[]).push(credit);
-        if((growth[pet]??0)>=126){
-          const badges=(game.mastery??={})[pet]??={};
-          badges[lesson.kind]=(badges[lesson.kind]??0)+1;
-        }else{
-          const bonus=game.mentor!=null&&game.mentor!==pet&&game.mentorDay!==today;
-          const boost=game.foodBoosts?.[pet];
-          reward.multiplier=boost?foodRewards[boost.food].multiplier:1;
-          const before=growth[pet]??0;
-          growth[pet]=Math.min(126,before+reward.multiplier+Number(bonus));
-          reward.growth=growth[pet]-before;
-          if(boost&&(--boost.uses===0||growth[pet]===126))delete game.foodBoosts?.[pet];
-          if(bonus)game.mentorDay=today;
-        }
-      }
-    }
+    const gain=demoGrowth(game,lessonId??lesson.kind+":"+lesson.id,lesson.kind,today);
+    if(gain)Object.assign(reward,gain);
     demoRewards(next);
     replace(next);
     return reward;

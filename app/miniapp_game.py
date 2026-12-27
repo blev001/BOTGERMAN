@@ -16,8 +16,9 @@ from app.progress import visible_streak
 
 REWARD_CATALOG = json.loads(Path(__file__).with_name("reward_catalog.json").read_text(encoding="utf-8"))
 BILLIONAIRE = REWARD_CATALOG["billionaire"]
+BALLOON_HORSE = REWARD_CATALOG["balloon-horse"]
 ORDINARY_PETS = REWARD_CATALOG["ordinary"]["count"]
-PET_COUNT = ORDINARY_PETS + len(REWARD_CATALOG["rare"])
+PET_COUNT = max(ORDINARY_PETS + len(REWARD_CATALOG["rare"]), BALLOON_HORSE["id"] + 1, BILLIONAIRE["id"] + 1)
 GROWTH_THRESHOLDS = (0, 6, 18, 36, 60, 90, 126)
 TOTAL_LESSONS = sum(len(lessons) for lessons in LEVELS.values())
 LOCATION_THRESHOLDS = REWARD_CATALOG["locations"]
@@ -139,6 +140,9 @@ class Game(TypedDict):
     careSteps: int
     careRecoveries: int
     dirtyCleanups: int
+    dailyTasksDone: int
+    landTaskCounter: bool
+    dailyTaskDays: dict[str, int]
     wheelSpins: dict[str, dict]
     wheelLocations: list[int]
     growthPotions: int
@@ -242,6 +246,7 @@ def new_game() -> Game:
         "hayRestockAt": 0, "hayLessons": 0,
         "foodBoosts": {}, "foodStudyDay": "", "foodStudyDays": 0, "dailyReviewDay": "", "yardAt": {},
         "careDay": "", "careSteps": 0, "careRecoveries": 0, "dirtyCleanups": 0, "petYard": {},
+        "dailyTasksDone": 0, "dailyTaskDays": {}, "landTaskCounter": True,
         "wheelSpins": {}, "wheelLocations": [], "growthPotions": 0,
         "wheelVisitDay": "", "wheelVisitDays": 0,
     }
@@ -336,6 +341,7 @@ def reward_counts(game: Game, progress: StudyProgress) -> dict[str, int]:
         "adults": sum(game["growth"].get(str(pet), 0) >= GROWTH_THRESHOLDS[-1] for pet in game["owned"]),
         "A1": progress["levels"]["A1"], "A2": progress["levels"]["A2"],
         "careRecoveries": game.get("careRecoveries", 0), "dirtyCleanups": game.get("dirtyCleanups", 0),
+        "dailyTasks": game.get("dailyTasksDone", 0),
         **progress.get("practice", {}),
     }
 
@@ -393,8 +399,16 @@ def grant_billionaire(game):
         game["eggs"].append(pet)
 
 
+def grant_balloon_horse(game):
+    pet = BALLOON_HORSE["id"]
+    if (game.get("dailyTasksDone", 0) >= BALLOON_HORSE["target"]
+            and pet not in game["eggs"] and pet not in game["owned"]):
+        game["eggs"].append(pet)
+
+
 def refresh_rewards(game: Game, progress: StudyProgress) -> None:
     grant_billionaire(game)
+    grant_balloon_horse(game)
     award_blankets(game, progress)
     if len(game.get("wheelSpins", {})) >= 3 and 69 not in game.setdefault("wheelLocations", []):
         game["wheelLocations"].append(69)
@@ -405,7 +419,9 @@ def refresh_rewards(game: Game, progress: StudyProgress) -> None:
         starter = next((index for index in game["eggs"] if 0 <= index < ORDINARY_PETS and index not in won_eggs), None)
         if starter is None:
             starter = secrets.choice([index for index in range(ORDINARY_PETS) if index not in won_eggs])
-        game["eggs"] = [starter, *(index for index in game["eggs"] if index in won_eggs or index == BILLIONAIRE["id"])]
+        reward_eggs = {BILLIONAIRE["id"], BALLOON_HORSE["id"]}
+        game["eggs"] = [starter, *(index for index in game["eggs"]
+                                   if index in won_eggs or index in reward_eggs)]
         game["location"] = 0
         return
     present = set(game["owned"]) | set(game["eggs"])
@@ -416,10 +432,11 @@ def refresh_rewards(game: Game, progress: StudyProgress) -> None:
             game["eggs"].append(index)
     counts = reward_counts(game, progress)
     for index, goal in enumerate(REWARD_CATALOG["rare"], ORDINARY_PETS):
-        if (not goal.get("wheel") and index not in present and completed >= goal.get("lessons", 0)
+        pet = goal.get("pet", index)
+        if (not goal.get("wheel") and pet not in present and completed >= goal.get("lessons", 0)
                 and counts.get(goal["metric"], 0) >= goal["target"]
                 and meets_practice(progress, goal.get("practice", {}))):
-            game["eggs"].append(index)
+            game["eggs"].append(pet)
 
 
 def credit_food(game: Game, kind: str, day: str) -> list[str]:
@@ -486,7 +503,7 @@ def credit_activity(game: Game, kind: str, credit: str, day: str) -> bool:
         mastery = game["mastery"].setdefault(key, {})
         mastery[kind] = mastery.get(kind, 0) + 1
     else:
-        bonus = game["mentor"] is not None and game["mentor"] != pet and game["mentorDay"] != day
+        bonus = game["mentor"] in game["owned"] and game["mentor"] != pet and game["mentorDay"] != day
         boost = game["foodBoosts"].get(key)
         multiplier = FOOD_REWARDS[boost["food"]][1] if boost else 1
         updated = min(GROWTH_THRESHOLDS[-1], growth + multiplier + int(bonus))
@@ -815,6 +832,16 @@ async def read_game(database: Database, telegram_id: int) -> tuple[Game, bool]:
     state.setdefault("hayLessons", 0)
     state.pop("lastRestock", None)
     state.setdefault("dailyReviewDay", "")
+    if "dailyTasksDone" not in state:
+        from app.level_exam import migrate_daily_tasks
+        migrate_daily_tasks(state)
+    elif not state.get("landTaskCounter"):
+        from app.level_exam import reconcile_daily_tasks
+        reconcile_daily_tasks(state)
+    state.setdefault("dailyTaskDays", {})
+    for world in (state, state.get("ocean")):
+        if world and world.get("mentor") not in world["owned"]:
+            world["mentor"] = None
     state.setdefault("blankets", [])
     state.setdefault("yardAt", {})
     state.setdefault("petYard", {})
