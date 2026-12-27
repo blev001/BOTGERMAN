@@ -20,17 +20,17 @@ export function SwimActor({id,age,gem}:{id:number;age:number;gem:number}){
     const rest=host.parentElement?.dataset.effect==="sleep",speed=rest?1.4:6.7-age*.6;
     const yaw=Math.cos(turn);
     host.style.transform="translate("+x*24+"%,"+(-y*24)+"%) rotate("+(-z)+"rad) scaleX("+(Math.sign(yaw)*(.23+.77*Math.abs(yaw)))+")";
-    ctx.clearRect(0,0,272,272);
+    ctx.clearRect(0,0,544,544);
     // Keep the head still. The stroke travels from the base to the edge of the tail.
-    for(let i=0;i<256;i+=4){
-      const offset=reduce.matches?0:Math.pow(Math.max(0,1-i/119),2)*Math.sin(t*speed+i*.031)*8;
-      ctx.drawImage(image,age%4*256+i,Math.floor(age/4)*256,4,256,8+i,8+Math.round(offset),4,256);
+    for(let i=0;i<512;i+=8){
+      const u=i/2,offset=reduce.matches?0:Math.pow(Math.max(0,1-u/119),2)*Math.sin(t*speed+u*.031)*16;
+      ctx.drawImage(image,age%4*512+i,Math.floor(age/4)*512,8,512,16+i,16+Math.round(offset),8,512);
     }
-    if(gem>=0)drawCharm(ctx,id,age,gem);
+    if(gem>=0){ctx.save();ctx.scale(2,2);drawCharm(ctx,id,age,gem);ctx.restore()}
    }
    draw(performance.now())
   });
   return ()=>{closed=true;cancelAnimationFrame(frame)}
  },[id,age,gem]);
- return <div className="sea-swim" style={{animation:"none"}}><canvas className="ocean-pet" width="272" height="272" ref={ref}/></div>
+ return <div className="sea-swim" style={{animation:"none"}}><canvas className="ocean-pet" width="544" height="544" ref={ref}/></div>
 }

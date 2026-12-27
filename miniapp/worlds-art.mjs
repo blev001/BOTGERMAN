@@ -17,7 +17,8 @@ await page.evaluate(()=>{
  window.grid=grid;
  window.renderSheet=async (i,drawing)=>{
  const land=i<10,id=land?i:i-10,spec=(land?cat.land:cat.fish)[id];
- const c=document.createElement("canvas");c.width=1024;c.height=512;const ctx=c.getContext("2d");
+ const cell=drawing?512:256;
+ const c=document.createElement("canvas");c.width=cell*4;c.height=cell*2;const ctx=c.getContext("2d");
  for(let j=0;j<7;j++){
  let source;
  if(land)source=await renderCoat(spec,id,j,true);
@@ -28,17 +29,17 @@ await page.evaluate(()=>{
  }else{
  const actor=swimmer(id,j);scene.add(actor.root);actor.move(.25);r.render(scene,camera);scene.remove(actor.root);source=r.domElement;actor.dispose();
  }
- ctx.drawImage(source,j%4*256,Math.floor(j/4)*256,256,256);
+ ctx.drawImage(source,j%4*cell,Math.floor(j/4)*cell,cell,cell);
  if(j===6)g.drawImage(source,i%8*160,Math.floor(i/8)*128-16,160,160);
  }
- ctx.drawImage(await renderCoat(spec,id,7,land),768,256);
+ ctx.drawImage(await renderCoat(spec,id,7,land,cell),3*cell,cell,cell,cell);
  return c.toDataURL("image/webp",.94).split(",")[1];
  }
 })
 const drawing=process.argv.includes("--illustrate");
-for(let i=drawing?0:10;i<64;i++){
+for(let i=10;i<64;i++){
  const data=await page.evaluate(([i,d])=>window.renderSheet(i,d),[i,drawing])
- writeFileSync("art/ages/"+(i<10?67+i:(drawing?"sea":"ocean")+(i-10))+".webp",Buffer.from(data,"base64"))
+ writeFileSync("art/ages/"+(drawing?"sea":"ocean")+(i-10)+".webp",Buffer.from(data,"base64"))
 }
 writeFileSync(drawing?"/tmp/drawings.jpg":"/tmp/worlds-grid.jpg",Buffer.from(await page.evaluate(()=>window.grid.toDataURL("image/jpeg",.92).split(",")[1]),"base64"))
 }finally{await b.close()}

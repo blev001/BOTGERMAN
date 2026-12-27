@@ -4,7 +4,7 @@ import {loadSprite,clearMatte} from "./src/sprite-image";
 const anatomy=[29,43,44,35,9,17,26,3,14,37];
 const casings=[1,6,11,7,3,9,0,5,10,4];
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-export async function renderCoat(spec,id,stage,land){
+export async function renderCoat(spec,id,stage,land,frameSize=256){
  const egg=stage===7,atlas=egg?egg_a:ages[anatomy[id]];
  const [sx,sy,w,h]=atlas.cells[egg?(land?casings[id]:[4,5,6,7,0,3,11,2,1][id%9]):stage];
  const c=document.createElement("canvas");c.width=w;c.height=h;
@@ -27,8 +27,8 @@ export async function renderCoat(spec,id,stage,land){
   }
  }
  pen.putImageData(image,0,0);
- const frame=document.createElement("canvas");frame.width=frame.height=256;
- const f=frame.getContext("2d"),scale=248/Math.max(w,h);
- f.imageSmoothingQuality="high";f.drawImage(c,(256-w*scale)/2,egg?(256-h*scale)/2:254-h*scale,w*scale,h*scale);
+ const frame=document.createElement("canvas");frame.width=frame.height=frameSize;
+ const f=frame.getContext("2d"),scale=(frameSize-8)/Math.max(w,h);
+ f.imageSmoothingQuality="high";f.drawImage(c,(frameSize-w*scale)/2,egg?(frameSize-h*scale)/2:frameSize-2-h*scale,w*scale,h*scale);
  return frame
 }
