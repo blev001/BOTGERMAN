@@ -4,7 +4,7 @@ import {drawings} from "./sea-art";
 import {loadSprite} from "./sprite-image";
 import {drawCharm} from "./fish-charm";
 import worlds from "../../app/worlds.json";
-import {growth} from "./fish-growth";
+import {growth,swimRhythm} from "./fish-growth";
 
 export function SwimActor({id,age,gem}:{id:number;age:number;gem:number}){
  const ref=useRef<HTMLCanvasElement>(null);
@@ -13,7 +13,7 @@ export function SwimActor({id,age,gem}:{id:number;age:number;gem:number}){
   const sample=motion(host.parentElement!),reduce=matchMedia("(prefers-reduced-motion: reduce)");
   const {shape}=worlds.fish[id],stage=growth(Math.min(age,6));
   const upright=shape==="pony",ray=shape==="ray";
-  const rhythm=({ray:.62,pony:.72,angel:.55,seal:.85,walrus:.48,lion:1.1,eel:1.35,whale:.52,neon:1.6} as Record<string,number>)[shape]??1;
+  const rhythm=swimRhythm(shape);
   let closed=false,frame=0,last=-100;
   void loadSprite(drawings[id]).then(image=>{
    function draw(now:number){

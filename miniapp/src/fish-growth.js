@@ -19,3 +19,6 @@ export function fishDepth(id,shape){
  return depths[id]??(["disc","puff","sun","lure","nautilus"].includes(shape)?73:shape==="tang"?60:
   ["hammer","shark","dolphin","sword","sail"].includes(shape)?37:52);
 }
+
+const rhythms={ray:.62,pony:.72,angel:.55,seal:.85,walrus:.48,lion:1.1,eel:1.35,whale:.52,neon:1.6};
+export const swimRhythm=shape=>rhythms[shape]??1;
