@@ -23,7 +23,7 @@ export function AtlasImage({atlas,index,eager=false}:{atlas:Atlas;index:number;e
         if(!ctx)return;
         ctx.drawImage(image,x,y,w,h,0,0,w,h);
         const pixels=ctx.getImageData(0,0,w,h);
-        clearMatte(pixels);
+        clearMatte(pixels,true);
         ctx.putImageData(pixels,0,0);
       }).catch(()=>{if(target)target.dataset.missing="true";});
     }

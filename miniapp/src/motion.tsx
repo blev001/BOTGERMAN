@@ -141,8 +141,8 @@ function SpriteMotion({index,action,snack,growth=0,skin="classic",sleepingTouch=
       const css=Math.max(rect.width,rect.height);
       if(css<=0)return;
       const dpr=Math.max(1,window.devicePixelRatio||1);
-      const wanted=clamp(css*dpr,size*1.5,size*3);
-      const next=clamp(Math.round(wanted/36)*36,size*1.5,size*3);
+      const wanted=clamp(css*dpr,size*1.5,size*5);
+      const next=clamp(Math.ceil(wanted/36)*36,size*1.5,size*5);
       setResolution(previous=>previous===next?previous:next);
     };
     measure();

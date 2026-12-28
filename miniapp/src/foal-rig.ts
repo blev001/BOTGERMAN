@@ -160,7 +160,7 @@ export function buildRig(source:ImageData,bounds:Bounds,special?:string,stage=0)
     if(!legStretch||!legs.length)return {head,neck,ears:earMask,mane,tail:tailBand,wing,trunk:trunkMask,legs:0,influences:[]};
     const distances=legs.map(leg=>Math.min(distanceToBone(x,y,leg.hip,leg.knee),distanceToBone(x,y,leg.knee,leg.ankle),distanceToBone(x,y,leg.ankle,leg.pastern),distanceToBone(x,y,leg.pastern,leg.hoof)));
     const best=Math.min(...distances);
-    const softness=mix(2.6,1.5,ease(joint,joint+height*.22,y));
+    const softness=mix(1.7,1,ease(joint,joint+height*.22,y));
     const weights=distances.map(distance=>Math.exp((best-distance)/(softness*softness)));
     const total=weights.reduce((sum,value)=>sum+value,0);
     const influences=weights.map((weight,index)=>({index,amount:weight/total})).filter(item=>item.amount>.002);
@@ -202,8 +202,8 @@ function articulation(rig:Rig,state:MotionState,action:string,motion:ReturnType<
   const young=growth<2;
   const longNeck=rig.special==="camel";
   const body=take.lean*(1-sleep)+sleep*2.6;
-  const fold=Math.max(sleep,take.crouch)*(rig.special==="secret"?(rig.newborn?.24:.45):1);
-  const rootY=((take.body+take.drop)*rig.settleScale+take.crouch*rig.height*.085)*(1-sleep)+sleep*rig.height*.057;
+  const fold=Math.max(sleep,take.crouch*.18)*(rig.special==="secret"?(rig.newborn?.24:.45):1);
+  const rootY=((take.body+take.drop)*rig.settleScale+take.crouch*rig.height*.05)*(1-sleep)+sleep*rig.height*.057;
   const neckTilt=clamp(pitch*.49+take.head*.61+take.reach,-15,21)*rig.neckRange*(longNeck?1.09:1)+sleep*5*rig.neckRange;
   const headTilt=clamp(pitch*.51+Math.sin(phase-.48)*headMovement+take.head*.61,-17,22)*(young?.84:1)*(.81+rig.neckRange*.19);
   const feeding=action==="graze"||action==="eat"||action==="drink";

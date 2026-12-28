@@ -19,7 +19,6 @@ export const ease=(start:number,end:number,value:number)=>{
   return t*t*(3-2*t);
 };
 const length=(from:Point,to:Point)=>Math.hypot(to[0]-from[0],to[1]-from[1]);
-const bendSide=(hip:Point,knee:Point,foot:Point)=>(foot[0]-hip[0])*(knee[1]-hip[1])-(foot[1]-hip[1])*(knee[0]-hip[0]);
 
 export function hoofRig(source:ImageData,bounds:Bounds,special?:string,hoofCenters:readonly number[]=[]) {
   const {left,top,right}=bounds,w=right-left+1;
@@ -96,8 +95,7 @@ export function hoofRig(source:ImageData,bounds:Bounds,special?:string,hoofCente
     const pastern:Point=[mix(rowCenter(Math.round(pasternY)),mix(ankle[0],hoof[0],.57),.35),pasternY];
     const kneeY=Math.round(mix(hip[1],ankle[1],front?.49:.47));
     const knee:Point=[rowCenter(kneeY),kneeY];
-    const naturalBend=bendSide(hip,knee,ankle);
-    const bend=Math.abs(naturalBend)>2?Math.sign(naturalBend):front?-1:1;
+    const bend=front?-1:1;
     const offset=front?2+i-Math.ceil(found.length/2):i;
     return {hip,knee,ankle,pastern,hoof,offset,front,bend,upper:Math.max(1,length(hip,knee)),lower:Math.max(1,length(knee,ankle))};
   });

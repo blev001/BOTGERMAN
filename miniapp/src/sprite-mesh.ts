@@ -5,19 +5,22 @@ export type Triangle=readonly [number,number,number];
 export type MeshCheck={triangle:Triangle;minArea:number};
 
 export function spriteMesh(width:number,height:number) {
-  const columns=Math.ceil(width/4),rows=Math.ceil(height/4);
+  // Rig textures are normalised to roughly 110x114 px, where a 4 px grid leaves
+  // only two or three vertices across a leg and tears thin limbs while posing.
+  const step=Math.max(2,Math.min(4,Math.round(Math.min(width,height)/56)));
+  const columns=Math.ceil((width-1)/step),rows=Math.ceil((height-1)/step);
   const points:Vertex[]=[];
   const triangles:Triangle[]=[];
   for(let row=0;row<=rows;row++){
     for(let column=0;column<=columns;column++){
-      points.push({x:Math.min(width-1,column*4),y:Math.min(height-1,row*4)});
+      points.push({x:Math.min(width-1,column*step),y:Math.min(height-1,row*step)});
       if(row===0||column===0)continue;
       const lower=row*(columns+1)+column;
       const upper=lower-columns-1;
       triangles.push([upper-1,upper,lower],[upper-1,lower,lower-1]);
     }
   }
-  return {points,triangles,columns,rows};
+  return {points,triangles,columns,rows,step};
 }
 
 export function signedArea(a:Vertex,b:Vertex,c:Vertex){
@@ -44,8 +47,8 @@ export function keepSurfaceOpen(points:Vertex[],checks:readonly MeshCheck[],fall
 }
 
 export function projectMeshPoint(mesh:ReturnType<typeof spriteMesh>,positions:readonly Vertex[],[x,y]:Point):Point {
-  const col=Math.max(0,Math.min(mesh.columns-1,Math.floor(x/4)));
-  const row=Math.max(0,Math.min(mesh.rows-1,Math.floor(y/4)));
+  const col=Math.max(0,Math.min(mesh.columns-1,Math.floor(x/mesh.step)));
+  const row=Math.max(0,Math.min(mesh.rows-1,Math.floor(y/mesh.step)));
   const i=row*(mesh.columns+1)+col;
   const tl=mesh.points[i], br=i+mesh.columns+2;
   const tx=Math.max(0,Math.min(1,(x-tl.x)/Math.max(1,mesh.points[br].x-tl.x)));
