@@ -463,9 +463,9 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
     </div>}
     <Journey compact/>
     <div className="care-buttons care-primary">
-      <button type="button" disabled={sleeping&&!growthPotions} onClick={()=>setFeedMenu(!feedMenu)} aria-expanded={feedMenu}><Icon name="feed"/>Корм</button>
+      <button type="button" disabled={sleeping&&!growthPotions} onClick={()=>setFeedMenu(!feedMenu)} aria-expanded={feedMenu}><Icon name="feed"/>Корм{needs.satiety<40&&<sup>!</sup>}</button>
       <button type="button" disabled={sleeping||visit?.ballPaused} aria-pressed={Boolean(ball)} onClick={()=>{if(ball)setGameBall(null);else{openBall();showYardReaction();}}}><Icon name="play"/>Играть</button>
-      <button type="button" onClick={()=>more.current?.showModal()}><Icon name="pet"/>Уход{(needs[weak]<40||localDroppings.length>0)&&<sup>!</sup>}</button>
+      <button type="button" onClick={()=>more.current?.showModal()}><Icon name="pet"/>Уход{((needs[weak]<40&&weak!=="satiety")||localDroppings.length>0)&&<sup>!</sup>}</button>
     </div>
     <button type="button" className="talk-entry" disabled={nightSleep} onClick={()=>onTalk(true)}><Icon name="chat"/>Чат</button>
     {talkOpen&&<HorseTalk horse={horse} breed={breed} growth={growth} close={()=>onTalk(false)}/>}

@@ -236,7 +236,7 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
  </>;
  const actions=(Object.keys(titles) as CareAction[]).filter(k=>k!==(sleep?"sleep":"wake"));
  const actionButton=(k:CareAction)=><button key={k} aria-pressed={k==="play"?!!ball:undefined} disabled={pending||!!trick||k==="clean"&&!debris||k==="play"&&(data.careVisit?.ballPaused||effect==="play")||sleep&&!["wake","pet"].includes(k)||k==="wake"&&(data.nightStartsAt??Infinity)<=data.serverTime&&data.serverTime<(data.nightEndsAt??0)}
-   onClick={()=>{more.current?.close();if(k==="play")setBall(ball?undefined:"ready");else void act(k)}}><Icon name={k}/>{k==="feed"?"Корм":k==="groom"?"Почистить":titles[k]}{k==="clean"&&debris>0&&<b>{debris}</b>}</button>;
+   onClick={()=>{more.current?.close();if(k==="play")setBall(ball?undefined:"ready");else void act(k)}}><Icon name={k}/>{k==="feed"?"Корм":k==="groom"?"Почистить":titles[k]}{k==="feed"&&needs.satiety<40&&<sup>!</sup>}{k==="clean"&&debris>0&&<b>{debris}</b>}</button>;
  const quick:CareAction[]=["feed","play"];
  const weak=(Object.keys(stats) as (keyof typeof stats)[]).reduce((a,b)=>needs[a]<=needs[b]?a:b);
  return <div className="ocean-yard" data-active={id!==null}>
@@ -254,7 +254,7 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
  <section className="stable-toolbar sea-tools">
  <Journey compact/>
  <div className="sea-acts care-buttons care-primary">{quick.map(actionButton)}
-   <button onClick={()=>more.current?.showModal()}><Icon name="pet"/>Уход{(needs[weak]<40||debris>0)&&<sup>!</sup>}</button>
+   <button onClick={()=>more.current?.showModal()}><Icon name="pet"/>Уход{((needs[weak]<40&&weak!=="satiety")||debris>0)&&<sup>!</sup>}</button>
  </div>
  <button className="pet-status" onClick={()=>more.current?.showModal()}>{sleep?"Спит":needs[weak]<40?stats[weak]+" · "+needs[weak]+"%":debris?"Пора убрать":data.careVisit?.ballPaused?"Нужна забота":stages[age]}</button>
  <button className="talk-entry" aria-label="Поговорить по-английски" onClick={()=>talk(true)}><Icon name="chat"/>Чат</button>
