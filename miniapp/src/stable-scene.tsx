@@ -432,7 +432,7 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
         {reaction&&<span className="pet-reaction" data-kind={reaction.kind} key={reaction.id} role="status" aria-label={reaction.label}>
           <span aria-hidden="true">{reaction.face}</span>
         </span>}
-        {speech&&!routine&&!talkOpen&&(!sleeping||speech.mood==="affection")&&<button type="button" className="pet-speech"
+        {speech&&!routine&&!talkOpen&&!ball&&(!sleeping||speech.mood==="affection")&&<button type="button" className="pet-speech"
           data-mood={speech.mood} title={speech.translated?"Показать оригинал":"Показать перевод"}
           onClick={()=>setSpeech(current=>current&&{...current,translated:!current.translated})}>
           <span lang={speech.translated?"ru":"de"} aria-live="polite">{speech.translated?speech.translation:speech.line}</span>
@@ -454,12 +454,11 @@ export function StableScene({breed,horse,location,needs,inventory,skin,growth,gr
     </div>
     {yard&&<YardTricks yard={yard} hint={needs.mood>=70&&needs.energy>=70} sleeping={sleeping||Boolean(routine)} onOpen={showYardReaction} onCue={playTrickCue} onPerform={actTrick}/>}
     <div className="stable-toolbar">
-    {ball&&<div className="ball-panel">
-      <div role="status"><strong>{ball.phase==="caught"?"Мяч пойман!":"Игра с мячом"}</strong>
-      <small>{ball.phase==="ready"?"Нажми на мяч во дворе или покати его кнопкой.":ball.phase==="rolling"?"Питомец бежит за мячом.":"Питомец доволен. Можно сыграть ещё."}</small></div>
+    {ball&&<div className="ball-panel" data-phase={ball.phase}>
+      <div role="status"><strong>{ball.phase==="caught"?"Мяч пойман!":ball.phase==="rolling"?"Питомец бежит к мячу":"Игра с мячом"}</strong></div>
       {ball.phase==="ready"&&<button className="soft-action" onClick={rollBall}>Покатить</button>}
       {ball.phase==="caught"&&<button className="soft-action" onClick={()=>openBall()}>Ещё бросок</button>}
-      <button className="soft-action" onClick={()=>setGameBall(null)} aria-label="Закончить игру">×</button>
+      <button className="soft-action ball-close" onClick={()=>setGameBall(null)} aria-label="Закончить игру">×</button>
     </div>}
     <Journey compact/>
     <div className="care-buttons care-primary">

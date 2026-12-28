@@ -224,8 +224,10 @@ html,body{background:#463077;color:var(--ink)}
 }
 .phone-preview .app-content .yard-ball:disabled{opacity:1;cursor:default}
 .yard-ball[data-phase=ready]::after{position:absolute;inset:-7px;border:2px dashed #fff4fa;border-radius:50%;content:"";pointer-events:none}
-.ball-panel{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;padding:8px;background:var(--paper-edge);border:1px solid var(--stroke);border-radius:13px}
-.ball-panel>div{display:grid;gap:2px;font-size:13px}.ball-panel small{color:var(--muted)}
+.ball-panel{display:flex;align-items:center;gap:6px;padding:8px;background:var(--paper-edge);border:1px solid var(--stroke);border-radius:13px}
+.ball-panel>div{flex:1;min-width:0;font-size:13px;font-weight:800}
+.ball-panel .soft-action{flex:none}
+.ball-panel .ball-close{min-width:44px;padding-inline:0}
 
 .phone-preview .app-nav .tab-icon{position:relative}
 .egg-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:20px;background:#a43364;color:white;font:900 11px/1 var(--ui)}

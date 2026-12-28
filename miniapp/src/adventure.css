@@ -70,7 +70,20 @@ body[data-world] .phone-preview .app-content .stable-toolbar .pet-status{justify
 .phone-preview :is(.yard-trick-dock,.talk-entry) .game-glyph{width:17px;height:17px}
 .phone-preview .app-content .yard-trick-dock[open]{grid-area:2/1/4/-1;z-index:7;background:var(--tile);color:var(--ink)}
 .phone-preview .ocean-yard .tank>.pet-speech{top:65px}
-.phone-preview .app-content .ball-panel{bottom:125px}
+.phone-preview:not([data-layout="landscape"]) .app-content .live-stable:has(.ball-panel) .yard-quest{display:none}
+.phone-preview:not([data-layout="landscape"]) .app-content .live-stable .stable-toolbar>.ball-panel{
+ position:static;inset:auto;z-index:auto;grid-area:2/1/3/-1;min-width:0;
+ display:flex;align-items:center;gap:6px;padding:6px 8px;
+ border:1px solid var(--stroke);border-radius:16px;background:var(--tile);color:var(--ink);box-shadow:none;
+}
+.phone-preview:not([data-layout="landscape"]) .app-content .ball-panel>div{flex:1;min-width:0;font-size:12px}
+.phone-preview:not([data-layout="landscape"]) .app-content .ball-panel strong{
+ display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 12px/1.2 var(--ui)
+}
+.phone-preview:not([data-layout="landscape"]) .app-content .ball-panel .soft-action{
+ flex:none;min-height:44px;padding:6px 10px;font-size:12px
+}
+.phone-preview:not([data-layout="landscape"]) .app-content .ball-panel .ball-close{width:44px;padding:0}
 .phone-preview .yard-quest{
  grid-area:2/1/3/-1;display:flex;align-items:center;gap:10px;background:var(--tile);border:1px solid var(--stroke);border-radius:20px;
  padding:5px 6px;color:var(--ink);text-align:left;min-width:0;box-shadow:none;font:800 15px/1.15 var(--ui)

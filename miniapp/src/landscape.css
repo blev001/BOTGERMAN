@@ -108,6 +108,7 @@
   display:none!important;
 }
 .phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.yard-quest,
+.phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.ball-panel,
 .phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.care-buttons.care-primary,
 .phone-preview.phone-preview[data-layout="landscape"] .app-content .stable-toolbar>.sea-acts{
   grid-column:1/-1!important;grid-row:auto!important;width:100%;min-width:0;
