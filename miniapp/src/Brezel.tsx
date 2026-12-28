@@ -11,7 +11,7 @@ import {destinations,locationGoal,YardLocation,placeUnlocked} from "./places";
 import {StableScene,type Care} from "./stable-scene";
 import {HorseArt} from "./horse-art";
 import {EggVisual} from "./egg-visual";
-import {balloonHorse,billionaire,collection,lessonGate,petEggRequirement,practiceMet,practiceStatus,rareGoals,rarePetId} from "./catalog";
+import {balloonHorse,billionaire,collection,goalHint,lessonGate,petEggRequirement,practiceMet,practiceStatus,rareGoals,rarePetId} from "./catalog";
 import {defaultNeeds,foodRewards,goalCounts,lessonTotals,useGame} from "./game-client";
 import {StudyPane} from "./study-pane";
 import {telegram} from "./telegram-host";
@@ -303,7 +303,8 @@ export default function Brezel() {
               const required=lessonGate(goal);
               const done=count>=goal.target&&data.study.completed>=required&&practiceMet(data.study.practice,goal.practice);
               const entry=collection[rarePetId(goal,i)];
-              return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":[`${Math.min(count,goal.target)} из ${goal.target}`,...(required?[`${Math.min(data.study.completed,required)}/${required} уроков`]:[]),...practiceStatus(data.study.practice,goal.practice??{})].join(" · ")}</small><small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
+              const hint=goalHint(goal);
+              return <li key={goal.id} data-done={done}><span aria-hidden="true">{done?"✓":"◇"}</span><div><strong>{goal.label}</strong><small>{done?"Выполнено":[`${Math.min(count,goal.target)} из ${goal.target}`,...(required?[`${Math.min(data.study.completed,required)}/${required} уроков`]:[]),...practiceStatus(data.study.practice,goal.practice??{})].join(" · ")}</small>{hint&&!done&&<small>{hint}</small>}<small className="reward-hint">Награда · {entry.hidden||goal.id==="secret"?"секретное яйцо":"яйцо «"+entry.name+"»"}</small></div></li>;
             })}</ol>
           </section>}
           </>}

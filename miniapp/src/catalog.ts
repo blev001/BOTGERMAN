@@ -121,6 +121,10 @@ export function ordinaryEggGoal(id:number) {
   return {lessons,key:task?.[0],count,label:`Уроки: ${lessons}${task?` · ${task[1]} ×${count}`:""}`};
 }
 
+export const careRecoveryHint="Один день не выполняй действия ухода, а на следующий накорми, напои или погладь питомца. Если пропустил больше одного дня — сделай два действия ухода.";
+export function goalHint(goal:{metric?:string}) {
+  return goal.metric==="careRecoveries"?careRecoveryHint:undefined;
+}
 export function petEggRequirement(id:number) {
   if(id===balloonHorse.id)return rareGoals.find(goal=>goal.pet===id)?.label??"Выполнить "+balloonHorse.target+" ежедневных заданий в Land";
   if(id===billionaire.id)return "Заработать "+billionaire.target+" BC в Land и Ocean суммарно";

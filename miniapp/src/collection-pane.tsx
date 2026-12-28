@@ -1,8 +1,9 @@
 import {Badge,rarity,TierFilter} from "./rarity";
 import {useEffect,useRef,useState} from "react";
-import {balloonHorse,billionaire,collection,ordinaryEggGoal,ordinaryPetCount,petEggRequirement,practiceStatus} from "./catalog";
+import {balloonHorse,billionaire,careRecoveryHint,collection,goalHint,ordinaryEggGoal,ordinaryPetCount,petEggRequirement,practiceStatus,rareGoals,rarePetId} from "./catalog";
 import {AlbumGoals} from "./adventure";
 import {AtlasImage,EggVisual} from "./egg-visual";
+import {goalCounts} from "./game-client";
 import type {Snapshot,useGame} from "./game-client";
 import {lifeIndex,stageName} from "./growth";
 import {HorseArt} from "./horse-art";
@@ -88,6 +89,7 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
         <div className="tile-copy"><strong>{item.secret&&!item.unlocked?"Секретная попона":item.name}</strong><Badge level={rarity(tab,item.id)}/>
           {(!item.secret||item.unlocked)&&item.inspiration&&<small>Вдохновение — {item.inspiration}</small>}
           {item.unlocked?<small className="collection-origin"><b>Как получено</b><span>{prizes.some(prize=>prize.kind==="blanket"&&prize.item===item.id)?"Приз колеса фортуны":item.label}</span></small>:<small>{item.label}</small>}
+          {!item.unlocked&&item.metric==="careRecoveries"&&<small>{careRecoveryHint}</small>}
           {!item.unlocked&&item.metric!=="shop"&&<div className="blanket-progress">
             <progress value={item.current} max={item.target} aria-label={item.minLessons?"Зачёты без ошибок":item.label}/>
             <small>{item.current}/{item.target}{item.minLessons?" зачётов":""}</small>
@@ -170,10 +172,20 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
         <summary>Закрытые питомцы <small>{lockedPets.length}</small></summary>
         <div className="collection-grid">{lockedPets.filter(({id})=>match(id)).map(({entry,id})=>{
           const secret=entry.hidden||entry.special==="secret";
+          const goalIndex=rareGoals.findIndex((goal,i)=>rarePetId(goal,i)===id);
+          const goal=goalIndex>=0?rareGoals[goalIndex]:undefined;
+          const hint=goal?goalHint(goal):undefined;
+          const count=goal&&!goal.wheel?goalCounts(game,study)[goalIndex]??0:0;
           return <article className="collection-tile" key={id} aria-disabled="true">
             <span className="collection-image pet-image"><span className="secret-mark">?</span></span>
             <span className="tile-copy"><strong>{entry.special==="voxel-horse"?"Секретная лошадь":secret?"Секретный питомец":entry.name}</strong><Badge level={rarity(tab,id)}/>
               <small>{entry.special==="voxel-horse"?wheelUnlockHint:petEggRequirement(id)}</small>
+              {goal&&!goal.wheel&&id!==balloonHorse.id&&<div className="blanket-progress">
+                <progress value={Math.min(count,goal.target)} max={goal.target} aria-label={petEggRequirement(id)}/>
+                <small>{Math.min(count,goal.target)}/{goal.target}{goal.metric==="careRecoveries"?" возвратов":""}</small>
+              </div>}
+              {goal?.practice&&<small>{practiceStatus(study.practice,goal.practice).join(" · ")}</small>}
+              {hint&&<small>{hint}</small>}
               {id===billionaire.id&&<small>{game.wallet?.lifetime??0} / {billionaire.target} BC · Покупки не уменьшают прогресс</small>}
               {id===balloonHorse.id&&<div className="blanket-progress">
                 <progress value={Math.min(game.dailyTasksDone??0,balloonHorse.target)} max={balloonHorse.target} aria-label={petEggRequirement(id)}/>
