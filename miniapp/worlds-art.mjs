@@ -26,6 +26,11 @@ await page.evaluate(()=>{
  source=document.createElement("canvas");source.width=source.height=512;
  const pen=source.getContext("2d");pen.scale(2,2);
  illustrate(pen,spec,id,j);
+ const pixels=pen.getImageData(0,0,512,512).data;
+ for(let k=0;k<512;k++){
+  if([k,511*512+k,k*512,k*512+511].some(i=>pixels[i*4+3]))
+   throw new Error(`Clipped illustration: ${spec.name}, stage ${j}`);
+ }
  }else{
  const actor=swimmer(id,j);scene.add(actor.root);actor.move(.25);r.render(scene,camera);scene.remove(actor.root);source=r.domElement;actor.dispose();
  }
