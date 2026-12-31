@@ -146,6 +146,7 @@ export function landscape(s){
     if(night){
       for(let i=0;i<100;i++)ball("!#fff9c2",rand()*52-26,3+rand()*18,-34,.018+rand()*.047)
     }
+    if(id===70)return
     if(!sea&&id!==13){
       if(nature&&id!==7||[9,15,21].includes(id)){
         for(let i=-5;i<=5;i++)mountain(i*6,-23-rand()*7,(pineForest||id===11?7:id===0?5.3:2.4)+rand()*4.1,5+rand()*5,[11,14,36,39,60].includes(id))

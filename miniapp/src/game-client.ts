@@ -1,5 +1,6 @@
 import {creditDemoDaily,creditDemoDailyTasks,demoLearning,logDemo,type Learning,type LearningOp} from "./learning";
 import worlds from "../../app/worlds.json";
+import {winter,winterEnd} from "./winter";
 import {useCallback, useEffect, useRef, useState} from "react";
 import yardActivities from "../../app/yard_activities.json";
 import {balloonHorse,billionaire,lessonGate,ordinaryEggGoal,ordinaryPetCount,practiceMet,rareGoals,rarePetId,type PracticeCounts,type PracticeMode} from "./catalog";
@@ -265,13 +266,15 @@ function demoGame(previous:Snapshot,op:Operation,water=false):Snapshot {
     const sea=op.world==="ocean",target=sea?game.ocean!:game,w=game.wallet!;
     if(w.seq!==op.seq||w.coins<op.price)throw Error("Проверь баланс");
     const [kind,code]=op.sku.split(":"),i=+code;
+    const promo=code==="winter"?winter[op.world]:null;
+    if(promo&&(Date.now()>=winterEnd||op.price!==winter.price))throw Error("Проверь условия акции.");
     if(!target.owned.length&&!["food","ticket"].includes(kind))throw Error("Сначала открой первое яйцо.");
     w.seq++;w.coins-=op.price;
     if(kind==="ticket")target.tickets=(target.tickets??0)+1;
     if(kind==="food")target.inventory[code as Food]++;
-    if(kind==="pet")target.eggs.push((sea?44:67)+i);
-    if(kind==="place")(target.purchases??=[]).push((sea?28:59)+i);
-    if(kind==="skin")(target.blankets??=[]).push("solid"+i);
+    if(kind==="pet")target.eggs.push(promo?promo.pet:(sea?44:67)+i);
+    if(kind==="place")(target.purchases??=[]).push(promo?promo.place:(sea?28:59)+i);
+    if(kind==="skin")(target.blankets??=[]).push(promo?winter.hat:"solid"+i);
     demoRewards(state);return state;
   }
   if(op.op==="ocean"){

@@ -6,9 +6,10 @@ from pathlib import Path
 from uuid import UUID
 
 from app.level_exam import credit_daily, english_answer, level_exam, log_study, yard_task
-from app.miniapp_game import GROWTH_THRESHOLDS, GameError, apply_game, credit_activity, credit_food, credit_coins, grant_billionaire, new_game
+from app.miniapp_game import WINTER, GROWTH_THRESHOLDS, GameError, apply_game, credit_activity, credit_food, credit_coins, grant_billionaire, new_game
 
 CAT = json.loads(Path(__file__).with_name("worlds.json").read_text())
+WINTER_END = datetime.fromisoformat(WINTER["until"]).timestamp()
 COURSE = json.loads(Path(__file__).with_name("english.json").read_text())
 CASES = json.loads(Path(__file__).with_name("english_cases.json").read_text())
 FOOD = {"hay": 4, "carrot": 8, "apple": 14, "oats": 24, "brezel": 36}
@@ -79,7 +80,7 @@ def price(kind, index, ocean, day):
         base = 180
     elif index in {str(n) for n in range(10)} and kind in ("pet", "place", "skin"):
         i = int(index)
-        base = {"pet": CAT["fish" if ocean else "land"][i-10]["price"],
+        base = {"pet": (CAT["fish"][44+i] if ocean else CAT["land"][i])["price"],
                 "place": 120+55*i, "skin": CAT["solids"][i]["price"]}[kind]
     else:
         raise GameError("Выбери товар из каталога.")
@@ -88,7 +89,7 @@ def price(kind, index, ocean, day):
     return base * 4 // 5 if d.weekday() in (1, 5) and kind == offer else base
 
 
-def purchase(game, body, day):
+def purchase(game, body, day, now=None):
     ocean = game.get("world") == "ocean"
     target = game["ocean"] if ocean else game
     money = wallet(game, day)
@@ -98,7 +99,12 @@ def purchase(game, body, day):
     if not isinstance(sku, str) or sku.count(":") != 1:
         raise GameError("Неизвестный товар.")
     kind, index = sku.split(":")
-    total = price(kind, index, ocean, day)
+    if index == "winter" and kind in ("pet", "place", "skin"):
+        if now is None or now >= WINTER_END:
+            raise GameError("Новогодняя акция завершилась.")
+        total = WINTER["price"]
+    else:
+        total = price(kind, index, ocean, day)
     if body.get("price") != total:
         raise GameError("Цена обновилась. Открой магазин заново.")
     if money["coins"] < total:
@@ -110,10 +116,13 @@ def purchase(game, body, day):
     else:
         if not target["owned"]:
             raise GameError("Сначала открой первое яйцо.")
-        i = int(index)
-        key, value = {"pet": ("eggs", i+(44 if ocean else 67)),
-                      "place": ("purchases", i+(28 if ocean else 59)),
-                      "skin": ("blankets", "solid"+index)}[kind]
+        key = {"pet":"eggs", "place":"purchases", "skin":"blankets"}[kind]
+        if index == "winter":
+            value = WINTER["hat"] if kind == "skin" else WINTER[body["world"]][kind]
+        else:
+            i = int(index)
+            value = {"pet": i+(44 if ocean else 67), "place": i+(28 if ocean else 59),
+                     "skin": "solid"+index}[kind]
         if value in target.setdefault(key, []) or (kind == "pet" and value in target["owned"]):
             raise GameError("Уже есть в коллекции.")
         target[key].append(value)
@@ -265,7 +274,7 @@ def apply_world_action(game, progress, body, now, zone):
             level_exam(game, progress, body, day, CAT["finals"], COURSE)
         return
     if op == "buy":
-        purchase(game, body, day)
+        purchase(game, body, day, now)
         return
     if op != "ocean":
         if game.get("world") == "ocean":

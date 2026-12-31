@@ -25,8 +25,8 @@ export function studio(id,refresh){
   let seed=7331+id*173
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const pick=values=>values[Math.floor(rand()*values.length)]
-  const night=[31,43,48].includes(id),dusk=[0,13,21,23,24,25,35,38,42,47,51,56,64,68].includes(id)
-  const snow=id===21||id===36
+  const night=[31,43,48,70].includes(id),dusk=[0,13,21,23,24,25,35,38,42,47,51,56,64,68].includes(id)
+  const snow=id===21||id===36||id===70
   const horizon=night?0x675591:dusk?0xffbc8c:0xc2e8fc
   const zenith=night?0x161741:dusk?0x676bc4:0x0873d9
   scene.fog=new T.Fog(horizon,12,[11,14,24,36,40].includes(id)?54:43)

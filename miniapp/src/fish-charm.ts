@@ -1,5 +1,6 @@
 import worlds from "../../app/worlds.json";
 import {growth,fishDepth} from "./fish-growth";
+import {paintSantaHat} from "./santa-art";
 
 export const charmSymbol=(i:number)=>["🫧","⭐","👑","🪸","🌙","🐚","🪷","❄️","💧","🪼","🪢","⚓","☸️","☀️","🧭","🪐","🪶","❤️","🌟","🔱"][i]??"◉";
 
@@ -8,7 +9,7 @@ export function drawCharm(ctx:CanvasRenderingContext2D,id:number,age:number,gem:
  const {shape}=worlds.fish[id],stage=growth(age);
  const seal=["seal","walrus","lion"].includes(shape);
  const smallHead=["ray","shell","eel","nautilus"].includes(shape);
- const crown=gem===2||gem===19;
+  const crown=gem===2||gem===19||gem===30;
  let x=age===0?-3:5,y=-14,size=28;
   if(shape==="pony"){x=-15;y=-10;size=24}
   else if(shape==="ray"){x=16;y=0;size=21}
@@ -33,7 +34,12 @@ export function drawCharm(ctx:CanvasRenderingContext2D,id:number,age:number,gem:
  ctx.translate(136,136);
  ctx.scale(stage.size,stage.size);
  ctx.rotate(-stage.pitch);
- ctx.translate(x*(.83+.17*age/6),y);
+  ctx.translate(x*(.83+.17*age/6),y);
+  if(gem===30){
+   const offset=id===26||id===40?16:shape==="hammer"?17:10;
+   paintSantaHat(ctx,0,offset,age<2?39:46,.28);
+   ctx.restore();return
+  }
  ctx.textAlign="center";ctx.textBaseline="middle";
  ctx.font=size+"px system-ui";
  ctx.fillStyle=worlds.solids[gem%10].color;

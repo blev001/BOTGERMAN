@@ -1,6 +1,7 @@
 import {buildSync} from "esbuild";
 import {writeFileSync} from "node:fs";
 import {createRequire} from "node:module";
+import catalog from "../app/worlds.json" with {type:"json"};
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT||"playwright-core");
 const bundle=buildSync({stdin:{resolveDir:process.cwd(),contents:`
 import {renderCoat} from "./coat.mjs";import {illustrate} from "./illustrations.mjs";import * as T from "three";import {swimmer} from "./src/marine";import {createPet} from "./src/pet-model";import cat from "../app/worlds.json";
@@ -37,12 +38,15 @@ await page.evaluate(()=>{
  }
  if(j===6)g.drawImage(source,i%8*160,Math.floor(i/8)*128-16,160,160);
  }
- ctx.drawImage(await renderCoat(spec,id,7,land,cell),3*cell,cell,cell,cell);
+ if(!land&&id===54){
+  ctx.save();ctx.translate(3*cell,cell);ctx.scale(cell/256,cell/256);
+  illustrate(ctx,spec,id,7);ctx.restore();
+ }else ctx.drawImage(await renderCoat(spec,id,7,land,cell),3*cell,cell,cell,cell);
  return c.toDataURL("image/webp",.94).split(",")[1];
  }
 })
 const drawing=process.argv.includes("--illustrate");
-for(let i=10;i<64;i++){
+for(let i=10;i<10+catalog.fish.length;i++){
  const data=await page.evaluate(([i,d])=>window.renderSheet(i,d),[i,drawing])
  writeFileSync("art/ages/"+(drawing?"sea":"ocean")+(i-10)+".webp",Buffer.from(data,"base64"))
 }

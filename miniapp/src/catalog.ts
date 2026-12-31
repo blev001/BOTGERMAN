@@ -1,4 +1,5 @@
 import worlds from "../../app/worlds.json";
+import {winter,winterLabel} from "./winter";
 import rewardCatalog from "../../app/reward_catalog.json";
 
 type Color = "gray" | "purple" | "green" | "yellow" | "cyan" | "pink" | "blue" | "orange" | "red";
@@ -94,7 +95,9 @@ const billionaireHorse:Entry={name:billionaire.name,coat:"blue",accent:"yellow",
   description:"Вороной жеребёнок с золотой гривой, изумрудной бабочкой и маленьким цилиндром. Повзрослев, носит очки в золотой оправе."};
 const balloonHorsePet:Entry={name:balloonHorse.name,coat:"pink",accent:"cyan",mark:"patches",special:"balloon-horse",
   description:"Лошадка из глянцевых розовых шариков с голубой скрученной гривой, звёздочкой-заплаткой на боку и мягкими шариками-копытами. Любит покачиваться и легко подпрыгивать."};
-export const collection = [...ordinary,...specialEntries,...shopHorses,billionaireHorse,balloonHorsePet];
+const santa:Entry={special:"santa",name:winter.horseName,coat:"orange",accent:"yellow",mark:"blaze",
+  description:"В красном костюме Санта-Клауса с белой опушкой. Любит первый снег и хруст морковки."};
+export const collection = [...ordinary,...specialEntries,...shopHorses,billionaireHorse,balloonHorsePet,santa];
 export const isCat=(special?:string)=>special==="wendy"||special==="casper";
 type CareMetric="balls"|"drinks"|"cleans"|"grooms";
 export const practiceNames={pictures:"Слова по картинкам",reviews:"Повторения",errors:"Разборы ошибок",dialogues:"Переписки",voice:"Голосовые задания"} as const;
@@ -126,6 +129,7 @@ export function goalHint(goal:{metric?:string}) {
   return goal.metric==="careRecoveries"?careRecoveryHint:undefined;
 }
 export function petEggRequirement(id:number) {
+  if(id===winter.land.pet)return winterLabel;
   if(id===balloonHorse.id)return rareGoals.find(goal=>goal.pet===id)?.label??"Выполнить "+balloonHorse.target+" ежедневных заданий в Land";
   if(id===billionaire.id)return "Заработать "+billionaire.target+" BC в Land и Ocean суммарно";
   if(id>=67&&id<67+worlds.land.length)return "Магазин · "+worlds.land[id-67].price+" BC";

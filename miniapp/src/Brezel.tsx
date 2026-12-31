@@ -193,7 +193,7 @@ export default function Brezel() {
         return `${collection[id].name} · ${stageName(id,stage)} · очки роста: ${stages[stage][0]}`;
       });
     const outfits=blankets.filter(item=>data.game.blankets?.includes(item.id)&&!before.blankets.includes(item.id))
-      .map(item=><><Badge level={rarity("blankets",item.id)}/> {`Попона «${item.name}» · ${item.label}`}</>);
+      .map(item=><><Badge level={rarity("blankets",item.id)}/> {`${item.name} · ${item.label}`}</>);
     const items=[...named,...places,...growthStages,...outfits];
     if(items.length){
       playCue("milestone");
@@ -311,7 +311,7 @@ export default function Brezel() {
           </LearningContext.Provider>
         </div>
       </div>
-      {shop&&data&&<Market game={data.game} apply={session.apply} close={()=>store(false)} earn={()=>{store(false);change("Учебник")}}/>}
+      {shop&&data&&<Market game={data.game} serverTime={data.serverTime} apply={session.apply} close={()=>store(false)} earn={()=>{store(false);change("Учебник")}}/>}
       {oceanGift&&!shop&&<div className="reward-layer"><section className="reward-card" role="dialog" aria-modal="true">
         <strong>Новое в Ocean!</strong><NewOcean {...oceanGift}/><button className="primary-action" onClick={()=>gift(undefined)}>Продолжить</button>
       </section></div>}

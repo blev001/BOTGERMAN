@@ -597,7 +597,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         from app.db import Database
         from app.miniapp_game import (BALLOON_HORSE, BILLIONAIRE, PET_COUNT, REWARD_CATALOG,
                                       read_game, save_game)
-        self.assertEqual((BILLIONAIRE["id"], BALLOON_HORSE["id"], PET_COUNT), (77, 78, 79))
+        self.assertEqual((BILLIONAIRE["id"], BALLOON_HORSE["id"], PET_COUNT), (77, 78, 80))
         rare = REWARD_CATALOG["rare"]
         self.assertEqual([goal.get("pet", 30 + index) for index, goal in enumerate(rare)],
                          [*range(30, 67), 78])
@@ -829,6 +829,39 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(game["wallet"]["coins"], expected)
         self.assertEqual(game["wallet"]["lifetime"], expected)
 
+    def test_winter_shop(self):
+        from app.worlds import purchase, wallet, price
+        from app.miniapp_game import GameError, new_game, refresh_rewards, apply_game
+        from datetime import datetime
+        end = int(datetime.fromisoformat("2027-01-11T00:00:00+03:00").timestamp())
+        day = "2027-01-09"
+        game = dict(new_game(), active=0, owned=[0], eggs=[])
+        game["ocean"] = dict(new_game(), active=0, owned=[0], eggs=[], purchases=[])
+        money = wallet(game, day)
+        money["coins"] = 900
+        for world, pet, place in [("land",79,70), ("ocean",54,38)]:
+            game["world"] = world
+            target = game if world == "land" else game["ocean"]
+            for kind in ("pet", "place", "skin"):
+                body = dict(seq=money["seq"], world=world, sku=kind+":winter", price=150)
+                for now, cost in [(end,150),(end-1,120)]:
+                    with self.assertRaises(GameError):
+                        purchase(game, dict(body, price=cost), day, now)
+                purchase(game, body, day, end-1)
+                with self.assertRaises(GameError):
+                    purchase(game, dict(body,seq=money["seq"]), day, end-1)
+            self.assertEqual(target["eggs"], [pet])
+            self.assertEqual(target["purchases"], [place])
+            progress = dict(levels={"A1":0,"A2":0,"B1":0},streak=0,completed=0,exams=0,perfectExams=0)
+            refresh_rewards(game, progress)
+            apply_game(target, progress, dict(op="hatch", pet=pet), end+1)
+            apply_game(target, progress, dict(op="selectSkin", skin="santa_hat"), end+2)
+            self.assertEqual(target["skins"][str(pet)], "santa_hat")
+            if world == "land":
+                apply_game(game, progress, dict(op="selectLocation", location=place), end+3)
+        self.assertEqual((money["coins"], money["seq"]), (0,6))
+        self.assertEqual(price("pet","9",True,"2027-01-10"),1140)
+
     def test_worlds_entire_catalog_and_wheel(self):
         from app.worlds import CAT, CASES, COURSE, price, purchase, wallet, pay, learn
         from app.miniapp_game import GameError, new_game, refresh_rewards, spin_wheel
@@ -840,7 +873,7 @@ class MiniAppGameTests(unittest.IsolatedAsyncioTestCase):
         w = wallet(game,day)
         w["coins"] = 100000
         sea = game["ocean"] = dict(new_game(),owned=[0],active=0,eggs=[],done=[],practice={},exams=[])
-        self.assertEqual((len(CAT["land"]),len(CAT["fish"]),len(CAT["sea"]),len(CAT["earth"]),len(CAT["gems"])),(10,54,38,11,20))
+        self.assertEqual((len(CAT["land"]),len(CAT["fish"]),len(CAT["sea"]),len(CAT["earth"]),len(CAT["gems"])),(10,55,39,12,20))
         self.assertEqual(len(COURSE),96)
         self.assertEqual(len(CASES),96)
         for i,c in enumerate(CASES):

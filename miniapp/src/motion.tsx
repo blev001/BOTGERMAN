@@ -7,6 +7,7 @@ import { horseArt } from "./horse-art";
 import { collection } from "./catalog";
 import { buildRig, channelValues, idleMotion, paintRig } from "./foal-rig";
 import {paintFittedBlanket} from "./blanket-fit";
+import {paintSantaHat} from "./santa-art";
 import type { MotionState, Rig } from "./foal-rig";
 import {petMotionProfile} from "./pet-motion-profile";
 
@@ -111,6 +112,11 @@ function paintStill(ctx:CanvasRenderingContext2D,frame:RegisteredFrame,scale:num
   if(frame.detail)ctx.putImageData(frame.detail,Math.round(frame.originX*scale),Math.round(frame.originY*scale));
   else ctx.drawImage(frame.texture,frame.originX,frame.originY);
   if(skin==="classic")return;
+  if(skin==="santa_hat"){
+    const {earTip,height,newborn,special}=frame.rig;
+    if(special!=="santa")paintSantaHat(ctx,frame.originX+earTip[0],frame.originY+earTip[1]+height*.085,height*(newborn?.45:.31));
+    return;
+  }
   // Draw clothing in sprite space and clip it to the still silhouette, just as the mesh does.
   const {overlay,blanket,texture}=frame.rig;
   overlay.clearRect(0,0,texture.width,texture.height);

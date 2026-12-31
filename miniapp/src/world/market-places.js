@@ -106,6 +106,38 @@ export function trip(s){
   block(0,-6,7,3,0xebc385,7,2);portico(0,-3.3,6,2.86,5.4,chalk)
   for(const d of [-1,1])for(let i=0;i<6;i++)tree(d*(4+i*.88),-4.1-rand()*4,5.4+rand()*2)
   bench(3.2,2);lamp(-3.79,1.7)
+ }else if(id===70){
+  for(let i=-4;i<=4;i++)mountain(i*6,-23,10+rand()*5,8)
+  for(const side of [-1,1]){
+   for(let j=0;j<20;j++)tree(side*(2+rand()*13),-10-rand()*6,2+rand()*4,true)
+   tree(side*5.7,1,6.3,true)
+   lamp(side*3.95,2,2.4)
+   for(let j=0;j<9;j++)ball(0xeff8ff,side*(3.7+rand()),0,1+j*.53,.82,.16+rand()*.32,.8)
+  }
+  s.chalet(-3.31,-4,5,0xbf6130,.23,false,.85)
+  s.chalet(.45,-10,5,0xcb8853,-.25,false,.56)
+  s.sign("ШЕРЕГЕШ",-3,2.14,-2.16,2.54,.56,"#8d2231")
+  tree(3.2,-2,5.3,true)
+  for(let i=0;i<96;i++){
+   const f=i/96,a=i*.33,r=.2+f*1.12
+   ball(["!#ffdd74","!#ff524a","!#7efcff"][i%3],3.2+r*Math.sin(a),5.03-f*3.82,-2+r*Math.cos(a),.068)
+  }
+  for(let i=0;i<5;i++){
+   const a=i*Math.PI*.4
+   beam("!#ffdf67",[3.2,5.35,-2],[3.2+.39*Math.sin(a),5.35+.39*Math.cos(a),-2],.14)
+  }
+  const height=x=>8.9-.11*x
+  beam(slate,[-18,height(-18),-7],[18,height(18),-7],.052)
+  for(let j=0;j<5;j++)move(0,0,-7,()=>{
+   box(slate,0,-.35,0,.088,.7,.088)
+   box(0xe92729,0,-1.23,0,1.52,1.21,1.04)
+   box(0xfafaff,0,-.61,0,1.57,.11,1.09)
+   for(const side of [-1,1])box(0x80caf5,side*.35,-1.05,0,.61,.62,1.07)
+  },(g,t)=>{
+   const x=(t*.86+j*7.2+15)%36-18
+   g.position.set(x,height(x),-7)
+  })
+  return true
  }else return false
  for(const d of [-1,1]){
   if(id>63)tree(d*5.4,1.32,4.57)

@@ -5,12 +5,15 @@ let renderer;
 export function aquarium(host,url,place,id,stage,gem,fail){
  const r=renderer??=new T.WebGLRenderer({antialias:true,alpha:true});
  r.setPixelRatio(Math.min(2,devicePixelRatio));host.appendChild(r.domElement);
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,30);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,30);
+  const polar=place===38;
+  if(polar)camera.zoom=.78;
  const sun=new T.DirectionalLight(0xfff5e1,2.4);sun.position.set(3,5,4);scene.add(sun,new T.HemisphereLight(0xf4ffff,0x68b4ff,2.17));
  const actor=swimmer(id,stage,gem);scene.add(actor.root);
  const texture=new T.TextureLoader().load(url,()=>{dirty=true},undefined,fail);
  texture.colorSpace=T.SRGBColorSpace;
- const u={stamp:{value:0},atlas:{value:texture},tile:{value:new T.Vector2(place%4,4-Math.floor(place%20/4))},
+  const u={stamp:{value:0},atlas:{value:texture},tile:{value:new T.Vector2(place%4,4-Math.floor(place%20/4))},
+   polar:{value:polar},
   dark:{value:[3,6,13,15,27,30,31].includes(place)?.36:1}};
  const light=`
  uniform float stamp,dark;
@@ -22,15 +25,16 @@ export function aquarium(host,url,place,id,stage,gem,fail){
  const backing=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthWrite:false,depthTest:false,
    uniforms:u,vertexShader:'varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,1.,1.);}',
    fragmentShader:light+`
-   varying vec2 v;uniform vec2 tile;uniform sampler2D atlas;
+    varying vec2 v;uniform vec2 tile;uniform sampler2D atlas;uniform bool polar;
    void main(){
     vec2 p=v*.935+.0325;
     float t=stamp*.57;
-    p+=vec2(.003*sin(33.*p.y+t)+.002*cos(p.y*58.-t),.0025*sin(25.*p.x+t));
-    vec3 col=texture2D(atlas,(tile+p)/vec2(4.,5.)).rgb;
+     float water=polar?1.-smoothstep(.64,.66,p.y):1.;
+     p+=water*vec2(.003*sin(33.*p.y+t)+.002*cos(p.y*58.-t),.0025*sin(25.*p.x+t));
+     vec3 col=texture2D(atlas,polar?p:(tile+p)/vec2(4.,5.)).rgb;
     float x=p.x+(p.y-1.)*.37;
     float ray=pow(max(0.,sin(x*14.+t*.42)*.55+.45),4.)*(.54+.26*sin(x*87.+t)+.19*sin(x*213.-t));
-    col+=dark*vec3(.46,.93,1.)*(ray*p.y*.29+network(p*vec2(5.,12.))*.115*(1.-smoothstep(.0,.32,p.y)));
+     col+=water*dark*vec3(.46,.93,1.)*(ray*p.y*.29+network(p*vec2(5.,12.))*.115*(1.-smoothstep(.0,.32,p.y)));
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
    }`}));
@@ -38,7 +42,7 @@ export function aquarium(host,url,place,id,stage,gem,fail){
  const surface=new T.Mesh(new T.PlaneGeometry(30,18,42,28),new T.ShaderMaterial({uniforms:u,transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,
  vertexShader:`uniform float stamp;varying vec2 v;void main(){v=uv;vec3 p=position;p.z=.03*sin(p.x*3.+stamp)+.037*cos(p.y*3.7-stamp*1.3);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
  fragmentShader:light+`varying vec2 v;void main(){float a=network(v*vec2(31.,22.));gl_FragColor=vec4(.54,.91,1.,dark*(.054+.37*a)*smoothstep(.05,.46,v.y));}`}));
- surface.rotation.x=Math.PI/2;surface.position.set(0,1.57,-5.7);scene.add(surface);
+  surface.rotation.x=Math.PI/2;surface.position.set(0,1.57,-5.7);surface.visible=!polar;scene.add(surface);
 
  const foam=new T.InstancedMesh(new T.SphereGeometry(1,10,9),new T.ShaderMaterial({
    transparent:true,depthWrite:false,vertexShader:'varying vec3 n;void main(){n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
@@ -60,11 +64,11 @@ export function aquarium(host,url,place,id,stage,gem,fail){
    const [dx,dy,z,turn]=reduce.matches?[0,0,0,0]:sample(now/1000);
    actor.move(action==="sleep"?t*.28:t,turn);
    const node=actor.root;
-   node.position.x=dx;node.position.y+=dy;node.rotation.z+=z;
+    node.position.x=dx;node.position.y+=polar?dy-.75:dy;node.rotation.z+=z;
    sun.intensity=2.28+.32*Math.cos(t*2.7);
    for(let i=0;i<foam.count;i++){
     marker.position.set(3.2*Math.sin(i*12.351)+.14*Math.sin(i+t),-2.85+(i*3.57+t*(.21+.035*(i%9)))%5.7,1.35-4.4*(i%18)/18);
-    marker.scale.setScalar(.011+.045*(i%8)/8);marker.updateMatrix();foam.setMatrixAt(i,marker.matrix);
+     marker.scale.setScalar(polar&&marker.position.y>.56?0:.011+.045*(i%8)/8);marker.updateMatrix();foam.setMatrixAt(i,marker.matrix);
    }
    foam.instanceMatrix.needsUpdate=true;
    try{r.render(scene,camera)}catch{fail()}

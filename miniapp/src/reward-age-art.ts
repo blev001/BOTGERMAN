@@ -11,6 +11,7 @@ import new75 from "../art/ages/75.webp";
 import new77 from "../art/ages/77.webp";
 import new76 from "../art/ages/76.webp";
 import new78 from "../art/ages/78.webp";
+import new79 from "../art/ages/79.webp";
 import age52 from "../art/ages/52.webp";
 import age53 from "../art/ages/53.webp";
 import age54 from "../art/ages/54.webp";
@@ -31,6 +32,7 @@ import age66 from "../art/ages/66.webp";
 import age65 from "../art/ages/65.webp";
 
 export const rewardAges:Partial<Record<number,AgeAtlas>>={
+ 79:{url:new79,width:1152,height:576,cells:Array.from({length:7},(_,i)=>[i%4*288,Math.floor(i/4)*288,288,288] as const),egg:[864,288,288,288]},
  78:{url:new78,width:1152,height:576,cells:Array.from({length:7},(_,i)=>[i%4*288,Math.floor(i/4)*288,288,288] as const),egg:[864,288,288,288]},
  77:{url:new77,width:1152,height:576,cells:Array.from({length:7},(_,i)=>[i%4*288,Math.floor(i/4)*288,288,288] as const),egg:[864,288,288,288]},
 67:{url:new67,width:1024,height:512,cells:Array.from({length:7},(_,i)=>[i%4*256,Math.floor(i/4)*256,256,256] as const),egg:[768,256,256,256]},

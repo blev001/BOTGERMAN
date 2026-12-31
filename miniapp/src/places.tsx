@@ -1,7 +1,9 @@
 import {usePet3D} from "./pet-mode";
 import worlds from "../../app/worlds.json";
+import {winter,winterLabel} from "./winter";
 import patriarchs from "../art/patriarchs-evening.jpg";
 import earth from "../art/earth.jpg";
+import sheregesh from "../art/sheregesh.webp";
 
 import rewardCatalog from "../../app/reward_catalog.json";
 import {useEffect,useRef,useState} from "react";
@@ -17,7 +19,7 @@ import {practiceMet,type PracticeCounts,type RecoveryMetric} from "./catalog";
 import type {Snapshot} from "./game-client";
 
 type Weather="stable"|"wind"|"clouds"|"water"|"forest"|"snow"|"metro"|"lantern"|"coast"|"mist"|"festival"|"cascade"|"night"|"concert";
-type Source="secret-yard"|"stable"|"classic"|"winter"|"berlin"|"germany"|"berghain"|"ruegen"|"hainich"|"berlin-door"|"berlin-marzahn"|keyof typeof travelArt;
+type Source="sheregesh"|"secret-yard"|"stable"|"classic"|"winter"|"berlin"|"germany"|"berghain"|"ruegen"|"hainich"|"berlin-door"|"berlin-marzahn"|keyof typeof travelArt;
 type Place=readonly [name:string,need:number,region:string,source:Source,slot:number,weather:Weather,focal:number,focusY?:number];
 type LocationArtSource = readonly [Place[0], Place[2], Place[3], Place[4], Place[5], Place[6], Place[7]?];
 const locationArt: LocationArtSource[]=[
@@ -81,10 +83,13 @@ const locationArt: LocationArtSource[]=[
   ["Москва · ЖК «Римского-Корсакова 11»","Отрадное · дом 11к7","rimskogo-korsakova",0,"wind",.50,.86],
   ["Греция · Парфенон","Афины · Акрополь","parthenon",0,"clouds",.46],
 ];
-worlds.earth.forEach((name,i)=>locationArt.push([name,i<5?"Греция":"Москва","stable",0,"wind",.5]));
+worlds.earth.forEach((name,i)=>locationArt.push(59+i===winter.land.place
+  ?[name,"Горная Шория","sheregesh",0,"snow",.5]
+  :[name,i<5?"Греция":"Москва","stable",0,"wind",.5]));
 export const destinations:readonly Place[]=locationArt.map(([name,...details],id)=>[name,rewardCatalog.locations[id]??Infinity,...details]);
 const locationGoals=rewardCatalog.locationGoals as Partial<Record<number,{label:string;practice?:PracticeCounts;metric?:RecoveryMetric;target?:number;secret?:boolean;wheel?:boolean}>>;
 worlds.earth.forEach((_,i)=>locationGoals[59+i]={label:i===10?"Бонус за 3 вращения":"Магазин · "+(120+55*i)+" BC"});
+locationGoals[winter.land.place]={label:winterLabel};
 export const locationGoal=(id:number)=>locationGoals[id];
 export function placeEarned(id:number,{game,study}:Snapshot){
   if(!destinations[id])return false;
@@ -125,6 +130,7 @@ function atlasCell(width:number,height:number,cols:number,rows:number,slot:numbe
 }
 export function locationCrop(place:Place) {
   const [, , , source,slot]=place;
+  if(source==="sheregesh")return [sheregesh,1200,1800,[0,0,1200,1800]] as const;
   if(source==="stable")return [portraitStable,941,1672,[0,0,941,1672]] as const;
   if(source==="berghain")return [berghain.url,berghain.width,berghain.height,[0,0,berghain.width,berghain.height]] as const;
   const portrait=source==="ruegen"?ruegen:source==="hainich"?hainich:null;
@@ -171,14 +177,31 @@ function ScenicPan({place}:{place:Place}){
   return <div ref={scene} className="scenery scenic-pan"><LocationArt place={place}/></div>
 }
 
+function SkiResort(){
+  const host=useRef<HTMLDivElement>(null);
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    if(failed)return;
+    let closed=false,dispose:(()=>void)|undefined;
+    const fallback=()=>{if(!closed)setFailed(true)};
+    void import("./world/view").then(({mountLocation})=>{
+      if(!closed&&host.current)dispose=mountLocation(host.current,winter.land.place,fallback);
+    }).catch(fallback);
+    return ()=>{closed=true;dispose?.()};
+  },[failed]);
+  return <div ref={host} className="scenery ski-resort"><LocationArt place={destinations[winter.land.place]}/></div>
+}
+
 export function YardLocation({place}:{place:Place}){
-  const depth=usePet3D();
-  return <>{depth?<ScenicPan key={destinations.indexOf(place)} place={place}/>:<div className="scenery"><LocationArt place={place}/></div>}
-    {destinations.indexOf(place)<59&&<LocationMotion place={place}/>}</>
+  const depth=usePet3D(),id=destinations.indexOf(place),ski=place[3]==="sheregesh";
+  return <>{!depth?<div className="scenery"><LocationArt place={place}/></div>:
+    ski?<SkiResort/>:<ScenicPan key={id} place={place}/>}
+    {(id<59||ski)&&<LocationMotion place={place}/>}</>
 }
 
 export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:boolean}){
   const id=destinations.indexOf(place);
+  if(place[3]==="sheregesh")return <span style={{position:"absolute",inset:0,background:`url(${sheregesh}) center 47% / cover`}}/>;
   if(id===69){
     if(thumbnail)return <span style={{position:"absolute",inset:0,background:"url("+patriarchs+") center 29% / cover"}}/>;
     return <svg className="patriarchs" aria-hidden="true" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid slice">

@@ -1,7 +1,7 @@
 // Painted vector originals for the eight-cell sprite atlases. Coordinates are local to one 256 px frame.
 import {growth,fishDepth} from "./src/fish-growth";
 export function illustrate(c,spec,id,stage){
- const g=growth(stage);
+ const g=growth(Math.min(stage,6));
  const {color:rawCoat,accent:rawA,shape}=spec,t=stage/6,ink="#2b2030",milk="#fff4dd";
  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
  function mix(hex,to,p){
@@ -48,6 +48,23 @@ export function illustrate(c,spec,id,stage){
  }
  function local(x,y,s,r,fn,sy=s){
   c.save();c.translate(x,y);c.rotate(r);c.scale(s,sy);fn();c.restore()
+ }
+ function star(x,y,r,angle){
+  local(x,y,r/16,angle,()=>{
+   p("M0 -16L5 -5L16 -4L8 4L10 15L0 9L-10 15L-8 4L-16 -4L-5 -5Z","#ffda37","#a64b13",1.3);
+   p("M0 -15L0 1L-14 -4L-5 -5Z","#fff9bb",null)
+  })
+ }
+ if(stage===7){
+  c.save();c.translate(128,128);
+  const shell=c.createRadialGradient(-30,-44,4,0,0,101);
+  shell.addColorStop(0,"#fffbb0");shell.addColorStop(.52,"#ffad25");shell.addColorStop(.88,"#ef5420");shell.addColorStop(1,"#ffcd79");
+  oval(0,0,91,99,shell,"#fff2b7",0,3);
+  star(-4,-13,39,-.18);star(54,-32,14,.32);star(-57,5,12,-.3);
+  p("M-86 30Q-15 58 86 30L76 54Q0 85 -76 54Z",glaze("#da1537",30,34),dark);
+  p("M-86 30Q-15 58 86 30M-76 54Q0 85 76 54",null,milk,5);
+  oval(-43,-61,24,9,"#fff9e6",null,-.65);dot(-68,-34,5,6,milk);
+  c.restore();return
  }
  function face(x,y,s){
   local(x,y,s*(.92+.08*g.eye),0,()=>{
@@ -197,7 +214,8 @@ export function illustrate(c,spec,id,stage){
        47:"M10 -55Q-48 -38 -33 0Q-48 38 10 55Z",
        48:"M3 0C-80 -88 -106 72 3 0Z",
        51:"M5 0Q-41 -58 -62 -38L-59 -13L-80 0L-59 13L-62 38Q-41 58 5 0Z",
-       53:"M8 0Q-22 -61 -79 -90L-55 -24L-79 -32L-55 0L-78 60Q-20 54 8 0Z"
+       53:"M8 0Q-22 -61 -79 -90L-55 -24L-79 -32L-55 0L-78 60Q-20 54 8 0Z",
+       54:"M5 0C-12 -30 -81 -93 -74 -44Q-69 -20 -43 0Q-82 24 -71 58Q-43 68 5 0Z"
       };
       const tail=tails[id]??(shark?"M8 0Q-23 -60 -78 -85L-47 -6L-71 52Q-23 42 8 0Z":
        is("sail","sword")||id===34?"M8 0L-72 -75Q-27 0 -72 75Z":
@@ -285,6 +303,9 @@ export function illustrate(c,spec,id,stage){
      }else if(id===45){
       p("M-67 0H34",null,deep,3);
       for(let x=-51;x<35;x+=8)p(`M${x} -1l-9 27`,null,milk,1.7)
+     }else if(id===54){
+      c.globalAlpha=1;
+      star(-14,-H*.29,15,-.21);star(-41,1,9,.24);star(8,-H*.62,8,.35);
      }else if(id===19||id===53){
       for(let x=-38;x<39;x+=24)local(x,-14+13*Math.sin(x),.75,0,()=>p(id===19?"M0 -14L3 -3L13 0L3 3L0 14L-3 3L-13 0L-3 -3Z":"M-16 1L7 -17L2 -4L16 -10L-4 14L1 0Z",milk,null))
      }else if(is("band","perch","shark")||id===42||id===36){
@@ -321,7 +342,16 @@ export function illustrate(c,spec,id,stage){
    if(is("blob"))oval(91,5,16,12,trim,dark);
    if(is("flat"))face(80,-16,.6);
    face(stage===0?44:56,is("hammer")?-40:-5,g.eye);
-   if(!animal&&!is("nautilus","eel","hammer","blob","flat")&&stage>0){
+   if(id===54){
+    const wool=glaze("#ea173b",-H,2*H);
+    local(26,H*.73,.57+.47*g.spread,.18,()=>{
+     p("M0 -8Q-29 17 -69 12L-66 32Q-21 35 9 4Z",wool);
+     p("M-63 13L-60 31M-55 13L-52 31",null,milk,4)
+    });
+    const band=`M32 ${-H}Q9 0 32 ${H}`;
+    p(band,null,dark,20);p(band,null,milk,18);p(band,null,"#d41736",12);
+    star(24,H*.49,9,.15)
+   }else if(!animal&&!is("nautilus","eel","hammer","blob","flat")&&stage>0){
     p("M36 -28Q14 -4 33 12",null,rgba(deep,.42),1.45);
     p("M37 -25Q18 -4 34 10",null,"rgba(255,250,232,.4)",1)
    }

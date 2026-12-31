@@ -12,6 +12,8 @@ import {destinations,locationGoal,LocationArt,placeUnlocked} from "./places";
 import collectionPlaces from "../art/collection-places.webp";
 
 import {blanketProgress,paintBlanket} from "./blankets";
+import {winter} from "./winter";
+import {SantaHatPreview} from "./santa-art";
 import {collectionPetOrigin,wheelEggOrigin,wheelLocationOrigin,wheelUnlockHint,wonWheelPet} from "./wheel";
 
 export type CollectionTab="places"|"pets"|"blankets";
@@ -31,7 +33,7 @@ export function BlanketPreview({id}:{id:string}) {
     ctx.clearRect(0,0,200,128);
     paintBlanket(ctx,id,2,2,196,124);
   },[id]);
-  return <canvas ref={canvas} width={200} height={128} aria-hidden="true"/>;
+  return id===winter.hat?<SantaHatPreview/>:<canvas ref={canvas} width={200} height={128} aria-hidden="true"/>;
 }
 
 export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Props) {
@@ -100,7 +102,7 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
           </div>}
         </div>
         {worn===item.id?<span className="collection-active">На питомце</span>:
-          item.unlocked&&active!==null?<button className="soft-action collection-action" aria-label={`Надеть попону: ${item.name}`}
+          item.unlocked&&active!==null?<button className="soft-action collection-action" aria-label={`Надеть: ${item.name}`}
             disabled={pending!==null} onClick={()=>void select("skin:"+item.id,{op:"selectSkin",skin:item.id})}>
             {pending==="skin:"+item.id?"Надеваем…":"Надеть"}</button>:
           <span className="blanket-status">{item.unlocked?"Открыта":"Закрыта"}</span>}
@@ -111,7 +113,7 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
       <div className="segmented" aria-label="Раздел коллекции">
         <button aria-pressed={tab==="places"} onClick={()=>setTab("places")}>Локации <small>{visiblePlaces.length}/{places.length}</small></button>
         <button aria-pressed={tab==="pets"} onClick={()=>setTab("pets")}>Питомцы <small>{owned.length}/{collection.length}</small></button>
-        <button aria-pressed={tab==="blankets"} onClick={()=>setTab("blankets")}>Попоны <small>{unlocked.length}/{outfits.length}</small></button>
+        <button aria-pressed={tab==="blankets"} onClick={()=>setTab("blankets")}>Наряды <small>{unlocked.length}/{outfits.length}</small></button>
       </div>
     </div>
     <TierFilter value={tier} set={setTier}/>
@@ -119,14 +121,14 @@ export function CollectionPane({data,tab,setTab,opening,hatch,preview,apply}:Pro
       <section className="egg-shelf"><h3>Открытые локации</h3>{placeCards(visiblePlaces,false)}</section>
       {lockedPlaces.length>0&&<details className="collection-locked"><summary>Закрытые локации <small>{lockedPlaces.length}</small></summary>{placeCards(lockedPlaces,true)}</details>}
     </>:tab==="blankets"?<section className="egg-shelf blanket-shelf">
-      <h3>Попоны</h3>
-      {active===null?<p>Вылупи питомца, чтобы примерить попону.</p>:<>
+      <h3>Попоны и колпаки</h3>
+      {active===null?<p>Вылупи питомца, чтобы примерить наряд.</p>:<>
         <p>Примеряет {collection[active].name.split(" · ")[0]}</p>
         {worn!=="classic"&&<button className="soft-action" disabled={pending!==null}
-          onClick={()=>void select("skin:classic",{op:"selectSkin",skin:"classic"})}>Снять попону</button>}
+          onClick={()=>void select("skin:classic",{op:"selectSkin",skin:"classic"})}>Снять наряд</button>}
       </>}
       {unlocked.some(item=>match(item.id))&&outfitCards(unlocked)}
-      {locked.some(item=>match(item.id))&&<details className="collection-locked"><summary>Закрытые попоны <small>{locked.filter(item=>match(item.id)).length}</small></summary>{outfitCards(locked)}</details>}
+      {locked.some(item=>match(item.id))&&<details className="collection-locked"><summary>Закрытые наряды <small>{locked.filter(item=>match(item.id)).length}</small></summary>{outfitCards(locked)}</details>}
     </section>:<>
       {eggs.length>0&&<section className="egg-shelf"><h3>Готовы к вылуплению <span className="egg-count">{eggs.length}</span></h3><div className="collection-grid">
         {eggs.filter(match).map(id=>{

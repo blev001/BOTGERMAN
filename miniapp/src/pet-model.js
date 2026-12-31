@@ -40,11 +40,11 @@ const pony=[67,68,19,20,21,22,23,24,25,41,42,55].includes(index)
 const draft=[72,75,14,15,16,17,18,29,58].includes(index)
 const equine=!(cat||thick||bones||voxel||antlers||is('camel','dragon'))
 const lightBreed=[73,6,7,26,27,56,59].includes(index)
-const fullMane=is("billionaire")||[67,69,72,75,76,0,5,10,11,20,21,25,28,29,41,44,47,57].includes(index)
+const fullMane=is("billionaire","santa")||[67,69,72,75,76,0,5,10,11,20,21,25,28,29,41,44,47,57].includes(index)
 const sport=[1,3,4,7,8,26,59].includes(index)
 const arch=is("billionaire")||[0,6,9,10,11,27,56].includes(index)
 const mature=equine?[0,.09,.29,.51,.73,.92,1][age]:0
-const [coat,mane]=(is("billionaire")?"17223c f3bb55":balloon?"ff9abb 5fc7f4":colours[index]??[worlds.land[index-67].color,worlds.land[index-67].accent].map(c=>c.slice(1)).join(' ')).split(' ').map(value=>parseInt(value,16))
+const [coat,mane]=(is("santa")?"e98c46 ffe3a1":is("billionaire")?"17223c f3bb55":balloon?"ff9abb 5fc7f4":colours[index]??[worlds.land[index-67].color,worlds.land[index-67].accent].map(c=>c.slice(1)).join(' ')).split(' ').map(value=>parseInt(value,16))
 const ivory=0xffefcf,white=ivory,dark=0x301724,hoof=balloon?0xe36590:is('circus-horse','billionaire')?0xf9aa19:bones?ivory:0x664642
 const sock=entry.mark==='socks'||[2,5,13,23,31,42,58,65].includes(index)
 const blaze=entry.mark==='blaze'||[2,5,13,31,57].includes(index)
@@ -419,9 +419,41 @@ function spike(parent,color,start,end,r){
 function block(parent,c,x,y,z,w,h,d){
   return mesh(parent,new T.BoxGeometry(w,h,d),c,x,y,z)
 }
+if(is("santa")||skin==="santa_hat"){
+  const hat=group(head,.03,.465,0)
+  hat.rotation.z=.06+.16*mature
+  hat.scale.y=1+.42*mature
+  hat.scale.x=1+.12*mature
+  loft(hat,0xde0b23,[[0,-.055,0,.32,.34],[0,.09,0,.316,.329],[-.045,.22,0,.267,.271],[-.15,.341,0,.192,.191],[-.267,.397,0,.11,.105],[-.29,.437,0,0,0]])
+  curl(hat,[[-.17,.302,0],[-.31,.353,.145],[-.36,.27,.39],[-.38,.14,.515]],[.128,.117,.086,.025],0xe81128,1)
+  oval(hat,0xfffaf0,-.38,.123,.515,.134,.138,.14)
+  for(let i=0;i<16;i++){
+    const a=tau*i/16
+    oval(hat,0xfffaf0,.3*cos(a),0,.323*sin(a),.106,.094,.1)
+  }
+}
+if(is("santa")){
+  const red=0xd70923,gold=0xffb71c
+  loft(body,red,[[-.69,1.36,0,.32,.36],[-.59,1.34,0,.43,.415],[-.16,1.32,0,.45,.43],[.37,1.34,0,.48,.447],[.615,1.38,0,.42,.377],[.8,1.4,0,.26,.25],[.84,1.41,0,0,0]],'x')
+  loft(neck,red,[[0,-.24,0,.32,.32],[.01,.066,0,.444,.37],[.052,.32,0,.394,.337],[.082,.41,0,.374,.313]])
+  for(let i=0;i<18;i++){
+    const a=tau*i/18
+    oval(neck,ivory,.082+.364*cos(a),.407,.31*sin(a),.097,.087,.089)
+  }
+  oval(neck,gold,.47,.297,0,.097,.097,.097)
+  const hem=mesh(body,new T.TorusGeometry(.396,.061,10,40),ivory,-.6,1.34,0)
+  hem.rotation.y=PI/2
+  loft(body,0x331d26,[[-.26,1.32,0,.464,.446],[-.09,1.32,0,.464,.446]],'x')
+  for(const side of [-1,1]){
+    block(body,gold,-.175,1.34,.449*side,.211,.157,.03)
+    block(body,0x331d26,-.175,1.34,.468*side,.13,.087,.016)
+    block(body,gold,-.134,1.34,.48*side,.096,.022,.02)
+  }
+}
 if(is("billionaire")){
   const gold=0xffbd36,satin=0x008965,black=0x111225
   const hat=group(head,.063,.48,0)
+  hat.visible=skin!=="santa_hat"
   hat.rotation.z=-.12+.31*mature
   hat.scale.setScalar(.68+.29*mature)
   const crown=.21+.23*mature
@@ -594,7 +626,7 @@ if(!bones&&!voxel){
   if(kind==='zebra')for(let j=0;j<4;j++)oval(neck,0x271c2b,.063*j,.188+j*.155,0,.433-.047*j,.041,.358-.024*j,.17)
   if(kind==='curly')for(let i=0;i<14;i++)oval(neck,mane,-.232+.027*i,.348+.067*i,.238,.115,.122,.111)
 }
-if(skin!=='classic'){
+if(skin!=='classic'&&skin!=='santa_hat'){
   const cloth=document.createElement('canvas')
   cloth.width=200;cloth.height=128
   paintBlanket(cloth.getContext('2d'),skin,0,0,200,128)

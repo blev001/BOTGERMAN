@@ -1,5 +1,6 @@
 import {fitBlanket,paintFittedBlanket,type BlanketFit} from "./blanket-fit";
 import {petTake} from "./pet-choreography";
+import {paintSantaHat} from "./santa-art";
 import {isCat} from "./catalog";
 import {petMotionProfile} from "./pet-motion-profile";
 import {clamp,ease,hoofRig,mix,solveLeg,type Leg,type LegPose,type Point} from "./hoof-rig";
@@ -296,7 +297,7 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
   });
   const decoration=rig.overlay;
   decoration.clearRect(0,0,rig.texture.width,rig.texture.height);
-  if(skin!=="classic")paintFittedBlanket(decoration,skin,rig.blanket);
+  if(skin!=="classic"&&skin!=="santa_hat")paintFittedBlanket(decoration,skin,rig.blanket);
   paintFace(decoration,rig.face,action,phase,elapsed,growth);
   const overlay=decoration.getImageData(0,0,rig.texture.width,rig.texture.height);
   const points=rig.mesh.points.map(({x,y},i)=>{
@@ -358,6 +359,10 @@ export function paintRig(ctx:CanvasRenderingContext2D,rig:Rig,state:MotionState,
     });
   });
   drawMesh(ctx,rig.mesh,safePoints,rig.texture,overlay,output?.frame??rig.frame,output?.scale,output?.detail);
+  if(skin==="santa_hat"&&rig.special!=="santa"){
+    const tip=projectMeshPoint(rig.mesh,safePoints,rig.earTip);
+    paintSantaHat(ctx,tip[0],tip[1]+rig.height*.085,rig.height*(rig.newborn?.45:.31),radians(pose.body+pose.neck+pose.head));
+  }
   const fire=rig.special==="fire-steed";
   if(sleepPose<.2&&(fire||rig.special==="sivka"&&(action==="happy"||action==="victory"))){
     const [x,y]=fire?aroundBody(aroundTail([rig.tail[0]-rig.height*.13,rig.tail[1]])):aroundBody(aroundNeck(rig.poll));

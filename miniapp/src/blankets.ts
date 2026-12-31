@@ -1,4 +1,5 @@
 import worlds from "../../app/worlds.json";
+import {winter,winterLabel} from "./winter";
 import activities from "../../app/yard_activities.json";
 export function masteredCount(game:Game){
   const learned=new Set<string>();
@@ -25,7 +26,8 @@ function counts(game:Game,study:StudyProgress) {
 type Blanket=Omit<(typeof catalog)[number],"metric">&{
   metric:keyof ReturnType<typeof counts>;minLessons?:number;secret?:boolean;
 };
-export const blankets:readonly Blanket[]=[...catalog,...worlds.solids.map((o,i)=>({id:"solid"+i,name:o.name,metric:"shop",target:o.price,label:"Магазин · "+o.price+" BC",base:o.color,trim:o.color,accent:o.color,pattern:"solid"}))] as Blanket[];
+export const blankets:readonly Blanket[]=[...catalog,...worlds.solids.map((o,i)=>({id:"solid"+i,name:o.name,metric:"shop",target:o.price,label:"Магазин · "+o.price+" BC",base:o.color,trim:o.color,accent:o.color,pattern:"solid"})),
+  {id:winter.hat,name:winter.hatName,metric:"shop",target:winter.price,label:winterLabel,base:"#d82839",trim:"#fff",accent:"#ffd167",pattern:"solid"}] as Blanket[];
 const byId=new Map(blankets.map(item=>[item.id,item]));
 export function blanketProgress(game:Game,study:StudyProgress) {
   const values=counts(game,study);

@@ -18,7 +18,8 @@ REWARD_CATALOG = json.loads(Path(__file__).with_name("reward_catalog.json").read
 BILLIONAIRE = REWARD_CATALOG["billionaire"]
 BALLOON_HORSE = REWARD_CATALOG["balloon-horse"]
 ORDINARY_PETS = REWARD_CATALOG["ordinary"]["count"]
-PET_COUNT = max(ORDINARY_PETS + len(REWARD_CATALOG["rare"]), BALLOON_HORSE["id"] + 1, BILLIONAIRE["id"] + 1)
+WINTER = REWARD_CATALOG["winter"]
+PET_COUNT = max(ORDINARY_PETS + len(REWARD_CATALOG["rare"]), BALLOON_HORSE["id"] + 1, BILLIONAIRE["id"] + 1, WINTER["land"]["pet"] + 1)
 GROWTH_THRESHOLDS = (0, 6, 18, 36, 60, 90, 126)
 TOTAL_LESSONS = sum(len(lessons) for lessons in LEVELS.values())
 LOCATION_THRESHOLDS = REWARD_CATALOG["locations"]
@@ -358,7 +359,7 @@ def award_blankets(game: Game, progress: StudyProgress) -> None:
         if entry["id"] in owned or (
             counts.get(entry["metric"], 0) >= entry["target"] and counts["lessons"] >= entry.get("minLessons", 0)
         )
-    ] + sorted(s for s in owned if s.startswith("solid"))
+    ] + sorted(s for s in owned if s.startswith("solid") or s == WINTER["hat"])
 
 
 def restock_hay(game: Game, at: int) -> None:
@@ -679,7 +680,7 @@ def apply_game(game: Game, progress: StudyProgress, body: dict, at: int, zone: Z
         return
     if op == "selectLocation":
         location = body.get("location")
-        if type(location) is not int or not (0 <= location < len(LOCATION_THRESHOLDS) or str(location) in LOCATION_GOALS or 59 <= location <= 69):
+        if type(location) is not int or not (0 <= location < len(LOCATION_THRESHOLDS) or str(location) in LOCATION_GOALS or 59 <= location <= WINTER["land"]["place"]):
             raise GameError("Этой локации нет.")
         if not location_unlocked(location, game, progress):
             raise GameError("Эта локация пока закрыта.")

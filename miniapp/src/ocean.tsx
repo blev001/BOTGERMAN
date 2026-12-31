@@ -9,6 +9,7 @@ import cat from "../../app/worlds.json";
 import activity from "../../app/yard_activities.json";
 import {usePet3D,fallbackToSprites} from "./pet-mode";
 import {type Apply,Fish,Reef,seascape,Charm,feeds,seaTier} from "./market";
+import {winter,winterLabel} from "./winter";
 import {type Food,type Sea,type Trick,type Snapshot,type CareAction,type Operation,defaultNeeds,foodRewards} from "./game-client";
 import {Badge,TierFilter,byCost} from "./rarity";
 import {lifeIndex,stages as thresholds} from "./growth";
@@ -25,8 +26,10 @@ const careSpeech:Record<Exclude<CareAction,"sleep">,FishMood>={
  groom:"groom",walk:"walk",checkup:"checkup",wake:"wake"
 };
 const stats={satiety:"Сытость",mood:"Настроение",hydration:"Вода",energy:"Энергия",hygiene:"Чистота"};
-export const gemName=(id:string)=>id.startsWith("solid")?cat.solids[+id.slice(5)].name:cat.gems[Number(id)];
-export const grade=(kind:string,i:number)=>kind==="pet"&&i>=44?byCost(cat.fish[i].price!/6):kind==="place"&&i>=28?byCost((120+(i-28)*55)/6):kind==="skin"&&i>=20?byCost(cat.solids[i-20].price/6):seaTier(kind,i);
+const gemIndex=(id:string)=>id===winter.hat?30:id.startsWith("solid")?20+Number(id.slice(5)):+id;
+const festive=(kind:string,i:number)=>kind==="pet"?i===winter.ocean.pet:kind==="place"?i===winter.ocean.place:i===30;
+export const gemName=(id:string)=>id===winter.hat?winter.hatName:id.startsWith("solid")?cat.solids[+id.slice(5)].name:cat.gems[Number(id)];
+export const grade=(kind:string,i:number)=>festive(kind,i)?byCost(winter.price/6):kind==="pet"&&i>=44?byCost(cat.fish[i].price!/6):kind==="place"&&i>=28?byCost((120+(i-28)*55)/6):kind==="skin"&&i>=20?byCost(cat.solids[i-20].price/6):seaTier(kind,i);
 export function NewOcean({old,sea}:{old:Sea;sea:Sea}){
  const eggs=sea.eggs.filter(id=>!old.eggs.includes(id)),items=sea.blankets?.filter(id=>!old.blankets?.includes(id))??[];
  const places=cat.sea.flatMap((name,i)=>has(sea,i)&&!has(old,i)?[i]:[]);
@@ -34,7 +37,7 @@ export function NewOcean({old,sea}:{old:Sea;sea:Sea}){
  const gains=sea.owned.filter(i=>old.owned.includes(i)&&lifeIndex(sea.growth[i])>lifeIndex(old.growth[i]));
  return <>
  {[...eggs,...hatched,...gains].map(i=><p key={i}><Fish id={i} age={eggs.includes(i)?7:lifeIndex(sea.growth[i])}/>{eggs.includes(i)?"Яйцо · ":""}{cat.fish[i].name} <Badge level={grade("pet",i)}/>{gains.includes(i)&&stages[lifeIndex(sea.growth[i])]}</p>)}
- {items.map(i=><p key={i}>{gemName(i)} <Badge level={grade("skin",i.startsWith("solid")?20+Number(i.slice(5)):+i)}/></p>)}
+ {items.map(i=><p key={i}>{gemName(i)} <Badge level={grade("skin",gemIndex(i))}/></p>)}
  {places.map(i=><p key={i}>{cat.sea[i]} <Badge level={grade("place",i)}/></p>)}
  </>
 }
@@ -44,7 +47,7 @@ function Tank({sea,effect,trick,food,children}:{sea:Sea;children?:ReactNode;food
  const id=sea.active,age=id!==null?lifeIndex(sea.growth[id]):7;
  const skin=id!==null?sea.skins[id]:undefined,depth=usePet3D(),host=useRef<HTMLDivElement>(null);
  const place=sea.location;
- const gem=skin&&skin!=="classic"?(skin.startsWith("solid")?20+Number(skin.slice(5)):+skin):-1;
+ const gem=skin&&skin!=="classic"?gemIndex(skin):-1;
  useEffect(()=>{
   if(!depth||id===null)return;
   let closed=false,dispose:(()=>void)|undefined;
@@ -53,7 +56,7 @@ function Tank({sea,effect,trick,food,children}:{sea:Sea;children?:ReactNode;food
   }).catch(fallbackToSprites);
   return ()=>{closed=true;dispose?.()};
  },[id,age,gem,depth,place]);
- return <div className="tank" data-effect={effect} data-routine={trick?tricks.indexOf(trick):undefined}>
+ return <div className="tank" data-polar={place===winter.ocean.place} data-effect={effect} data-routine={trick?tricks.indexOf(trick):undefined}>
   <Reef id={place}/>
   {depth&&id!==null?<div ref={host} className="sea-gl"/>:<SwimActor id={id??0} age={age} gem={gem}/>}
   {Array.from({length:11},(_,n)=><i key={n} style={{left:n*9+"%",animationDelay:-.821*n+"s"}}/>)}
@@ -164,11 +167,11 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
    {settings}</section>
  }
  if(view==="Коллекция"){
-  const skinId=(i:number)=>i>=20?"solid"+(i-20):String(i);
+  const skinId=(i:number)=>i===30?winter.hat:i>=20?"solid"+(i-20):String(i);
   const groups=[
     {key:"place",name:"Локации",items:cat.sea,owned:(i:number)=>has(sea,i)},
     {key:"pet",name:"Питомцы",items:cat.fish.map(f=>f.name),owned:(i:number)=>sea.owned.includes(i)},
-    {key:"skin",name:"Украшения",items:[...cat.gems,...cat.solids.map(s=>s.name)],owned:(i:number)=>sea.blankets?.includes(skinId(i))}
+    {key:"skin",name:"Украшения",items:[...cat.gems,...cat.solids.map(s=>s.name),winter.hatName],owned:(i:number)=>sea.blankets?.includes(skinId(i))}
   ];
   const group=groups.find(g=>g.key===category)!,pet=category==="pet",place=category==="place";
   const ids=group.items.map((_,i)=>i).filter(i=>filter<0||filter===grade(category,i));
@@ -185,14 +188,14 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
     const shop=pet?i>=44:place?i>=28:i>=20;
     const goal=pet?cat.fish[i].need:place?i*3:2+i*4;
     const won=Object.values(sea.wheelSpins??{}).some(p=>String(p.kind)===(pet?"egg":place?"reef":"gem")&&String(p.item)===(pet||place?String(i):skin));
-    const origin=shop?"Магазин":won?"Приз колеса фортуны":goal?"Уроки · "+goal:"В начале игры";
+    const origin=festive(category,i)?winterLabel:shop?"Магазин":won?"Приз колеса фортуны":goal?"Уроки · "+goal:"В начале игры";
     const stage=lifeIndex(sea.growth[i]??0);
     const image=<span className={"collection-image "+(pet?"pet-image":place?"location-thumb":"blanket-image")}>
       {!open?<span className="secret-mark">?</span>:pet?<Fish id={i} age={egg?7:stage}/>:place?<Reef id={i}/>:<Charm id={skin}/>}
     </span>;
     const copy=<span className="tile-copy"><strong>{name}</strong><Badge level={grade(category,i)}/>
       {open?<>{pet&&!egg&&<small>{stages[stage]} · Стадии ↗</small>}<small className="collection-origin"><b>Как получено</b><span>{origin}</span></small></>:
-      <small>{shop?"Магазин":"Уроки · "+sea.done.length+"/"+goal+" или приз колеса"}</small>}
+      <small>{shop?origin:"Уроки · "+sea.done.length+"/"+goal+" или приз колеса"}</small>}
     </span>;
     return <article className="collection-tile" key={category+i} aria-disabled={!open||undefined} data-selected={active}>
       {pet&&open&&!egg?<button className="collection-preview" aria-label={"Стадии роста: "+name} onClick={()=>{show({i,origin})}}>{image}{copy}</button>:<>{image}{copy}</>}

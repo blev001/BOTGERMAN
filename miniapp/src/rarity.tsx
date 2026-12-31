@@ -1,6 +1,7 @@
 import worlds from "../../app/worlds.json";
 import rewards from "../../app/reward_catalog.json";
 import outfits from "../../app/blankets.json";
+import {winter} from "./winter";
 import {ordinaryEggGoal,ordinaryPetCount} from "./catalog";
 import "./rarity.css";
 
@@ -26,6 +27,7 @@ function grade(goal:Goal){
 }
 export function rarity(tab:string,id:string|number){
   const n=Number(id);
+  if(tab==="pets"&&n===winter.land.pet||tab==="places"&&n===winter.land.place||id===winter.hat)return byCost(winter.price/6);
   if(tab==="pets"&&n===rewards.billionaire.id)return 4;
   if(tab==="pets"&&n===rewards["balloon-horse"].id)return 4;
   if(tab==="pets"&&n>=67&&n<67+worlds.land.length)return byCost(worlds.land[n-67].price/6);

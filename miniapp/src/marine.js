@@ -163,6 +163,7 @@ export function swimmer(id,age,gem=-1){
       id===51?[[-.38,.54,-.76,.38],[-.61,.11,-.96,0]]:
       id===19?[[-.44,.4,-.99,.91],[-.82,.41,-.5,.22],[-.88,.15,-.98,0]]:
       id===53?[[-.69,.63,-1.01,1.04],[-.88,.53,-.61,.27],[-1,.32,-.48,0]]:
+      id===54?[[-.8,1.09,-.87,.55],[-.82,.22,-.48,0]]:
       angel||is("puff","flat")?[[-.21,.13,-.71,.39],[-.61,.14,-.65,0]]:
       is("sail","sword")||id===34?[[-.42,.35,-.81,.87],[-.55,.32,-.51,0]]:
       shark||whale||is("pike","swift","neon","perch","deep","wing")?[[-.37,.42,-.83,shark?.96:.57],[-.63,.24,-.48,0]]:
@@ -262,7 +263,35 @@ export function swimmer(id,age,gem=-1){
    line(0x632f39,.012,[lip-.045,-.12*h,w*.4],[lip,-.19*h,w*.27],[length*.989,-.148*h,0],[lip,-.19*h,-w*.27],[lip-.045,-.12*h,-w*.4])
  }
  if(is("mega"))for(let j=0;j<6;j++)mesh(body,new T.ConeGeometry(.049,.125,12),0xfffdee,.68+j*.05,-.135,.19-j*.018).rotation.z=PI;
- if(gem===2||gem===19){
+ if(id===54){
+   const red=0xd71235,cream=0xfff6e2;
+   for(const dx of [-.08,.08,0]){
+    const u=.33+dx/length;
+    const loop=mesh(body,new T.TorusGeometry(h*depth(u)+.015,dx?.036:.085,12,48),dx?cream:red,u*length);
+    loop.rotation.y=PI/2;loop.scale.x=w/h;
+   }
+   const end=wing(body,red,[[-.38,-.27,-.78,-.16],[-.8,-.25,-.78,-.38],[-.31,-.43,0,-.12]],length*.33,-h*.78,0);
+   end.scale.setScalar(spread);
+   for(const x of [-.72,-.63])oval(cream,x,-.272,0,.022,.104,.05,0,end);
+   const star=new T.Shape();
+   for(let j=0;j<10;j++){
+    const a=PI*j/5,r=j%2?.48:1;
+    if(j===0)star.moveTo(0,1);else star.lineTo(r*sin(a),r*cos(a));
+   }
+   star.closePath();
+   const gold=new T.ExtrudeGeometry(star,{depth:.12,bevelThickness:.05,bevelSize:.04,bevelSegments:2});
+   for(const [u,v,r] of [[-.19,.28,.16],[-.56,.04,.093],[.08,.61,.079],[.33,-.46,.088]]){
+    const d=depth(u),z=w*Math.sqrt(d*d-v*v);
+    for(const side of [-1,1]){
+     const badge=mesh(body,gold,0xffcf18,u*length,v*h,side*(z+(u===.33?.068:.014)));
+     badge.scale.setScalar(r);
+     badge.lookAt(badge.position.x+u*.36,badge.position.y+v*.54,side*(z+1));
+     badge.rotation.z+=u;
+     badge.material.emissive.set(0x714000);
+    }
+   }
+ }
+ if(gem===2||gem===19||gem===30){
    // Seat the circlet on the skull, above the eyes and clear of the dorsal fin.
    const crown=new T.Group();
    body.add(crown);
@@ -276,12 +305,19 @@ export function swimmer(id,age,gem=-1){
     if(seal)crown.position.set(skullX,skullY+(bull?.51:lion?.37:.435),0);
     if(ray||is("flat"))crown.position.set(.22,h*.94,0);
    const r=Math.min(.18,length*.21),gold=gem===2?0xffc241:0x75e6ef;
-   mesh(crown,new T.CylinderGeometry(r*1.08,r,.09,24),gold).position.y=.024;
-   for(let j=0;j<8;j++){
-     const a=j*PI/4,height=j%2?.105:.175;
-     mesh(crown,new T.ConeGeometry(r*.45,height,5),gold,r*cos(a),.052+height/2,r*sin(a));
+   if(gem===30){
+    crown.scale.setScalar(r/.18);
+    sweep(crown,0xd91333,[[0,.03,0],[-.036,.19,0],[-.165,.33,0],[-.32,.19,0]],.225,.02);
+    oval(0xfffaf1,0,.025,0,.273,.075,.259,0,crown);
+    oval(0xfffaf1,-.32,.19,0,.092,.092,.092,0,crown);
+   }else{
+    mesh(crown,new T.CylinderGeometry(r*1.08,r,.09,24),gold).position.y=.024;
+    for(let j=0;j<8;j++){
+      const a=j*PI/4,height=j%2?.105:.175;
+      mesh(crown,new T.ConeGeometry(r*.45,height,5),gold,r*cos(a),.052+height/2,r*sin(a));
+    }
+    for(const side of [-1,1])oval(0x146eb7,0,.065,side*r,.045,.054,.03,0,crown);
    }
-   for(const side of [-1,1])oval(0x146eb7,0,.065,side*r,.045,.054,.03,0,crown);
  }else if(gem>=0){
    const col=catalog.solids[gem%10].color;
     // Follow the cross-section of the trunk or shell.
