@@ -2,6 +2,7 @@ import {usePet3D} from "./pet-mode";
 import worlds from "../../app/worlds.json";
 import {winter,winterLabel} from "./winter";
 import patriarchs from "../art/patriarchs-evening.jpg";
+import moscowCity from "../art/moscow-city.webp";
 import earth from "../art/earth.jpg";
 import sheregesh from "../art/sheregesh.webp";
 
@@ -201,6 +202,7 @@ export function YardLocation({place}:{place:Place}){
 
 export function LocationArt({place,thumbnail=false}:{place:Place;thumbnail?:boolean}){
   const id=destinations.indexOf(place);
+  if(id===64)return <span style={{position:"absolute",inset:0,background:`url(${moscowCity}) left 52% / cover`}}/>;
   if(place[3]==="sheregesh")return <span style={{position:"absolute",inset:0,background:`url(${sheregesh}) center 47% / cover`}}/>;
   if(id===69){
     if(thumbnail)return <span style={{position:"absolute",inset:0,background:"url("+patriarchs+") center 29% / cover"}}/>;

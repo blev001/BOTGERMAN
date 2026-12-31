@@ -1,16 +1,66 @@
 import {motion} from "./swim-motion";
 import * as T from "three";
 import {swimmer} from "./marine";
+import polarWater from "../art/polar-water.webp";
+
+function iceFloes(camera){
+ const sphere=new T.SphereGeometry(1,16,12),ice=new T.CylinderGeometry(1,.93,1,11);
+ const keel=new T.ConeGeometry(1,1,7),materials=new Map();
+ function shape(parent,geometry,color,x,y,z,w,h,d){
+  if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,flatShading:geometry!==sphere}));
+  const mesh=new T.Mesh(geometry,materials.get(color));
+  mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);
+  return mesh;
+ }
+ const navy=0x10213e,feet=0xff952c;
+ function penguin(floe,x,size,angle){
+  const bird=new T.Group();
+  bird.position.set(x,.09,0);bird.scale.setScalar(size);bird.rotation.y=angle;floe.add(bird);
+  const oval=(...args)=>shape(bird,sphere,...args);
+  oval(navy,0,.46,0,.26,.45,.24);
+  oval(0xfffaff,0,.41,.097,.225,.36,.19);
+  oval(navy,0,.81,.04,.205,.216,.213);
+  oval(feet,0,.77,.26,.082,.046,.135);
+  for(const s of [-1,1]){
+   oval(feet,s*.12,.028,.1,.097,.045,.155);
+   oval(navy,s*.268,.46,0,.061,.27,.11).rotation.z=s*.32;
+   oval(0xffffff,s*.116,.841,.213,.043,.045,.027);
+   oval(0x06102a,s*.116,.84,.231,.026,.032,.018);
+  }
+  return bird;
+ }
+ const floes=[-1,1].map(side=>{
+  const root=new T.Group();camera.add(root);
+  shape(root,ice,0xe2f8ff,0,0,0,1,.17,.76);
+  for(let i=-2;i<=2;i++){
+   const h=[.85,1.42,2.24,1.65,.91][i+2];
+   shape(root,keel,i%2?0x218abb:0x50cde6,i*.32,-h/2-.06,-.13,.37,h,.55).rotation.x=Math.PI;
+  }
+  const birds=[penguin(root,side*.18,1,-side*.94),penguin(root,-side*.38,.67,side*.73)];
+  if(side<0)birds.push(penguin(root,.72,.44,.86));
+  return {root,side,birds};
+ });
+ return (time,yaw)=>{
+  const scale=Math.min(1,camera.aspect);
+  for(const {root,side,birds} of floes){
+   root.position.set(side*2.52*camera.aspect-yaw*.45*scale,1.17+.024*Math.sin(time*1.4+side),-7.5);
+   root.scale.set(scale,scale,scale);
+   root.rotation.y=-yaw;
+   birds.forEach((bird,i)=>bird.rotation.z=.055*Math.sin(time*2+i*3+side));
+  }
+ };
+}
 let renderer;
 export function aquarium(host,url,place,id,stage,gem,fail){
  const r=renderer??=new T.WebGLRenderer({antialias:true,alpha:true});
  r.setPixelRatio(Math.min(2,devicePixelRatio));host.appendChild(r.domElement);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,30);
   const polar=place===38;
-  if(polar)camera.zoom=.78;
+  const drift=polar?iceFloes(camera):null;
+  if(polar){camera.zoom=.78;scene.add(camera)}
  const sun=new T.DirectionalLight(0xfff5e1,2.4);sun.position.set(3,5,4);scene.add(sun,new T.HemisphereLight(0xf4ffff,0x68b4ff,2.17));
  const actor=swimmer(id,stage,gem);scene.add(actor.root);
- const texture=new T.TextureLoader().load(url,()=>{dirty=true},undefined,fail);
+ const texture=new T.TextureLoader().load(polar?polarWater:url,()=>{dirty=true},undefined,fail);
  texture.colorSpace=T.SRGBColorSpace;
   const u={stamp:{value:0},atlas:{value:texture},tile:{value:new T.Vector2(place%4,4-Math.floor(place%20/4))},
    polar:{value:polar},
@@ -60,6 +110,7 @@ export function aquarium(host,url,place,id,stage,gem,fail){
    last=now;u.stamp.value=t;
    yaw+=(aim-yaw)*(reduce.matches?1:.1);
    camera.position.set(Math.sin(yaw)*5,.48,Math.cos(yaw)*5);camera.lookAt(0,0,0);
+   drift?.(t,yaw);
    const action=host.parentElement.dataset.effect;
    const [dx,dy,z,turn]=reduce.matches?[0,0,0,0]:sample(now/1000);
    actor.move(action==="sleep"?t*.28:t,turn);

@@ -21,6 +21,57 @@ export const level=(i:number)=>["B1","B2","C1"][Math.min(Math.floor(i/32),2)];
 const visuals=[["📩","an email","письмо"],["📅","a calendar","календарь"],["🎧","a headset","гарнитура"],["🔐","a lock","замок"],["🛠️","tools","инструменты"],["🔑","a key","ключ"],["💻","a laptop","ноутбук"],["📊","a chart","диаграмма"],["🖥️","a monitor","монитор"],["🛡️","a shield","щит"],["🧾","a receipt","чек"],["📦","a package","посылка"],["🗂️","folders","папки"],["💾","a floppy disk","дискета"],["🔋","a battery","батарея"],["🖱️","a mouse","мышь"],["🎙️","a microphone","микрофон"],["⚙️","a gear","шестерёнка"],["📎","a paper clip","скрепка"],["🧩","a puzzle piece","деталь пазла"]];
 const scenarios=["Договорись о сроке, хотя QA просит ещё день.","Выясни причину задержки и назначь ответственного.","Сравни два плана релиза и добейся решения.","Верни обсуждение к цели и зафиксируй следующие шаги."];
 let unfinished:{answers:string[];i:number;step:number;intro:boolean;difficulty:"guided"|"independent"}|undefined;
+
+const smallTalk=[
+ ["👋 На вечеринке","I'm Sam. What's your name?","I'm Alex.","It's Monday.","Я Алекс."],
+ ["🍳 На кухне","What are you making?","Pancakes. Want one?","At breakfast.","Блинчики. Хочешь один?"],
+ ["🎬 После кино","How was the movie?","I loved it!","At seven.","Мне очень понравилось!"],
+ ["🧳 Такси уже ждёт","Ready to go?","Almost. Where are my keys?","By train.","Почти. Где мои ключи?"],
+ ["🍕 Договоритесь об ужине","What time shall we meet?","How about six?","Just one slice.","Может, в шесть?"],
+ ["📦 Тяжёлая коробка","Need a hand?","Yes, please!","Two tickets, please.","Да, помоги, пожалуйста!"],
+ ["🎧 Звонок из метро","Can you hear me?","Loud and clear!","It's mine.","Отлично слышно!"],
+ ["🎾 Позови друга на корт","When are you free?","On Saturday.","With my sister.","В субботу."],
+ ["☔ Перенеси прогулку","It's pouring outside!","Let's go tomorrow.","Let's walk faster.","Давай пойдём завтра."],
+ ["🏖️ Каникулы","Any plans for the weekend?","I'm going to the beach.","Last weekend.","Поеду на пляж."],
+ ["🎲 Пикник под угрозой","What if it rains?","We can play cards indoors.","It rained yesterday.","Можем поиграть в карты дома."],
+ ["📚 В библиотеке","When is this book due?","Next Friday.","On the top shelf.","В следующую пятницу."],
+ ["🚆 В поезде","How long is the ride?","About an hour.","At noon.","Около часа."],
+ ["🐶 Щенок у двери","Why is he barking?","He's hungry.","He's three.","Он голодный."],
+ ["🚲 Велопрогулка","What's wrong with your bike?","I've got a flat tyre.","It's blue.","У меня спустило колесо."],
+ ["🔑 У подъезда","How do I get in?","Press the green button.","On the third floor.","Нажми зелёную кнопку."],
+ ["🥐 В пекарне","How many would you like?","Two, please.","Yes, please.","Два, пожалуйста."],
+ ["🧣 На рынке","How much is this scarf?","Ten pounds.","Ten minutes.","Десять фунтов."],
+ ["👟 В магазине","Are these too small?","Yes. Do you have a bigger size?","Yes. What time is it?","Да. Есть размер побольше?"],
+ ["🎢 В парке","What shall we do first?","Let's try the roller coaster!","Last summer.","Давай прокатимся на американских горках!"],
+ ["🕶️ На пляже","Whose sunglasses are these?","They're mine.","They're black.","Они мои."],
+ ["🐈 Кот ждёт ужин","Can you feed the cat?","Sure, I'll do it now.","He's orange.","Конечно, сейчас покормлю."],
+ ["🍜 Выбираешь блюдо","What do you recommend?","Try the noodles.","For two, please.","Попробуй лапшу."],
+ ["🥪 В кафе","For here or to go?","To go, please.","No onions, please.","С собой, пожалуйста."],
+ ["🗺️ В незнакомом городе","Where's the station?","Just around the corner.","In ten minutes.","Сразу за углом."],
+ ["🏨 В отеле","How many nights?","Just one.","Room twelve.","Всего одна ночь."],
+ ["📞 Плохо слышно. Переспроси","The code is …","Could you say that again?","Got it, thanks!","Повторите, пожалуйста."],
+ ["📷 Помоги с камерой","How do I take a photo?","Tap here.","It's a nice photo.","Нажми сюда."],
+ ["⚽ После матча","Who won?","We did!","Yesterday!","Мы!"],
+ ["🌱 Пообещай полить цветы","Can you water my plants?","Of course I will.","I'm afraid I can't.","Конечно, полью."],
+ ["🎒 Перед выходом","Have we got everything?","Yes, it's all here.","At the bus stop.","Да, всё здесь."],
+ ["🌙 Попрощайся","See you tomorrow!","Good night!","Nice to meet you!","Спокойной ночи!"],
+];
+
+function Warmup({lesson}:{lesson:number}){
+ const [scene,line,reply,other,translation]=smallTalk[lesson%smallTalk.length];
+ const [reverse]=useState(()=>Math.random()<.5);
+ const [choice,choose]=useState("");
+ return <div className="ocean-guide"><div>
+  <strong>{scene} · Разминка без оценки</strong>
+  <p lang="en">{line}</p>
+  <button type="button" onClick={()=>hear(line)}>▶ Слушать</button>
+  <p>Что ответишь?</p>
+  {(reverse?[other,reply]:[reply,other]).map(text=>
+    <button type="button" lang="en" key={text} disabled={choice===reply||choice===text} onClick={()=>choose(text)}>{text}</button>)}
+  <p role="status">{choice&&(choice===reply?`Верно! ${translation}`:"Попробуй другую реплику.")}</p>
+  {choice===reply&&<button type="button" onClick={()=>hear(reply)}>▶ Послушать ответ</button>}
+ </div></div>;
+}
 export function English({today,balance,sea,apply,live,refresh,initial}:{today:string;balance:number;sea:Sea;apply:Apply;live:boolean;refresh:()=>void;initial?:Mode}){
  const count=sea.done.length;
  const completed=new Set(sea.done);
@@ -200,7 +251,9 @@ export function English({today,balance,sea,apply,live,refresh,initial}:{today:st
  </div>;
  if(mode==="lesson"&&intro)return <section className="page-panel study-page english">
   {back}<div className="section-kicker">{level(i)} · Разбор темы</div><h2>{card.title}</h2>
-  {guideCard}
+   <Warmup key={i} lesson={i}/>
+   <p>{item.task}</p>
+   <details><summary>Правило и примеры</summary>{guideCard}</details>
   <button className="primary-action" onClick={()=>setIntro(false)}>К заданиям</button>
  </section>;
  const picture=mode==="pictures"&&step===0;
