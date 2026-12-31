@@ -82,8 +82,12 @@ class TelegramLaunchTests(unittest.IsolatedAsyncioTestCase):
                 for uid in (201,202,203):
                     await db.create_user(uid, "Demo")
                 bot = SimpleNamespace(send_message=AsyncMock())
-                for _ in range(2):
+                with patch("app.miniapp_patch.time.time", return_value=1800000000):
                     await announce_patch(bot,db,frozenset({201,202}),"https://brezel.example",all_users=True)
+                bot.send_message.assert_not_awaited()
+                with patch("app.miniapp_patch.time.time", return_value=1798743000):
+                    for _ in range(2):
+                        await announce_patch(bot,db,frozenset({201,202}),"https://brezel.example",all_users=True)
                 self.assertEqual([x.args[0] for x in bot.send_message.await_args_list],[201,202])
             finally:
                 await db.close()
