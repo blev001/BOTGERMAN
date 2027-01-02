@@ -2,13 +2,32 @@
 body[data-world] .phone-preview {
  --paper:#faf6eb;--tile:#fffdf7;--ink:#253c36;--muted:#586958;--stroke:#e6deca;
  --leaf:#21624f;--wash:#deede2;--sun:#ffcd6c;--night:#163e36;
+ --reading:clamp(14px,3.85vw,16px);--caption:13px;--section:clamp(20px,5vw,24px);
+ --gutter:clamp(12px,4vw,20px);--corner:20px;--focus:var(--leaf);
+ font-variant-numeric:tabular-nums;accent-color:var(--leaf);caret-color:var(--ink);
+ scrollbar-color:var(--muted) var(--paper)
 }
 body[data-world=ocean] .phone-preview {
  --paper:#eef9fc;--tile:#fbfeff;--ink:#163a52;--muted:#476574;--stroke:#d0e6ec;
  --leaf:#08627a;--wash:#d0eef4;--sun:#ffdc87;--night:#133850;
 }
 :root[data-host-theme=dark] body[data-world] .phone-preview {
- --paper:#16242a;--tile:#21353c;--ink:#fff6e4;--muted:#cadcda;--stroke:#395359;--wash:#2b494c;
+ --paper:#16242a;--tile:#21353c;--ink:#fff6e4;--muted:#cadcda;--stroke:#395359;--wash:#2b494c;--focus:var(--sun);
+}
+body[data-world] .phone-preview ::selection{background:var(--sun);color:#322609}
+body[data-world] .phone-preview :is(button,input,summary,select,textarea,a):focus-visible{
+ outline:3px solid var(--focus);outline-offset:2px
+}
+body[data-world] .phone-preview :is(.app-nav,.worlds-head,.market header) button:focus-visible{
+ outline:2px solid currentColor;outline-offset:-3px
+}
+body[data-world] .phone-preview .pet-figure figcaption{color:var(--muted);font:500 var(--reading)/1.4 var(--ui);text-wrap:balance}
+body[data-world] .phone-preview .pet-figure figcaption strong{color:var(--ink);font:850 clamp(23px,6.4vw,28px)/1.16 var(--ui);letter-spacing:-.025em}
+body[data-world] .phone-preview .app-content .page-panel :is(h2,h3){letter-spacing:-.02em;text-wrap:balance}
+body[data-world] .phone-preview .app-content .page-panel>h2{font:850 clamp(24px,6.6vw,28px)/1.16 var(--ui)}
+body[data-world] .phone-preview .app-content .page-panel h3{font:850 var(--section)/1.2 var(--ui)}
+body[data-world] .phone-preview .app-content .page-panel :is(.rewards-explainer,.lesson-card p,.study-style p,.study-course-intro p,.lesson-feedback p,.english>p){
+ font:500 var(--reading)/1.5 var(--ui)
 }
 body[data-world] .phone-preview :is(.app-screen,.phone-scroll,.app-nav,.worlds-head){
  background:var(--paper)!important;color:var(--ink)!important;box-shadow:none!important;text-shadow:none!important;border:0!important
@@ -21,10 +40,11 @@ body[data-world] .phone-preview .worlds-head>b{color:var(--ink);font:900 clamp(1
 body[data-world] .phone-preview .worlds-head :is(.world-toggle,.wallet){
  display:flex;align-items:center;justify-content:center;min-height:40px;height:40px;padding:3px;width:auto;box-shadow:none;border:none;background:var(--wash);color:var(--ink);border-radius:24px
 }
-body[data-world] .phone-preview .world-toggle span{padding:9px 11px;color:var(--ink);text-shadow:none;font-size:12px}
+body[data-world] .phone-preview .worlds-head .world-toggle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+body[data-world] .phone-preview .world-toggle span{padding:8px 0;color:var(--ink);text-shadow:none;font:800 var(--caption)/1.3 var(--ui);text-align:center}
 body[data-world] .phone-preview .world-toggle::before{background:var(--leaf);box-shadow:none;border:none}
 body[data-world] .phone-preview .world-toggle[data-ocean=false] span:first-child,
-body[data-world] .phone-preview .world-toggle[data-ocean=true] span:last-child{color:white;background:var(--leaf);box-shadow:none;border-radius:20px}
+body[data-world] .phone-preview .world-toggle[data-ocean=true] span:last-child{color:white;background:transparent;box-shadow:none}
 body[data-world] .phone-preview .worlds-head .wallet{background:var(--sun);color:#513410;font-size:13px;gap:5px;padding:0 12px}
 body[data-world] .phone-preview .worlds-head .pet-mode{flex:none}
 body[data-world] .phone-preview .worlds-head .pet-mode button[role=switch]{min-height:40px;padding:3px;border:none;background:var(--wash);color:var(--ink);box-shadow:none}
@@ -33,10 +53,15 @@ body[data-world] .phone-preview .worlds-head .pet-mode [aria-checked=false] span
 body[data-world] .phone-preview .worlds-head .pet-mode [aria-checked=true] span:last-child{background:var(--leaf);color:white}
 body[data-world] .phone-preview .worlds-head .pet-mode small{background:var(--night);color:white}
 .wallet .game-glyph{width:18px}
-body[data-world] .phone-preview .app-nav{padding:5px 4px calc(5px + var(--safe-bottom,0px));gap:0}
+body[data-world] .phone-preview:not([data-layout=landscape]) .app-nav{
+ grid-template-columns:.82fr 1fr 1.22fr 1.06fr .9fr;
+ padding:6px max(4px,var(--safe-right)) calc(6px + var(--safe-bottom,0px)) max(4px,var(--safe-left))!important;
+ border-top:1px solid var(--stroke)!important
+}
+body[data-world] .phone-preview .app-nav .egg-count{left:auto;right:-8px;top:-3px;border:2px solid var(--paper);height:20px;min-width:20px}
 body[data-world] .phone-preview .app-nav button{
  color:var(--muted)!important;text-shadow:none!important;box-shadow:none!important;background:none!important;border:none!important;
- font:800 clamp(10px,2.85vw,13px)/1.2 var(--ui)!important;min-height:52px;padding:2px 0;gap:4px
+ font:750 clamp(12px,3.25vw,14px)/1.2 var(--ui)!important;min-height:52px;padding:2px 0;gap:4px
 }
 body[data-world] .phone-preview .app-nav .tab-icon{width:44px;height:28px;display:grid;place-items:center;position:relative}
 body[data-world] .phone-preview .app-nav button[aria-current=page] .tab-icon{background:var(--leaf);color:white;border-radius:18px}
@@ -95,39 +120,88 @@ body[data-world] .phone-preview .app-content .stable-toolbar .pet-status{justify
 .yard-quest b{background:var(--leaf);color:white;border-radius:15px;padding:14px;font-size:14px;white-space:nowrap}
 .phone-preview .journey{isolation:isolate;position:relative;display:flex;align-items:end;min-height:clamp(145px,23dvh,225px);border-radius:24px;overflow:hidden;background:var(--night)}
 .journey>.journey-art,.journey:after{position:absolute;inset:0;z-index:-1}
-.journey:after{content:"";background:linear-gradient(transparent 10%,#101e1680 50%,#10251eed)}
-[data-world=ocean] .journey:after{background:linear-gradient(transparent,#081f39ed)}
+.journey:after{content:"";background:linear-gradient(transparent,#10251eab 48%,#10251ef5)}
+[data-world=ocean] .journey:after{background:linear-gradient(transparent,#081f39b5 48%,#081f39f5)}
 .phone-preview .journey-art .portrait-art,.phone-preview .journey-art .reef-photo{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
-.phone-preview .journey-copy{padding:16px 18px;width:100%;color:white;font-weight:850}
+.phone-preview .journey-copy{padding:16px var(--gutter);width:100%;color:white;font-weight:750}
+.phone-preview .journey-copy small{font-size:var(--caption);text-shadow:0 1px 4px #071916}
 .phone-preview .app-content .journey-copy h3{color:white!important;font:900 clamp(19px,5.4vw,26px)/1.1 var(--ui)!important;margin:4px 0 14px;text-wrap:balance}
 .trail{display:flex;justify-content:space-between;position:relative}
 .trail:before{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:2px dashed #ffffff85}
 .trail i{width:15px;height:15px;border-radius:50%;background:var(--night);border:3px solid white;z-index:1}
 .trail i[data-reached=true]{background:var(--sun);border-color:var(--sun)}
 body[data-world] .phone-preview .app-content :is(.primary-action,.study-today .primary-action):not(.wheel-spin){
- background:var(--leaf)!important;box-shadow:0 3px var(--night)!important;color:white!important;border:none!important;text-shadow:none!important;border-radius:17px
+ background:var(--leaf)!important;box-shadow:0 3px 8px #112f291a!important;color:white!important;border:none!important;text-shadow:none!important;border-radius:14px;
+ min-height:48px;font:800 16px/1.3 var(--ui)
 }
 body[data-world] .phone-preview .app-content :is(.soft-action,.collection-tile,.study-mode-card,.study-today,.daily-box,.study-log,.collection-locked,.travel-stats){
  color:var(--ink);background:var(--tile);border:1px solid var(--stroke);box-shadow:none;text-shadow:none
 }
-body[data-world] .phone-preview .app-content .study-today{padding:14px;border-radius:20px;gap:10px}
+.study-stop{display:grid;grid-template-columns:minmax(0,1fr);background:var(--tile);border-radius:var(--corner);box-shadow:0 3px 14px #1828170a}
+.phone-preview .study-stop .journey{border-radius:var(--corner) var(--corner) 0 0}
+.study-stop .study-resume{margin:var(--gutter) var(--gutter) 0}
+body[data-world] .phone-preview .app-content .study-today{padding:var(--gutter);border:0;border-radius:var(--corner);gap:8px;align-content:center;min-width:0}
 body[data-world] .phone-preview .app-content .study-today :is(h3,p,summary,strong){color:var(--ink);text-shadow:none}
-body[data-world] .phone-preview .app-content .study-today .study-today-reward{color:var(--ink);background:var(--wash);padding:8px 10px;border-radius:12px}
+body[data-world] .phone-preview .app-content .study-today>div>p{margin-top:5px;font:500 var(--reading)/1.4 var(--ui);color:var(--muted)}
+body[data-world] .phone-preview .app-content .study-today .study-today-reward{color:var(--focus);font:800 14px/1.35 var(--ui)}
+.phone-preview .study-today-format summary{font:700 14px/1.35 var(--ui)}
+.phone-preview .app-content .study-modes{margin-top:8px;gap:0}
+.phone-preview .app-content .study-practice-grid{gap:0 24px}
+body[data-world] .phone-preview .app-content .study-modes .study-mode-card{
+ border:none;border-bottom:1px solid var(--stroke);border-radius:0;background:transparent;
+ padding:16px 0 10px;gap:6px 12px;grid-template-columns:36px minmax(0,1fr)
+}
+.phone-preview .app-content .study-mode-copy h4{font:800 18px/1.25 var(--ui)}
+.phone-preview .app-content .study-mode-copy p{font:500 var(--reading)/1.4 var(--ui);color:var(--muted)}
+.phone-preview .app-content .study-mode-copy .study-mode-status,.phone-preview .app-content .study-mode-reward{font:650 var(--caption)/1.4 var(--ui)}
+.phone-preview .app-content .study-mode-reward{grid-column:2}
+@media(max-height:650px){
+ .phone-preview .study-stop .journey{min-height:132px}
+ .phone-preview .study-stop .journey-copy{padding-block:12px}
+ body[data-world] .phone-preview .app-content .study-today{gap:4px}
+}
 .phone-preview .app-content .travel-stats{border-radius:18px;padding:0 12px}
 .travel-stats summary{cursor:pointer;font-weight:850;padding:15px 0}
 .travel-stats[open]{padding-bottom:12px!important}
-.phone-preview .app-content .daily-box button{min-height:48px;gap:9px}
+.phone-preview .app-content :is(.daily-box,.study-log,.lesson-card,.lesson-feedback){padding:var(--gutter);border-radius:var(--corner)}
+.phone-preview .app-content .daily-box button{min-height:48px;gap:12px;padding:8px 0}
+.phone-preview .app-content .daily-task-copy{font-size:var(--reading);gap:4px}
+.phone-preview .app-content :is(.daily-task-copy small,.achievement-list small,.album-goals small){font:600 var(--caption)/1.4 var(--ui);color:var(--muted);opacity:1}
+.phone-preview .app-content .achievement-list li{border:0;border-bottom:1px solid var(--stroke);border-radius:0;padding:12px 0;background:transparent;gap:12px}
+.phone-preview .app-content .achievement-list li div{font-size:var(--reading);gap:3px}
+.phone-preview .app-content .achievement-list li>span{background:var(--wash);color:var(--ink)}
+.phone-preview .app-content .achievement-list li[data-done=true]>span{background:var(--leaf);color:white}
+.phone-preview .app-content .lesson-progress{background:var(--wash);height:8px}
+.phone-preview .app-content .lesson-progress>span{background:var(--focus)}
+.phone-preview .app-content .lesson-progress[data-streak=true]>span{background:linear-gradient(90deg,var(--leaf),var(--sun))}
+.phone-preview .app-content :is(.lesson-dialogue,.exercise-goal){background:var(--wash);color:var(--ink);padding:14px}
+.phone-preview .app-content .lesson-card input{min-height:46px;font:500 16px/1.4 var(--ui)}
+.phone-preview .app-content .lesson-feedback[data-correct=true]{border-color:var(--focus)}
+.phone-preview .app-content .lesson-feedback[data-correct=false]{border-color:#c77a34}
+.phone-preview .app-content .study-levels small{font-size:12px;hyphens:auto;overflow-wrap:anywhere}
+@media(max-width:389px){
+ .phone-preview .app-content .study-levels{grid-template-columns:1fr}
+ .phone-preview .app-content .study-levels button{
+  grid-template-columns:36px 1fr auto;align-items:center;padding:8px 12px;min-height:44px
+ }
+ .phone-preview .app-content .study-levels small{font-size:14px}
+}
+body[data-world] .phone-preview .app-content .study-levels button[aria-pressed=true]{background:var(--leaf);color:white}
 .phone-preview .album-goals>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .phone-preview .album-goals button{background:var(--wash);border:0;border-radius:17px;display:flex;flex-direction:column;gap:6px;padding:6px 4px 12px;align-items:center;color:var(--ink);font:800 13px/1.25 var(--ui)}
 .album-goals strong{margin-top:auto}
 .album-shadow{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:1.2;filter:brightness(0);opacity:.48;overflow:hidden}
+:root[data-host-theme=dark] .album-shadow{filter:brightness(0) invert(1);opacity:.65}
 .album-shadow>*{width:100%;max-height:100%;object-fit:contain}
 .phone-preview .market .stock .lot>strong{background:var(--wash)!important;color:var(--ink)!important;box-shadow:none!important;min-height:34px;border-radius:12px}
 .phone-preview .market .lot{box-shadow:none;border:1px solid var(--stroke)}
 .phone-preview .market .lot:focus{outline:3px solid var(--leaf);outline-offset:-3px}
 .phone-preview .wheel-sector .game-glyph,.phone-preview .wheel-prizes .game-glyph{color:white;filter:drop-shadow(0 1px 2px #27312c69);width:1.1em;height:1.1em}
 body[data-world] .phone-preview .reward-card{background:var(--tile);color:var(--ink);border:1px solid var(--stroke);border-radius:28px;box-shadow:0 12px 50px #1e372638}
-body[data-world] .phone-preview .reward-card .primary-action{background:var(--leaf);color:white;border:none;box-shadow:0 3px var(--night)}
+body[data-world] .phone-preview .reward-card .primary-action{background:var(--leaf);color:white;border:none;box-shadow:none;border-radius:14px}
+body[data-world] .phone-preview .reward-card{max-height:100%;overflow:auto;overscroll-behavior:contain}
+body[data-world] .phone-preview .reward-card .breed-description{font:500 var(--reading)/1.45 var(--ui);color:var(--muted)}
+body[data-world] .phone-preview .reward-card>strong{font:850 24px/1.15 var(--ui);text-wrap:balance}
 body[data-world] .phone-preview .reward-card .soft-action,body[data-world] .phone-preview .celebration li{background:var(--wash);color:var(--ink);box-shadow:none;border:none}
 body[data-world] .phone-preview .game-toast{background:var(--night);color:white;box-shadow:none}
 .phone-preview .textbook-weeks{position:relative;isolation:isolate;padding-left:25px}
@@ -140,27 +214,54 @@ body[data-world] .phone-preview .textbook-weeks .lesson-entry{background:var(--t
 body[data-world] .phone-preview .textbook-weeks .lesson-number{background:var(--wash);color:var(--ink);border-radius:50%}
 body[data-world] .phone-preview .textbook-weeks [data-complete=true] .lesson-number{background:var(--leaf);color:white}
 body[data-world] .phone-preview .app-content .collection-toolbar .segmented{background:var(--wash);border:none;box-shadow:none;padding:4px}
+body[data-world] .phone-preview .app-content .collection-toolbar .segmented button{
+ flex-direction:column;justify-content:center;gap:1px;padding:6px 2px;font:800 clamp(13px,3.55vw,15px)/1.25 var(--ui)
+}
+.phone-preview .collection-toolbar .segmented small{font:650 12px/1.25 var(--ui);opacity:1}
+.phone-preview .app-content .collection-pane .egg-shelf{gap:12px}
+body[data-world] .phone-preview .app-content .collection-tile[data-selected=true]{border:2px solid var(--focus)}
 body[data-world] .phone-preview .app-content .segmented button{background:transparent;color:var(--ink);border:none;box-shadow:none}
 body[data-world] .phone-preview .app-content .segmented button[aria-pressed=true]{background:var(--leaf);color:white;box-shadow:none}
 body[data-world] .phone-preview .app-content .collection-pane .pet-image{background:radial-gradient(ellipse,#fff6cd,var(--wash))}
 body[data-world] .phone-preview .app-content .collection-toolbar select{color:var(--ink);background:var(--tile);border-color:var(--stroke)}
 body[data-world] .phone-preview .market[open]{background:var(--paper)}
+body[data-world] .phone-preview .market :is(.market-body,.receipt section){font-family:var(--ui);color:var(--ink)}
+body[data-world] .phone-preview .market .w-filters{background:var(--paper)}
+body[data-world] .phone-preview .market :is(.store-search input,.store-search button,.w-filters button,.receipt section,.receipt button){
+ background:var(--tile);color:var(--ink);border-color:var(--stroke);box-shadow:none
+}
+body[data-world] .phone-preview .market .receipt small{color:var(--muted)}
+body[data-world] .phone-preview .market .market-promo{color:#513410}
+body[data-world] .phone-preview .market .store-search input::placeholder{color:var(--muted)}
+body[data-world] .phone-preview .market header strong{background:transparent;box-shadow:none}
+body[data-world] .phone-preview .market header .pet-mode button{background:var(--wash);border:0;color:var(--ink)}
+body[data-world] .phone-preview .market .pet-mode :is([aria-checked=true] span:last-child,[aria-checked=false] span:first-child){background:var(--leaf);color:white}
 body[data-world] .phone-preview .market header,body[data-world] .phone-preview .market .store-banner{background:var(--night);color:white}
 body[data-world] .phone-preview .market .store-banner{background:linear-gradient(120deg,var(--night),var(--leaf));box-shadow:none}
-body[data-world] .phone-preview .market :is(.w-filters button[aria-pressed=true],.receipt button:first-of-type){background:var(--leaf);color:white;border:none;box-shadow:none}
+body[data-world] .phone-preview .market :is(.w-filters button[aria-pressed=true],.store-search button[aria-pressed=true],.receipt button:first-of-type){background:var(--leaf);color:white;border:none;box-shadow:none}
 body[data-world] .phone-preview .market .lot{background:var(--tile);color:var(--ink);box-shadow:none}
 body[data-world] .phone-preview .app-content .study-modes .study-mode-icon{background:var(--wash);color:var(--ink)}
-body[data-world] .phone-preview .app-content .study-modes .study-mode-action{background:var(--wash);color:var(--ink);border:none;box-shadow:none}
+body[data-world] .phone-preview .app-content .study-modes .study-mode-action{
+ background:transparent;color:var(--focus);border:none;box-shadow:none;grid-column:2;grid-row:auto;
+ font:800 15px/1.3 var(--ui);padding:8px 0;align-self:end
+}
 body[data-world] .phone-preview .app-content .study-log :is(button:not([data-active=true]),.study-calendar button:not([data-active=true])){background:var(--wash);color:var(--ink);box-shadow:none}
 @media(max-width:355px){
- body[data-world] .phone-preview .world-toggle span{padding-inline:6px;font-size:11px}
+ body[data-world] .phone-preview .world-toggle span{font-size:12px}
  body[data-world] .phone-preview .worlds-head .wallet{font-size:11px;padding:0 6px}
  .phone-preview .game-glyph{width:18px;height:18px}
  .yard-quest b{padding-inline:10px;font-size:13px}
 }
 @media(prefers-reduced-motion:no-preference){
+ .phone-preview :is(.primary-action,.soft-action,.care-buttons button,.w-filters button,.segmented button){
+  transition:scale .15s ease-out,background-color .2s ease-out,filter .15s ease-out
+ }
+ .phone-preview :is(.primary-action,.soft-action,.care-buttons button,.w-filters button,.segmented button):enabled:active{scale:.97}
  .phone-preview .reward-card,.phone-preview .growth-bonus{animation:treasure-arrive .45s ease-out both}
  .phone-preview .trail i[data-reached=true]{animation:treasure-arrive .6s ease-out}
  .phone-preview .app-nav [aria-current=page] .game-glyph{animation:treasure-arrive .32s ease-out}
  @keyframes treasure-arrive{0%{opacity:0;scale:.78}65%{scale:1.06}100%{scale:1;opacity:1}}
+}
+@media(hover:hover){
+ .phone-preview :is(.primary-action,.soft-action,.care-buttons button,.segmented button,.market .lot):enabled:hover{filter:brightness(.94)}
 }

@@ -231,7 +231,7 @@ export function Ocean({tab,setTab,data,apply,live,refresh,go,view,settings}:Cont
    <figure className="pet-figure">
     <div className="art-scene egg-scene" data-cracking={pending}><Reef id={sea.location}/>
      <div className="egg-visual sea-egg" data-opening={pending}><Fish id={sea.eggs[0]??0} age={7}/></div>
-    </div><figcaption><strong>Твоё первое яйцо</strong></figcaption>
+    </div><figcaption><strong>Твоё первое яйцо</strong><span>Учи английский, чтобы растить питомца.</span></figcaption>
    </figure>
    <button className="primary-action" disabled={pending} onClick={async()=>{
     lock(true);playCue("tap");try{await new Promise(r=>setTimeout(r,790));await send({op:"hatch",pet:sea.eggs[0]})}finally{lock(false)}

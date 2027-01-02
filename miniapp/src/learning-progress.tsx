@@ -102,7 +102,9 @@ export function LearningProgress(){
    {daily.tasks.map((task,i)=>
     <button key={task.id} disabled={daily.done[i]} onClick={()=>go(task.target)}>
      <span>{daily.done[i]?"✓":<Icon name={task.category==="study"?"book":task.category==="care"?"pet":"star"}/>}</span>
-     <span className="daily-task-copy"><strong>{task.label}</strong><small>{task.hint} · {dailyDifficultyLabels[task.difficulty]} · +{dailyRewards[task.difficulty]} BC</small></span>
+     <span className="daily-task-copy"><strong>{task.label}</strong>
+      {!daily.done[i]&&task.target==="Домик"&&!target.owned.length&&!!target.eggs.length&&<small>Сначала открой яйцо.</small>}
+      <small>{task.hint} · {dailyDifficultyLabels[task.difficulty]} · +{dailyRewards[task.difficulty]} BC</small></span>
      {!daily.done[i]&&<b>›</b>}
     </button>)}
    <strong>{claimed?"✓ Начислено "+(target.chestReward??rules.daily)+" BC":"За весь набор · "+daily.total+" BC"}</strong>

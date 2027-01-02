@@ -34,11 +34,9 @@
 .study-style .segmented button,.study-course .study-levels button,.study-course .week-title,.study-course .lesson-entry{min-height:44px}
 .study-course-intro{display:grid;gap:5px}
 .study-home:focus,.study-course:focus{outline:none}
-@container (min-width:345px){
+@container (min-width:590px){
   .study-practice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .study-practice-grid .study-mode-card{grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto;gap:7px}
-  .study-practice-grid .study-mode-reward,.phone-preview .app-content .study-practice-grid .study-mode-action{grid-column:1}
-  .study-practice-grid .study-mode-action{grid-row:4}
+  .study-practice-grid .study-mode-card{grid-template-rows:1fr auto auto}
 }
 
 .source-words {margin:.75rem 0;padding:.65rem .85rem;border-radius:.9rem;background:#f3ecfb}

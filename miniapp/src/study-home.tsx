@@ -48,6 +48,7 @@ export function StudyHome({ocean,progress,studyDays,resume,live,loading,difficul
     .map(food=>food.name.toLocaleLowerCase("ru")).join(", ");
   const reviewEmpty=(live||ocean)&&progress.due===0;
   return <>
+    <div className="study-stop">
     <Journey/>
 
     {resume&&<section className="study-resume">
@@ -69,7 +70,7 @@ export function StudyHome({ocean,progress,studyDays,resume,live,loading,difficul
         <button type="button" className="primary-action" disabled={loading} onClick={daily}>Начать занятие дня</button>
       </>}
     </section>
-
+    </div>
     <section className="study-modes" aria-labelledby="study-modes-title">
       <h3 id="study-modes-title">Выбери режим</h3>
       <ModeCard name={ocean?"Курс B1–C1":"Курс A1–B1"} icon="Aa" tone="violet" action="Открыть курс" onOpen={openCourse} disabled={loading}

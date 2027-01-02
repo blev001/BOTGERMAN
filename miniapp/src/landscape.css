@@ -49,7 +49,7 @@
 .phone-preview.phone-preview[data-layout="landscape"] .app-nav button{
   display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px!important;
   width:100%;min-height:64px!important;height:auto!important;padding:8px 4px!important;margin:0;
-  border-radius:14px!important;font:800 11px/1.15 var(--ui)!important;white-space:normal;text-align:center;
+  border-radius:14px!important;font:750 12px/1.2 var(--ui)!important;white-space:normal;text-align:center;
 }
 .phone-preview.phone-preview[data-layout="landscape"] .app-nav button[aria-current=page]{
   background:var(--tile)!important;color:var(--ink)!important;box-shadow:0 2px 6px #00000012!important;
@@ -153,24 +153,26 @@
 
 /* First egg: scene on the left, hatch button on the right. */
 .phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]:has(>.pet-figure>.egg-scene){
-  display:grid!important;grid-template-columns:minmax(0,1fr) clamp(220px,26vw,340px);grid-template-rows:minmax(0,1fr);
+  display:grid!important;grid-template-columns:minmax(0,1fr) clamp(220px,30vw,360px);grid-template-rows:1fr 1fr;
   padding:0!important;height:100%;
 }
 .phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]>.pet-figure:has(.egg-scene){
-  position:relative;grid-column:1;grid-row:1;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;margin:0;
+  display:contents;
 }
 .phone-preview.phone-preview[data-layout="landscape"] .app-content .pet-figure>.egg-scene{
-  width:auto!important;margin:0!important;border-radius:0!important;height:100%!important;
+  grid-column:1;grid-row:1/3;width:auto!important;margin:0!important;border-radius:0!important;height:100%!important;
 }
 .phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]>.pet-figure>figcaption{
-  position:absolute;left:16px;bottom:14px;z-index:3;margin:0;
-  padding:6px 12px;border-radius:16px;background:var(--tile);box-shadow:0 2px 8px #19271824;
+  grid-column:2;grid-row:1;align-self:end;margin:0 18px;gap:8px;
 }
 .phone-preview.phone-preview[data-layout="landscape"] .app-content[data-screen="Домик"]:has(>.pet-figure>.egg-scene)>button.primary-action{
-  grid-column:2;grid-row:1;align-self:center;justify-self:stretch;height:52px;margin:20px 18px;
+  grid-column:2;grid-row:2;align-self:start;justify-self:stretch;height:52px;margin:0 18px;
 }
 
 /* Shared panels and cards on wide screens. */
+.phone-preview[data-layout="landscape"] .study-stop{grid-template-columns:minmax(0,1fr) minmax(290px,1.15fr)}
+.phone-preview[data-layout="landscape"] .study-stop .journey{grid-row:1/3;border-radius:var(--corner) 0 0 var(--corner)}
+.phone-preview[data-layout="landscape"] .study-stop .study-today{grid-column:2}
 .phone-preview.phone-preview[data-layout="landscape"] .app-content .study-today,
 .phone-preview.phone-preview[data-layout="landscape"] .app-content .study-resume,
 .phone-preview.phone-preview[data-layout="landscape"] .app-content .study-style,
@@ -265,7 +267,7 @@
   .phone-preview.phone-preview[data-layout="landscape"] .worlds-head .wallet{min-height:36px;height:36px}
   .phone-preview.phone-preview[data-layout="landscape"] .worlds-head .pet-mode button[role=switch]{min-height:36px}
   .phone-preview.phone-preview[data-layout="landscape"] .app-nav{gap:4px!important;padding-block:6px!important}
-  .phone-preview.phone-preview[data-layout="landscape"] .app-nav button{min-height:50px!important;padding:5px 2px!important;gap:1px!important;font-size:10px!important}
+  .phone-preview.phone-preview[data-layout="landscape"] .app-nav button{min-height:50px!important;padding:5px 0!important;gap:1px!important}
   .phone-preview.phone-preview[data-layout="landscape"] .app-nav .tab-icon{width:38px;height:24px}
   .phone-preview.phone-preview[data-layout="landscape"] .app-content{padding:10px 14px 14px!important;gap:10px!important}
   .phone-preview.phone-preview[data-layout="landscape"] .page-panel h2{font-size:25px}

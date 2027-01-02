@@ -154,14 +154,25 @@ export default function Brezel() {
     }
   }
   useEffect(()=>{scroll.current?.scrollTo({top:0});},[view,tab,layout]);
+  const rewardWasOpen=useRef(false);
+  useEffect(()=>{
+    if(rewardWasOpen.current&&!modalOpen){
+      const panel=scroll.current;
+      (panel?.querySelector<HTMLElement>(".yard-quest")??panel?.querySelector<HTMLElement>("button:not(:disabled)"))?.focus({preventScroll:true});
+    }
+    rewardWasOpen.current=newPet!==null||!!oceanGift;
+  },[newPet,oceanGift,modalOpen]);
   useEffect(()=>{
     const control=telegram()?.BackButton;
-    if(!control)return;
     const back=()=>shop?store(false):oceanGift?gift(undefined):talkOpen?setTalkOpen(false):petPreview!==null?setPetPreview(null):newPet!==null?setNewPet(null):
       wheelWin?closeWheelWin():lessonReward?setLessonReward(null):collectionNotice?setCollectionNotice(null):change("Домик");
-    if(view==="Домик"&&!shop&&!oceanGift&&!modalOpen&&!talkOpen){control.hide();return;}
-    control.onClick(back);control.show();
-    return()=>{control.offClick(back);control.hide();};
+    if(view==="Домик"&&!shop&&!oceanGift&&!modalOpen&&!talkOpen){control?.hide();return;}
+    const escape=(event:KeyboardEvent)=>{
+      if(event.key==="Escape"&&!event.defaultPrevented&&modalOpen&&!shop&&!document.querySelector("dialog[open]"))back();
+    };
+    document.addEventListener("keydown",escape);
+    control?.onClick(back);control?.show();
+    return()=>{document.removeEventListener("keydown",escape);control?.offClick(back);control?.hide();};
   },[view,shop,oceanGift,newPet,talkOpen,petPreview,modalOpen,lessonReward,collectionNotice,wheelWin]);
   useEffect(()=>{telegram()?.MainButton?.hide();},[]);
   useEffect(()=>{
@@ -215,7 +226,7 @@ export default function Brezel() {
 
   return <main className="brezel-preview phone-preview" data-layout={layout} onPointerDownCapture={()=>primeAudio()}>
     <div className="preview-layout"><section className="app-screen" aria-label="Brezel">
-      <header className="app-header worlds-head">
+      <header className="app-header worlds-head" inert={modalOpen}>
         <button type="button" className="world-toggle" role="switch" aria-label="Мир Ocean" aria-checked={ocean} aria-busy={switching} data-ocean={switching?!ocean:ocean}
           disabled={!data||modalOpen||switching} onClick={async()=>{
             setSwitching(true);
@@ -257,9 +268,9 @@ export default function Brezel() {
             <figure className="pet-figure">
               <div className="art-scene egg-scene" data-cracking={opening===egg}>
                 <YardLocation place={location}/>
-                <EggVisual index={egg} opening={opening===egg}/>
+                <EggVisual index={egg} opening={opening===egg} eager/>
               </div>
-              <figcaption><strong>Твоё первое яйцо</strong></figcaption>
+              <figcaption><strong>Твоё первое яйцо</strong><span>Учи немецкий, чтобы растить жеребёнка.</span></figcaption>
             </figure>
             <button className="primary-action" disabled={opening!==null} onClick={()=>void hatch(egg)}>{opening===egg?"Скорлупа трещит…":"Открыть яйцо"}</button>
           </>)}
@@ -312,8 +323,8 @@ export default function Brezel() {
         </div>
       </div>
       {shop&&data&&<Market game={data.game} serverTime={data.serverTime} apply={session.apply} close={()=>store(false)} earn={()=>{store(false);change("Учебник")}}/>}
-      {oceanGift&&!shop&&<div className="reward-layer"><section className="reward-card" role="dialog" aria-modal="true">
-        <strong>Новое в Ocean!</strong><NewOcean {...oceanGift}/><button className="primary-action" onClick={()=>gift(undefined)}>Продолжить</button>
+      {oceanGift&&!shop&&<div className="reward-layer"><section className="reward-card" role="dialog" aria-modal="true" aria-label="Новое в Ocean!">
+        <strong>Новое в Ocean!</strong><NewOcean {...oceanGift}/><button autoFocus className="primary-action" onClick={()=>gift(undefined)}>Продолжить</button>
       </section></div>}
       {toast&&!modalOpen&&<div className="game-toast" role="status">{toast}</div>}
       {data&&petPreview!==null&&<PetCollectionPreview key={petPreview} id={petPreview} origin={collectionPetOrigin(data.game,petPreview)} points={data.game.growth?.[petPreview]??0}
@@ -324,7 +335,7 @@ export default function Brezel() {
         <span className="reward-emblem" aria-hidden="true">✦</span><strong>Из яйца появился питомец!</strong>
         <HorseArt index={newPet} stage={0}/><p className="reward-name">{collection[newPet].name}</p>
         <Badge level={rarity("pets",newPet)}/><p className="breed-description">{collection[newPet].description}</p>
-        <button className="primary-action" onClick={()=>setNewPet(null)}>Познакомиться</button>
+        <button autoFocus className="primary-action" onClick={()=>setNewPet(null)}>Познакомиться</button>
         {data&&!data.notifications&&data.game.owned.length===1&&<button className="soft-action" onClick={()=>notify(true)}>Сообщать, если нужен уход</button>}
       </section></div>}
       {wheelWin&&<WheelCelebration win={wheelWin} close={closeWheelWin} hasPet={current!==null}
