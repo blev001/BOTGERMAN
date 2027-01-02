@@ -69,6 +69,7 @@ class TelegramInitDataTests(unittest.TestCase):
 
 
 class TelegramLaunchTests(unittest.IsolatedAsyncioTestCase):
+    @patch("app.miniapp_patch.PATCH_VERSION", "2026-12-31-winter")
     async def test_worlds_launch_once_to_registered_users(self):
         from types import SimpleNamespace
         from app.db import Database
